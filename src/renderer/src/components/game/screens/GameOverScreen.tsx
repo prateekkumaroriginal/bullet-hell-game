@@ -5,13 +5,18 @@ import { ResultScreen } from "./ResultScreen";
 
 export const GameOverScreen = () => {
   const gameSession = useGameUiStore((state) => state.gameSession);
+  const bestCombo = useGameUiStore((state) => state.combo.best);
 
   return (
     <ResultScreen
-      icon={<Skull className="size-20 fill-zinc-200 text-zinc-100" />}
-      stats={getGameOverStats(gameSession.currentWave, gameSession.totalWaves)}
-      subtitle={`YOU REACHED WAVE ${gameSession.currentWave}`}
+      icon={<Skull className="size-16" />}
+      stats={getGameOverStats(
+        gameSession.currentWave,
+        gameSession.totalWaves,
+        bestCombo
+      )}
       title="GAME OVER"
+      tone="danger"
     />
   );
 };

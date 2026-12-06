@@ -152,7 +152,14 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
       useGameUiStore.getState().setWaveAnnouncement(waveAnnouncement);
     },
   );
+  const removeComboListener = onGameplayEvent(
+    GAMEPLAY_EVENTS.COMBO_CHANGED,
+    (combo) => {
+      useGameUiStore.getState().setCombo(combo);
+    }
+  );
   return () => {
+    removeComboListener();
     removeGameStartedListener();
     removeGameOverListener();
     removeGamePausedListener();

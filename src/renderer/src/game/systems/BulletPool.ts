@@ -12,6 +12,7 @@ import {
   type CollisionCategory
 } from "../config/collision-config";
 import { type SkillRuntimeModifiers } from "../config/skill-config";
+import { FX_DEPTHS } from "../config/fx-config";
 import { ArenaBounds } from "./ArenaBounds";
 
 const COLOR_CHANNEL_MAX = 255;
@@ -172,6 +173,8 @@ export class BulletPool {
     );
     const { body, tail } = BULLET_PROJECTILE_DESIGN.textures;
 
+    tailView.setDepth(FX_DEPTHS.BULLETS);
+    bodyView.setDepth(FX_DEPTHS.BULLETS);
     tailView.setOrigin(tail.originX, tail.originY);
     tailView.setBlendMode(Phaser.BlendModes.ADD);
     tailView.setActive(false);

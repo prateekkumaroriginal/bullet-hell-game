@@ -1,0 +1,174 @@
+import { ENEMY_TYPE_IDS, type EnemyTypeId } from "./enemy-config";
+
+/**
+ * Visual-only tuning. Nothing in this file changes gameplay outcomes, so it is
+ * safe to tweak while play-testing "feel" without touching balance.
+ */
+
+export const FX_TEXTURE_KEYS = {
+  SPARK: "fx-spark",
+  GLOW: "fx-glow",
+  RING: "fx-ring",
+  GEM: "fx-gem"
+} as const;
+
+export const FX_TEXTURE_SIZES = {
+  SPARK: 32,
+  GLOW: 128,
+  RING: 128,
+  RING_LINE_WIDTH: 6,
+  RING_GLOW_BLUR: 10,
+  GEM: 32
+} as const;
+
+/** Render order. Higher draws on top. */
+export const FX_DEPTHS = {
+  BACKDROP_STARS: -20,
+  BACKDROP_GRID: -10,
+  ORBS: 5,
+  ENEMIES: 10,
+  RINGS: 15,
+  THRUSTER: 18,
+  PLAYER: 20,
+  BULLETS: 25,
+  PARTICLES: 30,
+  RETICLE: 40
+} as const;
+
+export type EnemyFxPalette = {
+  primary: number;
+  secondary: number;
+};
+
+export const ENEMY_FX_PALETTES = {
+  [ENEMY_TYPE_IDS.CHASER]: { primary: 0xff4a2a, secondary: 0xffc2a0 },
+  [ENEMY_TYPE_IDS.RUSHER]: { primary: 0xffb020, secondary: 0xfff2b0 },
+  [ENEMY_TYPE_IDS.TANK]: { primary: 0x9b5cff, secondary: 0x6ff3ff }
+} as const satisfies Record<EnemyTypeId, EnemyFxPalette>;
+
+/** Larger enemies get bigger explosions; scale is relative to this radius. */
+export const FX_REFERENCE_ENEMY_RADIUS = 18;
+
+export const ENEMY_HIT_FLASH_MS = 70;
+export const ENEMY_HIT_FLASH_COLOR = 0xffffff;
+export const ENEMY_HIT_SPARK_COUNT = 5;
+
+export const EXPLOSION_FX = {
+  BASE_PARTICLE_COUNT: 22,
+  MAX_PARTICLE_COUNT: 48,
+  SPEED_MIN: 90,
+  SPEED_MAX: 430,
+  LIFESPAN_MIN_MS: 280,
+  LIFESPAN_MAX_MS: 680,
+  SCALE_START: 1.1,
+  SCALE_END: 0,
+  MAX_ALIVE_PARTICLES: 800
+} as const;
+
+/** A single big additive glow that pops at the center of each kill. */
+export const KILL_FLASH_FX = {
+  LIFESPAN_MS: 180,
+  SCALE_START: 0.9,
+  SCALE_END: 0,
+  ALPHA_START: 0.95,
+  MAX_ALIVE_PARTICLES: 48
+} as const;
+
+export const SPARK_FX = {
+  SPEED_MIN: 80,
+  SPEED_MAX: 260,
+  LIFESPAN_MIN_MS: 120,
+  LIFESPAN_MAX_MS: 260,
+  SCALE_START: 0.45,
+  SCALE_END: 0,
+  MAX_ALIVE_PARTICLES: 300
+} as const;
+
+export const RING_POOL_SIZE = 32;
+
+export type RingFxPreset = {
+  durationMs: number;
+  startScale: number;
+  endScale: number;
+  startAlpha: number;
+};
+
+/** Ring texture is RING px wide, so scale 1 = 128px diameter. */
+export const RING_FX_PRESETS = {
+  ENEMY_DEATH: { durationMs: 380, startScale: 0.15, endScale: 1.15, startAlpha: 1 },
+  ENEMY_SPAWN: { durationMs: 420, startScale: 1.1, endScale: 0.25, startAlpha: 0.75 },
+  PLAYER_DAMAGE: { durationMs: 420, startScale: 0.3, endScale: 2.2, startAlpha: 0.9 },
+  LEVEL_UP: { durationMs: 700, startScale: 0.4, endScale: 4.2, startAlpha: 1 },
+  LEVEL_UP_CORE: { durationMs: 420, startScale: 0.2, endScale: 2.2, startAlpha: 1 }
+} as const satisfies Record<string, RingFxPreset>;
+
+export const CAMERA_SHAKE = {
+  ENEMY_DEATH_MS: 90,
+  ENEMY_DEATH_INTENSITY: 0.0025,
+  LARGE_ENEMY_DEATH_INTENSITY: 0.006,
+  PLAYER_DAMAGE_MS: 220,
+  PLAYER_DAMAGE_INTENSITY: 0.012
+} as const;
+
+/** Radius at which an enemy counts as "large" for heavier feedback. */
+export const LARGE_ENEMY_RADIUS = 30;
+
+export const PLAYER_FX = {
+  COLOR: 0x5dff17,
+  ACCENT_COLOR: 0xc8ff3d,
+  DAMAGE_COLOR: 0xff3355,
+  DAMAGE_PARTICLE_COUNT: 22,
+  INVULNERABLE_BLINK_INTERVAL_MS: 70,
+  INVULNERABLE_MIN_ALPHA: 0.25
+} as const;
+
+export const THRUSTER_FX = {
+  COLOR_START: 0x7dffe9,
+  COLOR_END: 0x2a6bff,
+  FREQUENCY_MS: 16,
+  LIFESPAN_MS: 260,
+  SPEED_MIN: 10,
+  SPEED_MAX: 40,
+  SCALE_START: 0.55,
+  SCALE_END: 0,
+  ALPHA_START: 0.7,
+  MAX_ALIVE_PARTICLES: 64,
+  /** Movement below this many px per frame is treated as "idle". */
+  MOVING_EPSILON_PX: 0.25
+} as const;
+
+export const MUZZLE_FX = {
+  PARTICLE_COUNT: 6,
+  SPREAD_DEGREES: 28,
+  SPEED_MIN: 120,
+  SPEED_MAX: 340,
+  LIFESPAN_MS: 140,
+  SCALE_START: 0.5,
+  MAX_ALIVE_PARTICLES: 120
+} as const;
+
+export const EXPERIENCE_FX = {
+  /** Gem body tint. Matches the cyan LV bar in the HUD so "cyan = XP" everywhere. */
+  GEM_COLOR: 0x3df2ff,
+  GLOW_COLOR: 0x1fb8ff,
+  GEM_SCALE: 0.62,
+  GLOW_SCALE: 0.3,
+  GLOW_ALPHA: 0.35,
+  /** The gem "spins" by squashing its width, a cheap fake 3D rotation. */
+  SPIN_SPEED_RADIANS_PER_MS: 0.006,
+  SPIN_MIN_WIDTH_RATIO: 0.35,
+  COLLECT_PARTICLE_COUNT: 4,
+  LEVEL_UP_PARTICLE_COUNT: 56,
+  LEVEL_UP_CORE_COLOR: 0xffffff
+} as const;
+
+export const RETICLE_FX = {
+  COLOR: 0xffffff,
+  ACCENT_COLOR: 0xffffff,
+  ALPHA: 0.9,
+  RADIUS: 11,
+  LINE_WIDTH: 2,
+  TICK_LENGTH: 6,
+  TICK_GAP: 4,
+  CENTER_DOT_RADIUS: 1.5
+} as const;

@@ -105,15 +105,15 @@ export const Popups = () => {
       shownToastIds.current.add(popupToast.id);
       sonnerToast.custom(
         () => (
-          <div className={`${POPUP_TOAST_ENTRANCE_CLASS} pointer-events-auto flex w-[min(24rem,calc(100vw-2rem))] gap-3 rounded-2xl border border-white/15 bg-zinc-950/92 p-4 text-white shadow-xl backdrop-blur-[2px]`}>
-            <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/8 text-amber-100">
+          <div className={`${POPUP_TOAST_ENTRANCE_CLASS} pointer-events-auto flex w-[min(24rem,calc(100vw-2rem))] gap-3 border-l-[3px] border-[var(--game-accent)] bg-[var(--game-panel)] p-4 text-[var(--game-ink)]`}>
+            <div className="grid size-9 shrink-0 place-items-center bg-white/5 text-[var(--game-accent)]">
               <Info className="size-4" />
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <div className="text-[0.65rem] font-black uppercase tracking-[0.24em] text-amber-200">
+              <div className="text-[0.65rem] font-bold uppercase tracking-[0.24em] text-[var(--game-accent)]">
                 {popupToast.eyebrow}
               </div>
-              <h3 className="text-base font-black uppercase leading-tight tracking-wide">
+              <h3 className="text-base font-bold uppercase italic leading-tight tracking-wide">
                 {popupToast.title}
               </h3>
               <p className="text-sm leading-6 text-zinc-200">
@@ -200,7 +200,7 @@ export const Popups = () => {
       }}
     >
       <DialogContent
-        className={`${POPUP_MODAL_ENTRANCE_CLASS} popup-intel-modal !left-[50vw] !top-[50vh] !w-[min(68rem,calc(100vw-4rem))] !max-w-none !translate-x-[-50%] !translate-y-[-50%] flex max-h-[calc(100vh-3rem)] overflow-y-auto rounded-[2rem] border border-cyan-200/15 !bg-transparent bg-[linear-gradient(135deg,rgba(8,15,22,0.98),rgba(9,12,19,0.96))] p-8 text-white shadow-[0_2rem_6rem_rgba(0,0,0,0.72),inset_0_0_4rem_rgba(34,211,238,0.025)] max-md:!w-[min(42rem,calc(100vw-2rem))] max-md:p-5`}
+        className={`${POPUP_MODAL_ENTRANCE_CLASS} game-panel !left-[50vw] !top-[50vh] !w-[min(60rem,calc(100vw-4rem))] !max-w-none !translate-x-[-50%] !translate-y-[-50%] flex max-h-[calc(100vh-3rem)] overflow-y-auto rounded-none border-0 p-8 text-[var(--game-ink)] shadow-none ring-0 max-md:!w-[min(42rem,calc(100vw-2rem))] max-md:p-5`}
         onAnimationEnd={(event) => {
           if (
             event.target !== event.currentTarget ||
@@ -219,9 +219,9 @@ export const Popups = () => {
             <div className="flex justify-end">
               <DialogClose asChild>
                 <Button
-                  className="h-14 rounded-2xl border border-white/15 bg-white px-10 text-base font-black uppercase tracking-[0.14em] text-zinc-950 shadow-none hover:bg-zinc-200 focus-visible:ring-white/30"
+                  size="screen"
                   type="button"
-                  variant="outline"
+                  variant="screen"
                 >
                   Continue
                 </Button>

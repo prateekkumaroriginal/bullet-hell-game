@@ -1,75 +1,85 @@
 import { RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
+import { cva } from "class-variance-authority";
 import {
   emitGameplayCommand,
-  GAMEPLAY_COMMANDS,
+  GAMEPLAY_COMMANDS
 } from "@/game/events/gameplay-commands";
 import {
   ScreenButton,
   ScreenCenter,
-  ScreenTitle,
+  ScreenTitle
 } from "./ScreenPrimitives";
+
+export type ResultScreenTone = "danger" | "success";
+
+const resultIconVariants = cva("grid place-items-center", {
+  variants: {
+    tone: {
+      danger:
+        "text-rose-400",
+      success:
+        "text-[var(--game-accent)]"
+    }
+  }
+});
+
 
 type ResultScreenProps = {
   actions?: ReactNode;
   icon: ReactNode;
   stats: readonly (readonly [string, string])[];
-  subtitle: string;
   title: string;
+  tone: ResultScreenTone;
 };
 
 export const ResultScreen = ({
   actions,
   icon,
   stats,
-  subtitle,
   title,
+  tone
 }: ResultScreenProps) => (
   <ScreenCenter>
-    <ScreenTitle className="mb-6 text-6xl max-md:text-4xl">
-      {title}
-    </ScreenTitle>
-    <div className="mb-4 grid place-items-center text-zinc-100 drop-shadow-[0_0_22px_rgba(225,235,245,0.74)]">
-      {icon}
-    </div>
-    <p className="mb-5 text-center text-2xl font-black tracking-[0.14em] text-zinc-200 max-md:text-lg">
-      {subtitle}
-    </p>
-    <div className="mb-5 w-[min(32rem,calc(100vw-3rem))] border border-zinc-500/35 bg-zinc-950/42 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-      {stats.map(([label, value]) => (
-        <div
-          className="flex items-center justify-between gap-8 border-b border-zinc-500/20 py-3 last:border-b-0"
-          key={label}
-        >
-          <span className="font-bold tracking-[0.12em] text-zinc-200">
-            {label}
-          </span>
-          <span
-            className="min-w-28 border-l border-zinc-500/28 pl-8 text-right font-mono text-2xl text-zinc-100"
+    <div className="flex flex-col items-center gap-6">
+      <ScreenTitle>{title}</ScreenTitle>
+      <div className={resultIconVariants({ tone })}>{icon}</div>
+      <div className="game-panel flex w-[min(30rem,calc(100vw-3rem))] flex-col px-6 py-2">
+        {stats.map(([label, value]) => (
+          <div
+            className="flex items-center justify-between gap-8 border-b border-white/5 py-3 last:border-b-0"
+            key={label}
           >
-            {value}
-          </span>
-        </div>
-      ))}
-    </div>
-    {actions ?? (
-      <div className="grid w-[min(40rem,calc(100vw-3rem))] grid-cols-2 gap-5 max-md:grid-cols-1">
-        <ScreenButton
-          onClick={() => {
-            emitGameplayCommand(GAMEPLAY_COMMANDS.RESTART_GAME, undefined);
-          }}
-        >
-          <RotateCcw className="mr-3 size-5" />
-          RESTART
-        </ScreenButton>
-        <ScreenButton
-          onClick={() => {
-            emitGameplayCommand(GAMEPLAY_COMMANDS.RETURN_TO_MENU, undefined);
-          }}
-        >
-          MAIN MENU
-        </ScreenButton>
+            <span className="text-sm font-semibold tracking-[0.2em] text-zinc-400">
+              {label}
+            </span>
+            <span className="text-right text-2xl font-bold italic tabular-nums text-[var(--game-ink)]">
+              {value}
+            </span>
+          </div>
+        ))}
       </div>
-    )}
+      {actions ?? (
+        <div className="grid w-[min(30rem,calc(100vw-3rem))] grid-cols-2 gap-3 max-md:grid-cols-1">
+          <ScreenButton
+            autoFocus
+            className="gap-3"
+            onClick={() => {
+              emitGameplayCommand(GAMEPLAY_COMMANDS.RESTART_GAME, undefined);
+            }}
+          >
+            <RotateCcw className="size-5" />
+            RESTART
+          </ScreenButton>
+          <ScreenButton
+            onClick={() => {
+              emitGameplayCommand(GAMEPLAY_COMMANDS.RETURN_TO_MENU, undefined);
+            }}
+          >
+            MAIN MENU
+          </ScreenButton>
+        </div>
+      )}
+    </div>
   </ScreenCenter>
 );

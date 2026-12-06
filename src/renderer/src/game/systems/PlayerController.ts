@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { LEVEL_UP_SURGE_SCALE } from "../config/level-up-config";
 import {
   PLAYER_DAMAGE_INVULNERABILITY_MS,
   PLAYER_DISPLAY_SIZE,
@@ -9,7 +10,9 @@ import {
   PLAYER_START_Y,
   PLAYER_TEXTURE_KEY,
 } from "../config/player-config";
+import { FX_DEPTHS, PLAYER_FX } from "../config/fx-config";
 import { MILLISECONDS_PER_SECOND } from "../config/time-config";
+import { type CombatFeedback } from "../fx/combat-feedback";
 import {
   emitGameplayEvent,
   GAMEPLAY_EVENTS,
@@ -40,6 +43,7 @@ export class PlayerController implements GameplayController {
     private readonly scene: Phaser.Scene,
     private readonly arenaBounds: ArenaBounds,
     private readonly getSkillModifiers: () => SkillRuntimeModifiers,
+    private readonly feedback: CombatFeedback,
     initialHealth = PLAYER_MAX_HEALTH,
     initialMaxHealthBonus = 0,
   ) {
@@ -56,6 +60,7 @@ export class PlayerController implements GameplayController {
       PLAYER_TEXTURE_KEY,
     );
     this.player.setDisplaySize(PLAYER_DISPLAY_SIZE, PLAYER_DISPLAY_SIZE);
+    this.player.setDepth(FX_DEPTHS.PLAYER);
 
     this.cursors = scene.input.keyboard?.createCursorKeys();
 
@@ -75,6 +80,18 @@ export class PlayerController implements GameplayController {
 
   get gameObject(): PlayerGameObject {
     return this.player;
+  }
+
+  /**
+   * Visual-only swell used by the level-up intro. `progress` runs 0 to 1; the
+   * ship grows to its peak half-way and is back at normal size at the end.
+   */
+  setLevelUpSurge(progress: number): void {
+    const swell =
+      progress >= 1 ? 0 : Math.sin(Math.PI * progress) * LEVEL_UP_SURGE_SCALE;
+    const displaySize = PLAYER_DISPLAY_SIZE * (1 + swell);
+
+    this.player.setDisplaySize(displaySize, displaySize);
   }
 
   get health(): number {
@@ -124,6 +141,7 @@ export class PlayerController implements GameplayController {
       this.currentMaxHealth,
     );
     this.invulnerabilityTimerMs = PLAYER_DAMAGE_INVULNERABILITY_MS;
+    this.feedback.playerDamaged(this.player.x, this.player.y);
     this.publishHealth();
   }
 
@@ -151,6 +169,14 @@ export class PlayerController implements GameplayController {
     }
 
     this.invulnerabilityTimerMs = Math.max(0, this.invulnerabilityTimerMs - delta);
+
+    // Blink while invulnerable so the player can see the grace window.
+    const blinkPhase = Math.floor(
+      this.invulnerabilityTimerMs / PLAYER_FX.INVULNERABLE_BLINK_INTERVAL_MS
+    );
+    const isDimmed = this.invulnerabilityTimerMs > 0 && blinkPhase % 2 === 0;
+
+    this.player.setAlpha(isDimmed ? PLAYER_FX.INVULNERABLE_MIN_ALPHA : 1);
   }
 
   private publishHealth(): void {

@@ -1,0 +1,187 @@
+import Phaser from "phaser";
+import {
+  STAR_COLOR,
+  STAR_TILE_SIZE,
+  type StarLayerDefinition
+} from "../config/arena-config";
+import { FX_TEXTURE_KEYS, FX_TEXTURE_SIZES } from "../config/fx-config";
+
+const FULL_CIRCLE_RADIANS = Math.PI * 2;
+const HALF = 0.5;
+const GRADIENT_START = 0;
+const GRADIENT_END = 1;
+const SPARK_CORE_STOP = 0.18;
+const SPARK_HALO_STOP = 0.45;
+const SPARK_HALO_ALPHA = 0.35;
+const GLOW_MID_STOP = 0.4;
+const GLOW_MID_ALPHA = 0.28;
+const STAR_WHITE = "#ffffff";
+const GEM_WIDTH_RATIO = 0.62;
+const GEM_OUTLINE_WIDTH = 2;
+const GEM_MID_COLOR = "#c4c4c4";
+const GEM_SHADE_COLOR = "#8a8a8a";
+
+/**
+ * Textures are generated once at runtime from canvas drawing instead of being
+ * shipped as PNGs. Phaser keeps them in the global TextureManager, so every
+ * scene restart reuses them; `ensure*` checks make this safe to call repeatedly.
+ *
+ * All of these are white or neutral on purpose: game objects tint them, which
+ * lets one texture serve every color of spark/ring/glow in the game.
+ */
+export function ensureFxTextures(scene: Phaser.Scene): void {
+  ensureCanvasTexture(scene, FX_TEXTURE_KEYS.SPARK, FX_TEXTURE_SIZES.SPARK, drawSpark);
+  ensureCanvasTexture(scene, FX_TEXTURE_KEYS.GLOW, FX_TEXTURE_SIZES.GLOW, drawGlow);
+  ensureCanvasTexture(scene, FX_TEXTURE_KEYS.RING, FX_TEXTURE_SIZES.RING, drawRing);
+  ensureCanvasTexture(scene, FX_TEXTURE_KEYS.GEM, FX_TEXTURE_SIZES.GEM, drawGem);
+}
+
+export function ensureStarTexture(
+  scene: Phaser.Scene,
+  layer: StarLayerDefinition
+): void {
+  ensureCanvasTexture(scene, layer.textureKey, STAR_TILE_SIZE, (context, size) => {
+    drawStarField(context, size, layer);
+  });
+}
+
+function ensureCanvasTexture(
+  scene: Phaser.Scene,
+  key: string,
+  size: number,
+  draw: (context: CanvasRenderingContext2D, size: number) => void
+): void {
+  if (scene.textures.exists(key)) {
+    return;
+  }
+
+  const texture = scene.textures.createCanvas(key, size, size);
+
+  if (!texture) {
+    return;
+  }
+
+  draw(texture.context, size);
+  texture.refresh();
+}
+
+function drawSpark(context: CanvasRenderingContext2D, size: number): void {
+  const center = size * HALF;
+  const gradient = context.createRadialGradient(
+    center,
+    center,
+    0,
+    center,
+    center,
+    center
+  );
+
+  gradient.addColorStop(GRADIENT_START, "rgba(255,255,255,1)");
+  gradient.addColorStop(SPARK_CORE_STOP, "rgba(255,255,255,1)");
+  gradient.addColorStop(SPARK_HALO_STOP, `rgba(255,255,255,${SPARK_HALO_ALPHA})`);
+  gradient.addColorStop(GRADIENT_END, "rgba(255,255,255,0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+}
+
+function drawGlow(context: CanvasRenderingContext2D, size: number): void {
+  const center = size * HALF;
+  const gradient = context.createRadialGradient(
+    center,
+    center,
+    0,
+    center,
+    center,
+    center
+  );
+
+  gradient.addColorStop(GRADIENT_START, "rgba(255,255,255,1)");
+  gradient.addColorStop(GLOW_MID_STOP, `rgba(255,255,255,${GLOW_MID_ALPHA})`);
+  gradient.addColorStop(GRADIENT_END, "rgba(255,255,255,0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+}
+
+function drawRing(context: CanvasRenderingContext2D, size: number): void {
+  const center = size * HALF;
+  const radius =
+    center - FX_TEXTURE_SIZES.RING_LINE_WIDTH - FX_TEXTURE_SIZES.RING_GLOW_BLUR;
+
+  context.strokeStyle = STAR_WHITE;
+  context.lineWidth = FX_TEXTURE_SIZES.RING_LINE_WIDTH;
+  context.shadowColor = STAR_WHITE;
+  context.shadowBlur = FX_TEXTURE_SIZES.RING_GLOW_BLUR;
+  context.beginPath();
+  context.arc(center, center, radius, 0, FULL_CIRCLE_RADIANS);
+  context.stroke();
+}
+
+/**
+ * XP pickup: a hard-edged faceted diamond. Everything else small on screen is
+ * a soft round dot (stars, sparks), so a crisp angular shape reads instantly.
+ * Drawn in white/grey so the game object can tint it.
+ */
+function drawGem(context: CanvasRenderingContext2D, size: number): void {
+  const center = size * HALF;
+  const halfWidth = center * GEM_WIDTH_RATIO;
+  const halfHeight = center - GEM_OUTLINE_WIDTH;
+
+  const tracePath = (): void => {
+    context.beginPath();
+    context.moveTo(center, center - halfHeight);
+    context.lineTo(center + halfWidth, center);
+    context.lineTo(center, center + halfHeight);
+    context.lineTo(center - halfWidth, center);
+    context.closePath();
+  };
+
+  tracePath();
+  context.fillStyle = GEM_SHADE_COLOR;
+  context.fill();
+
+  // Lit upper-left facet.
+  context.beginPath();
+  context.moveTo(center, center - halfHeight);
+  context.lineTo(center, center);
+  context.lineTo(center - halfWidth, center);
+  context.closePath();
+  context.fillStyle = STAR_WHITE;
+  context.fill();
+
+  // Mid-tone upper-right facet.
+  context.beginPath();
+  context.moveTo(center, center - halfHeight);
+  context.lineTo(center + halfWidth, center);
+  context.lineTo(center, center);
+  context.closePath();
+  context.fillStyle = GEM_MID_COLOR;
+  context.fill();
+
+  tracePath();
+  context.lineWidth = GEM_OUTLINE_WIDTH;
+  context.lineJoin = "miter";
+  context.strokeStyle = STAR_WHITE;
+  context.stroke();
+}
+
+function drawStarField(
+  context: CanvasRenderingContext2D,
+  size: number,
+  layer: StarLayerDefinition
+): void {
+  const random = Phaser.Math.RND;
+
+  for (let starIndex = 0; starIndex < layer.starCount; starIndex += 1) {
+    const x = random.realInRange(0, size);
+    const y = random.realInRange(0, size);
+    const radius = random.realInRange(layer.minRadius, layer.maxRadius);
+    const alpha = random.realInRange(layer.minAlpha, layer.maxAlpha);
+    context.globalAlpha = alpha;
+    context.fillStyle = STAR_COLOR;
+    context.beginPath();
+    context.arc(x, y, radius, 0, FULL_CIRCLE_RADIANS);
+    context.fill();
+  }
+
+  context.globalAlpha = 1;
+}

@@ -7,6 +7,7 @@ import {
   AIM_GUIDE_LENGTH,
   AIM_GUIDE_START_OFFSET,
 } from "../config/aim-config";
+import { FX_DEPTHS, RETICLE_FX } from "../config/fx-config";
 import { PLAYER_SPRITE_FORWARD_ROTATION_OFFSET_RADIANS } from "../config/player-config";
 import { type GameplayController } from "./GameplayController";
 import { type PlayerGameObject } from "./PlayerController";
@@ -20,6 +21,7 @@ export class AimController implements GameplayController {
     private readonly getPlayer: () => PlayerGameObject,
   ) {
     this.aimGuide = scene.add.graphics();
+    this.aimGuide.setDepth(FX_DEPTHS.RETICLE);
   }
 
   get direction(): Phaser.Math.Vector2 {
@@ -31,6 +33,7 @@ export class AimController implements GameplayController {
 
     this.aimGuide.clear();
     this.updateAimDirection();
+    this.drawReticle();
 
     if (this.aimDirection.lengthSq() === 0) {
       return;
@@ -53,6 +56,29 @@ export class AimController implements GameplayController {
     const pointer = this.scene.input.activePointer;
 
     this.aimDirection.set(pointer.worldX - player.x, pointer.worldY - player.y);
+  }
+
+  /**
+   * The OS cursor is hidden during play (see GameCanvas), so we draw our own
+   * reticle at the pointer. It is redrawn each frame on the same Graphics
+   * object as the aim dots, so it costs no extra game objects.
+   */
+  private drawReticle(): void {
+    const pointer = this.scene.input.activePointer;
+    const x = pointer.worldX;
+    const y = pointer.worldY;
+    const innerTick = RETICLE_FX.RADIUS - RETICLE_FX.TICK_GAP;
+    const outerTick = RETICLE_FX.RADIUS + RETICLE_FX.TICK_LENGTH;
+
+    this.aimGuide.lineStyle(RETICLE_FX.LINE_WIDTH, RETICLE_FX.ACCENT_COLOR, RETICLE_FX.ALPHA);
+    this.aimGuide.strokeCircle(x, y, RETICLE_FX.RADIUS);
+    this.aimGuide.lineStyle(RETICLE_FX.LINE_WIDTH, RETICLE_FX.COLOR, RETICLE_FX.ALPHA);
+    this.aimGuide.lineBetween(x - outerTick, y, x - innerTick, y);
+    this.aimGuide.lineBetween(x + innerTick, y, x + outerTick, y);
+    this.aimGuide.lineBetween(x, y - outerTick, x, y - innerTick);
+    this.aimGuide.lineBetween(x, y + innerTick, x, y + outerTick);
+    this.aimGuide.fillStyle(RETICLE_FX.COLOR, RETICLE_FX.ALPHA);
+    this.aimGuide.fillCircle(x, y, RETICLE_FX.CENTER_DOT_RADIUS);
   }
 
   private drawDottedAimGuide(player: PlayerGameObject): void {

@@ -13,6 +13,12 @@ import {
 } from "../config/enemy-config";
 import { MILLISECONDS_PER_SECOND } from "../config/time-config";
 import { COLLISION_CATEGORIES, type CollisionCategory } from "../config/collision-config";
+import {
+  ENEMY_HIT_FLASH_COLOR,
+  ENEMY_HIT_FLASH_MS,
+  FX_DEPTHS
+} from "../config/fx-config";
+import { type CombatFeedback } from "../fx/combat-feedback";
 import { ArenaBounds } from "./ArenaBounds";
 import { type PlayerGameObject } from "./PlayerController";
 
@@ -36,6 +42,7 @@ export type Enemy = {
   experienceOrbCount: number;
   experienceValuePerOrb: number;
   collisionCategory: CollisionCategory;
+  hitFlashRemainingMs: number;
 };
 
 export type EnemySpawnToken = {
@@ -64,6 +71,7 @@ export class EnemyPool {
     private readonly scene: Phaser.Scene,
     private readonly arenaBounds: ArenaBounds,
     private readonly getPlayer: () => PlayerGameObject,
+    private readonly feedback: CombatFeedback
   ) {
     this.enemies = Array.from({ length: ENEMY_POOL_SIZE }, (_, index) =>
       this.createEnemy(index),
@@ -98,6 +106,7 @@ export class EnemyPool {
     this.setEnemySpritePosition(enemy);
     this.setEnemySpriteActive(enemy, true);
     this.activeEnemies.push(enemy);
+    this.feedback.enemySpawned(enemy.x, enemy.y, enemy.typeId);
     return {
       poolIndex: enemy.poolIndex,
       spawnId: enemy.spawnId,
@@ -128,7 +137,7 @@ export class EnemyPool {
     }
 
     this.separateEnemies();
-    this.syncActiveEnemyViews(player);
+    this.syncActiveEnemyViews(player, delta);
   }
 
   damageActive(
@@ -144,6 +153,8 @@ export class EnemyPool {
     enemy.health -= damageAmount;
 
     if (enemy.health <= 0) {
+      this.feedback.enemyKilled(enemy.x, enemy.y, enemy.typeId, enemy.radius);
+
       const deathDrop: EnemyDeathDrop = {
         x: enemy.x,
         y: enemy.y,
@@ -155,6 +166,8 @@ export class EnemyPool {
       return deathDrop;
     }
 
+    this.feedback.enemyHit(enemy.x, enemy.y, enemy.typeId);
+    this.setEnemyHitFlash(enemy, ENEMY_HIT_FLASH_MS);
     return undefined;
   }
 
@@ -180,6 +193,7 @@ export class EnemyPool {
       enemySpriteDefinition.displaySize,
       enemySpriteDefinition.displaySize
     );
+    spriteView.setDepth(FX_DEPTHS.ENEMIES);
     spriteView.setActive(false);
     spriteView.setVisible(false);
 
@@ -199,6 +213,7 @@ export class EnemyPool {
       experienceOrbCount: enemyDefinition.experienceOrbCount,
       experienceValuePerOrb: enemyDefinition.experienceValuePerOrb,
       collisionCategory: COLLISION_CATEGORIES.ENEMY,
+      hitFlashRemainingMs: 0
     };
   }
 
@@ -236,6 +251,7 @@ export class EnemyPool {
     enemy.y = 0;
     enemy.health = enemy.maxHealth;
     enemy.isActive = false;
+    this.setEnemyHitFlash(enemy, 0);
     this.setEnemySpritePosition(enemy);
     this.setEnemySpriteActive(enemy, false);
     this.freeEnemyIndexes.push(enemy.poolIndex);
@@ -287,14 +303,47 @@ export class EnemyPool {
     }
   }
 
-  private syncActiveEnemyViews(player: PlayerGameObject): void {
+  private syncActiveEnemyViews(player: PlayerGameObject, delta: number): void {
     for (const enemy of this.activeEnemies) {
+      if (enemy.hitFlashRemainingMs > 0) {
+        this.setEnemyHitFlash(
+          enemy,
+          Math.max(0, enemy.hitFlashRemainingMs - delta)
+        );
+      }
+
+
       this.setEnemySpritePosition(enemy);
       enemy.spriteView.setRotation(
         Phaser.Math.Angle.Between(enemy.x, enemy.y, player.x, player.y) +
           enemy.spriteDefinition.forwardRotationOffsetRadians
       );
     }
+  }
+
+  /**
+   * Phaser 4 concept: tint mode FILL replaces every opaque pixel with the tint
+   * color, giving the classic white "hit flash". We only touch the sprite when
+   * the flash starts or ends, not every frame, to keep the hot loop cheap.
+   */
+  private setEnemyHitFlash(enemy: Enemy, remainingMs: number): void {
+    const wasFlashing = enemy.hitFlashRemainingMs > 0;
+    const isFlashing = remainingMs > 0;
+
+    enemy.hitFlashRemainingMs = remainingMs;
+
+    if (wasFlashing === isFlashing) {
+      return;
+    }
+
+    if (isFlashing) {
+      enemy.spriteView
+        .setTint(ENEMY_HIT_FLASH_COLOR)
+        .setTintMode(Phaser.TintModes.FILL);
+      return;
+    }
+
+    enemy.spriteView.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
   }
 
   private setEnemySpritePosition(enemy: Enemy): void {

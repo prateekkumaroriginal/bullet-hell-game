@@ -1,33 +1,44 @@
+import { COMBO_ENABLED } from "./combo-config";
+
 export const GAME_TITLE = "VOID STRIKE";
 
+/**
+ * The menu backdrop is a plain dark scrim: the Phaser starfield keeps
+ * animating underneath, so menus feel alive at zero extra rendering cost.
+ * No backdrop-filter blur, because blur over an animating canvas is
+ * re-computed every frame and is expensive on integrated GPUs.
+ */
 export const SCREEN_BACKDROP = {
   Z_INDEX: 20,
-  BORDER_OPACITY: 0.5,
-  RADIAL_CENTER: {
-    x: "50%",
-    y: "42%",
-  },
-  RADIAL_OPACITY: 0.12,
-  RADIAL_FADE_STOP: "34%",
-  GRADIENT_OPACITY_TOP: 0.82,
-  GRADIENT_OPACITY_BOTTOM: 0.94,
-  GRID_SMALL_SIZE: 42,
-  GRID_LARGE_SIZE: 168,
-  GRID_OPACITY_DIM: 0.05,
-  GRID_OPACITY_BRIGHT: 0.075,
-  SHADOW_BLUR: 140,
-  SHADOW_OPACITY: 0.92,
+  SCRIM_OPACITY_TOP: 0.45,
+  SCRIM_OPACITY_BOTTOM: 0.8,
+  SHADOW_BLUR: 180,
+  SHADOW_OPACITY: 0.85
 } as const;
 
 export const SAVE_ERROR_DIALOG = {
   CORRUPTED_ACTIVE_RUN_MESSAGE: "Saved run could not be loaded.",
 } as const;
 
-export const getGameOverStats = (currentWave: number, totalWaves: number) =>
-  [["WAVES REACHED", `${currentWave}/${totalWaves}`]] as const;
+export type ResultStat = readonly [label: string, value: string];
 
-export const getStageCompleteStats = (totalWaves: number) =>
-  [
-    ["STAGE CLEAR", "100%"],
-    ["WAVES CLEARED", `${totalWaves}/${totalWaves}`],
-  ] as const;
+const getComboStats = (bestCombo: number): ResultStat[] =>
+  COMBO_ENABLED ? [["BEST COMBO", `x${bestCombo}`]] : [];
+
+export const getGameOverStats = (
+  currentWave: number,
+  totalWaves: number,
+  bestCombo: number
+): ResultStat[] => [
+  ["WAVES REACHED", `${currentWave}/${totalWaves}`],
+  ...getComboStats(bestCombo)
+];
+
+export const getStageCompleteStats = (
+  totalWaves: number,
+  bestCombo: number
+): ResultStat[] => [
+  ["STAGE CLEAR", "100%"],
+  ["WAVES CLEARED", `${totalWaves}/${totalWaves}`],
+  ...getComboStats(bestCombo)
+];

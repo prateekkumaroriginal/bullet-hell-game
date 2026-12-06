@@ -3,6 +3,8 @@ import {
   emitGameplayCommand,
   GAMEPLAY_COMMANDS,
 } from "@/game/events/gameplay-commands";
+import { LEVEL_UP_INTRO_MS } from "@/game/config/level-up-config";
+import { cn } from "@/lib/utils";
 import { SCREEN_BACKDROP } from "@/game/config/screen-ui-config";
 import {
   GAME_SESSION_PHASES,
@@ -28,42 +30,29 @@ const SESSION_PHASE_SCREEN_MAP = {
 } satisfies Record<GameSessionPhase, OverlayScreen>;
 
 const screenBackdropStyle = {
-  borderColor: `rgb(82 82 91 / ${SCREEN_BACKDROP.BORDER_OPACITY})`,
-  background: [
-    `radial-gradient(circle at ${SCREEN_BACKDROP.RADIAL_CENTER.x} ${SCREEN_BACKDROP.RADIAL_CENTER.y}, rgba(185,198,210,${SCREEN_BACKDROP.RADIAL_OPACITY}), transparent ${SCREEN_BACKDROP.RADIAL_FADE_STOP})`,
-    `linear-gradient(rgba(10,14,17,${SCREEN_BACKDROP.GRADIENT_OPACITY_TOP}), rgba(3,5,7,${SCREEN_BACKDROP.GRADIENT_OPACITY_BOTTOM}))`,
-  ].join(","),
+  background: `linear-gradient(rgba(5,7,11,${SCREEN_BACKDROP.SCRIM_OPACITY_TOP}), rgba(5,7,11,${SCREEN_BACKDROP.SCRIM_OPACITY_BOTTOM}))`,
+  boxShadow: `inset 0 0 ${SCREEN_BACKDROP.SHADOW_BLUR}px rgba(0,0,0,${SCREEN_BACKDROP.SHADOW_OPACITY})`
 } satisfies CSSProperties;
 
-const smallGridStyle = {
-  backgroundImage: [
-    `linear-gradient(rgba(160,180,190,${SCREEN_BACKDROP.GRID_OPACITY_BRIGHT}) 1px, transparent 1px)`,
-    `linear-gradient(90deg, rgba(160,180,190,${SCREEN_BACKDROP.GRID_OPACITY_BRIGHT}) 1px, transparent 1px)`,
-  ].join(","),
-  backgroundSize: `${SCREEN_BACKDROP.GRID_SMALL_SIZE}px ${SCREEN_BACKDROP.GRID_SMALL_SIZE}px`,
-} satisfies CSSProperties;
-
-const largeGridStyle = {
-  backgroundImage: [
-    `linear-gradient(rgba(255,255,255,${SCREEN_BACKDROP.GRID_OPACITY_DIM}) 1px, transparent 1px)`,
-    `linear-gradient(90deg, rgba(255,255,255,${SCREEN_BACKDROP.GRID_OPACITY_DIM}) 1px, transparent 1px)`,
-  ].join(","),
-  backgroundSize: `${SCREEN_BACKDROP.GRID_LARGE_SIZE}px ${SCREEN_BACKDROP.GRID_LARGE_SIZE}px`,
-} satisfies CSSProperties;
-
-const shadowStyle = {
-  boxShadow: `inset 0 0 ${SCREEN_BACKDROP.SHADOW_BLUR}px rgba(0,0,0,${SCREEN_BACKDROP.SHADOW_OPACITY})`,
-} satisfies CSSProperties;
-
-const ScreenBackdrop = () => (
+/**
+ * `fadeInMs` lets a screen dim the game gradually instead of instantly, so an
+ * effect playing in the Phaser canvas underneath stays visible while it ends.
+ */
+const ScreenBackdrop = ({ fadeInMs }: { fadeInMs?: number }) => (
   <div
-    className="pointer-events-none absolute inset-0 border"
-    style={screenBackdropStyle}
-  >
-    <div className="absolute inset-0" style={smallGridStyle} />
-    <div className="absolute inset-0" style={largeGridStyle} />
-    <div className="absolute inset-0" style={shadowStyle} />
-  </div>
+    className={cn(
+      "pointer-events-none absolute inset-0",
+      fadeInMs !== undefined && "screen-backdrop--fade"
+    )}
+    style={
+      fadeInMs === undefined
+        ? screenBackdropStyle
+        : ({
+            ...screenBackdropStyle,
+            "--screen-backdrop-fade": `${fadeInMs}ms`
+          } as CSSProperties)
+    }
+  />
 );
 
 export const GameScreens = () => {
@@ -110,9 +99,16 @@ export const GameScreens = () => {
   return (
     <div
       className="absolute inset-0 overflow-hidden text-zinc-100"
+      data-screen-root="true"
       style={{ zIndex: SCREEN_BACKDROP.Z_INDEX }}
     >
-      <ScreenBackdrop />
+      <ScreenBackdrop
+        fadeInMs={
+          activeScreen === OVERLAY_SCREENS.SKILL_SELECT
+            ? LEVEL_UP_INTRO_MS
+            : undefined
+        }
+      />
       <ActiveScreen />
     </div>
   );
