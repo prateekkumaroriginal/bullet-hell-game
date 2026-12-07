@@ -12,6 +12,8 @@ import { startStage } from "./screen-actions";
 
 export const StageCompleteScreen = () => {
   const gameSession = useGameUiStore((state) => state.gameSession);
+  const bestCombo = useGameUiStore((state) => state.combo.best);
+  const runStats = useGameUiStore((state) => state.runStats);
   const completedStageIds = useGameUiStore(
     (state) => state.stageProgress.completedStageIds,
   );
@@ -22,7 +24,7 @@ export const StageCompleteScreen = () => {
   return (
     <ResultScreen
       actions={
-        <div className="grid w-[min(44rem,calc(100vw-3rem))] grid-cols-2 gap-4 max-md:grid-cols-1">
+        <div className="grid w-[min(34rem,calc(100vw-3rem))] grid-cols-2 gap-3 max-md:grid-cols-1">
           {nextStageId && (
             <ScreenButton
               autoFocus
@@ -45,11 +47,12 @@ export const StageCompleteScreen = () => {
             STAGE SELECT
           </ScreenButton>
           <ScreenButton
+            className="gap-3"
             onClick={() => {
               emitGameplayCommand(GAMEPLAY_COMMANDS.RESTART_GAME, undefined);
             }}
           >
-            <RotateCcw className="mr-3 size-5" />
+            <RotateCcw className="size-5" />
             RESTART STAGE
           </ScreenButton>
           <ScreenButton
@@ -61,10 +64,11 @@ export const StageCompleteScreen = () => {
           </ScreenButton>
         </div>
       }
-      icon={<Trophy className="size-20 fill-zinc-200 text-zinc-100" />}
-      stats={getStageCompleteStats(gameSession.totalWaves)}
-      subtitle="ALL WAVES CLEARED"
+      icon={<Trophy className="size-16" />}
+      isTallied
+      stats={getStageCompleteStats(gameSession.totalWaves, bestCombo, runStats)}
       title="STAGE COMPLETE"
+      tone="success"
     />
   );
 };

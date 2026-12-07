@@ -20,7 +20,7 @@ export type StageDefinition = {
 export const STAGE_DEFINITIONS = [
   {
     id: STAGE_IDS.STAGE_1,
-    name: "Stage 1",
+    name: "Outer Rim",
     order: 1,
     waves: [
       {
@@ -39,7 +39,7 @@ export const STAGE_DEFINITIONS = [
   },
   {
     id: STAGE_IDS.STAGE_2,
-    name: "Stage 2",
+    name: "Iron Drift",
     order: 2,
     waves: [
       {
@@ -86,7 +86,7 @@ export const STAGE_DEFINITIONS = [
   },
   {
     id: STAGE_IDS.STAGE_3,
-    name: "Stage 3",
+    name: "Ember Run",
     order: 3,
     waves: [
       {
@@ -133,7 +133,7 @@ export const STAGE_DEFINITIONS = [
   },
   {
     id: STAGE_IDS.STAGE_4,
-    name: "Stage 4",
+    name: "Void Heart",
     order: 4,
     waves: [
       {

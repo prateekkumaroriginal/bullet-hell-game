@@ -1,33 +1,92 @@
+import { type RunStats } from "../events/gameplay-events";
+import { COMBO_ENABLED } from "./combo-config";
+import { MILLISECONDS_PER_SECOND } from "./time-config";
+
 export const GAME_TITLE = "VOID STRIKE";
 
+/**
+ * The menu backdrop is a plain dark scrim: the Phaser starfield keeps
+ * animating underneath, so menus feel alive at zero extra rendering cost.
+ * No backdrop-filter blur, because blur over an animating canvas is
+ * re-computed every frame and is expensive on integrated GPUs.
+ */
 export const SCREEN_BACKDROP = {
   Z_INDEX: 20,
-  BORDER_OPACITY: 0.5,
-  RADIAL_CENTER: {
-    x: "50%",
-    y: "42%",
-  },
-  RADIAL_OPACITY: 0.12,
-  RADIAL_FADE_STOP: "34%",
-  GRADIENT_OPACITY_TOP: 0.82,
-  GRADIENT_OPACITY_BOTTOM: 0.94,
-  GRID_SMALL_SIZE: 42,
-  GRID_LARGE_SIZE: 168,
-  GRID_OPACITY_DIM: 0.05,
-  GRID_OPACITY_BRIGHT: 0.075,
-  SHADOW_BLUR: 140,
-  SHADOW_OPACITY: 0.92,
+  SCRIM_OPACITY_TOP: 0.45,
+  SCRIM_OPACITY_BOTTOM: 0.8,
+  SHADOW_BLUR: 180,
+  SHADOW_OPACITY: 0.85
 } as const;
 
 export const SAVE_ERROR_DIALOG = {
   CORRUPTED_ACTIVE_RUN_MESSAGE: "Saved run could not be loaded.",
 } as const;
 
-export const getGameOverStats = (currentWave: number, totalWaves: number) =>
-  [["WAVES REACHED", `${currentWave}/${totalWaves}`]] as const;
+/**
+ * One row on a result screen. The number and its formatting are kept apart so
+ * the screen can count up from zero and format every step the same way.
+ */
+export type ResultStat = {
+  label: string;
+  value: number;
+  format: (value: number) => string;
+};
 
-export const getStageCompleteStats = (totalWaves: number) =>
-  [
-    ["STAGE CLEAR", "100%"],
-    ["WAVES CLEARED", `${totalWaves}/${totalWaves}`],
-  ] as const;
+const SECONDS_PER_MINUTE = 60;
+const CLOCK_DIGITS = 2;
+
+const formatCount = (value: number): string => String(value);
+
+const formatClock = (totalSeconds: number): string => {
+  const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
+  const seconds = totalSeconds % SECONDS_PER_MINUTE;
+
+  return `${String(minutes).padStart(CLOCK_DIGITS, "0")}:${String(seconds).padStart(CLOCK_DIGITS, "0")}`;
+};
+
+const getRunStatRows = (runStats: RunStats): ResultStat[] => [
+  {
+    label: "ENEMIES DEFEATED",
+    value: runStats.enemiesDefeated,
+    format: formatCount
+  },
+  {
+    label: "TIME",
+    value: Math.floor(runStats.elapsedMs / MILLISECONDS_PER_SECOND),
+    format: formatClock
+  }
+];
+
+const getComboStats = (bestCombo: number): ResultStat[] =>
+  COMBO_ENABLED
+    ? [{ label: "BEST COMBO", value: bestCombo, format: (value) => `x${value}` }]
+    : [];
+
+export const getGameOverStats = (
+  currentWave: number,
+  totalWaves: number,
+  bestCombo: number,
+  runStats: RunStats
+): ResultStat[] => [
+  {
+    label: "WAVES REACHED",
+    value: currentWave,
+    format: (value) => `${value}/${totalWaves}`
+  },
+  ...getRunStatRows(runStats),
+  ...getComboStats(bestCombo)
+];
+
+export const getStageCompleteStats = (
+  totalWaves: number,
+  bestCombo: number,
+  runStats: RunStats
+): ResultStat[] => [
+  {
+    label: "WAVES CLEARED",
+    value: totalWaves,
+    format: (value) => `${value}/${totalWaves}`
+  },
+  ...getRunStatRows(runStats),
+  ...getComboStats(bestCombo)
+];

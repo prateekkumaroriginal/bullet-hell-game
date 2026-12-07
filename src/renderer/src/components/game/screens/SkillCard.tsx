@@ -1,134 +1,209 @@
+import type { CSSProperties, PointerEvent } from "react";
 import {
-  ArrowDown,
-  ArrowUp,
-  Magnet,
-  Rocket,
-  ShieldPlus,
-  Wind,
-  Zap,
-  type LucideIcon
-} from "lucide-react";
+  getSkillStatLabel,
+  SKILL_CARD_MAX_TILT_DEGREES,
+  SKILL_CARD_REST_TILT_DEGREES
+} from "@/game/config/skill-card-config";
 import {
   SKILL_STAR_COUNT,
   SKILL_IDS,
   type SkillId
 } from "@/game/config/skill-config";
 import { type SkillSelectionState } from "@/game/state/use-game-ui-store";
+import { SkillArt } from "./SkillArt";
 
-type SkillCardVisual = {
-  accent: "amber" | "cyan" | "violet" | "rose" | "lime";
-  direction: "down" | "up";
-  Icon: LucideIcon;
-};
+type SkillAccent = "amber" | "cyan" | "violet" | "rose" | "lime";
 
 type SkillSelectionChoice = NonNullable<SkillSelectionState>["choices"][number];
 
 type SkillCardProps = {
   autoFocus: boolean;
   choice: SkillSelectionChoice;
+  /** Position in the hand; drives the deal-in stagger and resting lean. */
+  index: number;
+  /** True once any card has been picked, so the hand stops taking input. */
+  isLocked: boolean;
+  isPicked: boolean;
   isTabStop: boolean;
   onSelect: (skillId: SkillId) => void;
+  /** Number key that picks this card, shown in the corner badge. */
+  shortcutKey: number;
 };
 
-const SKILL_CARD_VISUAL_BY_ID = {
-  [SKILL_IDS.RAPID_FIRE]: {
-    accent: "rose",
-    direction: "down",
-    Icon: Zap
-  },
-  [SKILL_IDS.HEAVY_SHOT]: {
-    accent: "amber",
-    direction: "up",
-    Icon: Rocket
-  },
-  [SKILL_IDS.FLEET_FOOTED]: {
-    accent: "cyan",
-    direction: "up",
-    Icon: Wind
-  },
-  [SKILL_IDS.MAGNET_CORE]: {
-    accent: "violet",
-    direction: "up",
-    Icon: Magnet
-  },
-  [SKILL_IDS.REINFORCED_HULL]: {
-    accent: "lime",
-    direction: "up",
-    Icon: ShieldPlus
+type SkillChipProps = {
+  name: string;
+  skillId: SkillId;
+  stackCount: number;
+};
+
+/** What to do with the first rank the player does not own yet. */
+type NextRankDisplay = "hidden" | "preview" | "gained";
+
+type RankPipState = "filled" | "next" | "gained" | "empty";
+
+const NEXT_RANK_STEP = 1;
+const HALF = 0.5;
+const FULL_RANGE = 2;
+const TILT_X_PROPERTY = "--skill-tilt-x";
+const TILT_Y_PROPERTY = "--skill-tilt-y";
+
+const SKILL_ACCENT_BY_ID = {
+  [SKILL_IDS.RAPID_FIRE]: "rose",
+  [SKILL_IDS.HEAVY_SHOT]: "amber",
+  [SKILL_IDS.FLEET_FOOTED]: "cyan",
+  [SKILL_IDS.MAGNET_CORE]: "violet",
+  [SKILL_IDS.REINFORCED_HULL]: "lime"
+} as const satisfies Record<SkillId, SkillAccent>;
+
+const getRankPipState = (
+  pipIndex: number,
+  stackCount: number,
+  nextRank: NextRankDisplay
+): RankPipState => {
+  if (pipIndex < stackCount) {
+    return "filled";
   }
-} as const satisfies Record<SkillId, SkillCardVisual>;
 
-const getEffectLabel = (summary: string): string =>
-  summary
-    .replace(/\s+(increased|decreased|expanded|reduced)\.$/i, "")
-    .replace(/\.$/, "");
+  if (pipIndex === stackCount && nextRank !== "hidden") {
+    return nextRank === "gained" ? "gained" : "next";
+  }
 
-const SkillCardHalo = () => (
-  <span aria-hidden="true" className="skill-selection-card__focus-frame">
-    <svg viewBox="0 0 268 408" preserveAspectRatio="xMidYMid meet">
-      <path
-        d="M0 389.84V25.8402C0 15.899 8.05888 7.84016 18 7.84016H115.327L118.327 11.8402H18C10.268 11.8402 4 18.1082 4 25.8402V389.84C4 397.572 10.268 403.84 18 403.84H250C257.732 403.84 264 397.572 264 389.84V25.8402C264 18.1082 257.732 11.8402 250 11.8402H148.621L151.621 7.84016H250C259.941 7.84017 268 15.899 268 25.8402V389.84C268 399.781 259.941 407.84 250 407.84H18C8.05887 407.84 0 399.781 0 389.84Z"
-        fill="currentColor"
+  return "empty";
+};
+
+/** Row of rank diamonds shared by the full card and the compact chip. */
+const SkillRank = ({
+  nextRank,
+  stackCount
+}: {
+  nextRank: NextRankDisplay;
+  stackCount: number;
+}) => (
+  <span
+    aria-label={`Rank ${stackCount} of ${SKILL_STAR_COUNT}`}
+    className="skill-rank"
+    role="img"
+  >
+    {Array.from({ length: SKILL_STAR_COUNT }, (_, pipIndex) => (
+      <span
+        className="skill-rank__pip"
+        data-state={getRankPipState(pipIndex, stackCount, nextRank)}
+        key={pipIndex}
       />
-      <path
-        d="M141.737 0.449581C142.593 -0.248134 143.853 -0.119571 144.551 0.73669C145.249 1.59298 145.12 2.85341 144.264 3.55114L137.29 12.4916C136.187 13.3907 134.843 15.8402 133.5 15.8402C132.157 15.8401 130.814 13.3906 129.71 12.4916L122.737 3.55114C121.88 2.85341 121.752 1.59298 122.45 0.73669C123.147 -0.119571 124.408 -0.248134 125.264 0.449581L132.237 9.39099C132.972 9.99036 134.028 9.99036 134.764 9.39099L141.737 0.449581Z"
-        fill="currentColor"
-      />
-    </svg>
+    ))}
   </span>
 );
 
+/**
+ * Leans the card toward the pointer. This writes CSS variables straight onto
+ * the element instead of using React state: pointer moves fire many times per
+ * second, and a state update would re-render the whole card each time.
+ */
+const tiltTowardPointer = (event: PointerEvent<HTMLButtonElement>): void => {
+  const card = event.currentTarget;
+  const bounds = card.getBoundingClientRect();
+  const offsetX = (event.clientX - bounds.left) / bounds.width - HALF;
+  const offsetY = (event.clientY - bounds.top) / bounds.height - HALF;
+
+  card.style.setProperty(
+    TILT_Y_PROPERTY,
+    `${offsetX * FULL_RANGE * SKILL_CARD_MAX_TILT_DEGREES}deg`
+  );
+  card.style.setProperty(
+    TILT_X_PROPERTY,
+    `${-offsetY * FULL_RANGE * SKILL_CARD_MAX_TILT_DEGREES}deg`
+  );
+};
+
+const resetTilt = (event: PointerEvent<HTMLButtonElement>): void => {
+  event.currentTarget.style.removeProperty(TILT_X_PROPERTY);
+  event.currentTarget.style.removeProperty(TILT_Y_PROPERTY);
+};
+
+/** Full-size selectable card for the level-up screen. */
 export const SkillCard = ({
   autoFocus,
   choice,
+  index,
+  isLocked,
+  isPicked,
   isTabStop,
-  onSelect
+  onSelect,
+  shortcutKey
 }: SkillCardProps) => {
-  const { accent, direction, Icon } = SKILL_CARD_VISUAL_BY_ID[choice.id];
-  const DirectionIcon = direction === "up" ? ArrowUp : ArrowDown;
+  const nextStackCount = choice.stackCount + NEXT_RANK_STEP;
+  const slotStyle = {
+    "--skill-index": index,
+    "--skill-rest-tilt": `${SKILL_CARD_REST_TILT_DEGREES[index] ?? 0}deg`
+  } as CSSProperties;
 
   return (
-    <button
-      autoFocus={autoFocus}
-      className="skill-selection-card group"
-      data-accent={accent}
-      data-skill-card="true"
-      onClick={() => {
-        onSelect(choice.id);
-      }}
-      onMouseEnter={(event) => {
-        event.currentTarget.focus();
-      }}
-      tabIndex={isTabStop ? 0 : -1}
-      type="button"
+    <div
+      className="skill-slot"
+      data-picked={isPicked}
+      data-skill-accent={SKILL_ACCENT_BY_ID[choice.id]}
+      style={slotStyle}
     >
-      <SkillCardHalo />
-      <span aria-hidden="true" className="skill-selection-card__focus-floor" />
-
-      <span className="skill-selection-card__panel">
-        <span className="skill-selection-card__stacks">
-          {Array.from({ length: SKILL_STAR_COUNT }, (_, stackIndex) => (
-            <span
-              className="skill-selection-card__stack"
-              data-filled={stackIndex < choice.stackCount}
-              key={stackIndex}
-            />
-          ))}
+      <button
+        aria-disabled={isLocked}
+        aria-label={`${choice.name}. ${choice.summary} Rank ${choice.stackCount} to ${nextStackCount}.`}
+        autoFocus={autoFocus}
+        className="skill-print"
+        data-skill-card="true"
+        onClick={() => {
+          if (!isLocked) {
+            onSelect(choice.id);
+          }
+        }}
+        onMouseEnter={(event) => {
+          if (!isLocked) {
+            event.currentTarget.focus();
+          }
+        }}
+        onPointerLeave={resetTilt}
+        onPointerMove={tiltTowardPointer}
+        tabIndex={isTabStop ? 0 : -1}
+        type="button"
+      >
+        <span aria-hidden="true" className="skill-print__streaks">
+          <span />
         </span>
-
-        <span className="skill-selection-card__visual" aria-hidden="true">
-          <Icon className="skill-selection-card__icon" strokeWidth={0.8} />
-        </span>
-
-        <span className="skill-selection-card__copy">
-          <span className="skill-selection-card__name">{choice.name}</span>
-          <span aria-hidden="true" className="skill-selection-card__rule" />
-          <span className="skill-selection-card__effect">
-            <DirectionIcon aria-hidden="true" strokeWidth={2} />
-            {getEffectLabel(choice.summary)}
+        <span aria-hidden="true" className="skill-print__halftone" />
+        <span aria-hidden="true" className="skill-print__grain" />
+        <SkillArt className="skill-print__art" skillId={choice.id} />
+        <span className="skill-print__top">
+          <SkillArt className="skill-print__icon" skillId={choice.id} />
+          <SkillRank
+            nextRank={isPicked ? "gained" : "preview"}
+            stackCount={choice.stackCount}
+          />
+          <span aria-hidden="true" className="skill-print__key">
+            {shortcutKey}
           </span>
         </span>
-      </span>
-    </button>
+        <span className="skill-print__bottom">
+          <span className="skill-print__name">
+            {choice.name.split(" ").map((word) => (
+              <span key={word}>{word}</span>
+            ))}
+          </span>
+          <span className="skill-print__band">
+            {isPicked ? `Rank ${nextStackCount}` : getSkillStatLabel(choice.id)}
+          </span>
+        </span>
+        <span aria-hidden="true" className="skill-print__flash" />
+      </button>
+    </div>
   );
 };
+
+/** Compact, non-interactive version of the card for the pause menu. */
+export const SkillChip = ({ name, skillId, stackCount }: SkillChipProps) => (
+  <div className="skill-chip" data-skill-accent={SKILL_ACCENT_BY_ID[skillId]}>
+    <span aria-hidden="true" className="skill-chip__icon">
+      <SkillArt skillId={skillId} />
+    </span>
+    <span className="skill-chip__name">{name}</span>
+    <SkillRank nextRank="hidden" stackCount={stackCount} />
+  </div>
+);

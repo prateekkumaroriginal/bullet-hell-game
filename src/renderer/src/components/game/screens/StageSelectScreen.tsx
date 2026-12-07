@@ -13,11 +13,10 @@ import {
   ScreenCenter,
   ScreenMenuGrid,
   ScreenTitle,
-  StageDivider,
 } from "./ScreenPrimitives";
 import { startStage } from "./screen-actions";
 
-const STAGE_NUMBER_PREFIX = "STAGE";
+const STAGE_NUMBER_DIGITS = 2;
 
 export const StageSelectScreen = () => {
   const completedStageIds = useGameUiStore(
@@ -49,12 +48,9 @@ export const StageSelectScreen = () => {
   return (
     <ScreenCenter>
       <div className="flex flex-col items-center gap-8">
-        <div className="flex flex-col items-center gap-6">
-          <ScreenTitle>STAGE SELECT</ScreenTitle>
-          <StageDivider label="PROGRESSION" />
-        </div>
+        <ScreenTitle>STAGE SELECT</ScreenTitle>
 
-        <ScreenMenuGrid className="w-[min(38rem,calc(100vw-3rem))]">
+        <ScreenMenuGrid className="w-[min(34rem,calc(100vw-3rem))]">
           {STAGE_DEFINITIONS.map((stage) => {
             const isCompleted = isStageCompleted(stage.id, completedStageIds);
             const isUnlocked = isStageUnlocked(stage, completedStageIds);
@@ -62,27 +58,25 @@ export const StageSelectScreen = () => {
             return (
               <ScreenButton
                 autoFocus={stage.order === 1}
-                className="h-auto justify-between px-6 py-5 text-left disabled:cursor-not-allowed disabled:opacity-55"
+                className="h-16 justify-between text-left disabled:opacity-35"
                 disabled={!isUnlocked}
                 key={stage.id}
                 onClick={() => {
                   startStage(stage.id);
                 }}
               >
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-xs tracking-[0.22em] text-cyan-200/80">
-                    {STAGE_NUMBER_PREFIX} {stage.order}
+                <span className="flex min-w-0 items-baseline gap-5">
+                  <span className="text-3xl tabular-nums text-zinc-500 group-hover/button:text-black/45 group-focus/button:text-black/45">
+                    {String(stage.order).padStart(STAGE_NUMBER_DIGITS, "0")}
                   </span>
-                  <span className="truncate text-2xl tracking-[0.12em]">
-                    {stage.name}
-                  </span>
+                  <span className="truncate text-2xl">{stage.name}</span>
                 </span>
                 {isCompleted ? (
-                  <Check className="size-6 shrink-0 text-emerald-300" />
+                  <Check className="size-6 shrink-0 text-[var(--game-accent)] group-hover/button:text-black group-focus/button:text-black" />
                 ) : isUnlocked ? (
-                  <Play className="size-6 shrink-0 text-zinc-100" />
+                  <Play className="size-6 shrink-0 fill-current" />
                 ) : (
-                  <Lock className="size-6 shrink-0 text-zinc-400" />
+                  <Lock className="size-5 shrink-0 text-zinc-500" />
                 )}
               </ScreenButton>
             );
@@ -90,7 +84,7 @@ export const StageSelectScreen = () => {
         </ScreenMenuGrid>
 
         <ScreenButton
-          className="w-[min(18rem,calc(100vw-3rem))]"
+          className="w-[min(16rem,calc(100vw-3rem))]"
           onClick={() => {
             setGameSessionPhase(GAME_SESSION_PHASES.IDLE);
           }}

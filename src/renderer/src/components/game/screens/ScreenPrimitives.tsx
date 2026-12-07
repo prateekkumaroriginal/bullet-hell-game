@@ -3,13 +3,14 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+// The skewed accent bar under the title is drawn with `after:` so every screen gets it for free.
 const screenTitleVariants = cva(
-  "text-center font-black leading-[0.95] tracking-[0.16em] text-zinc-100 [text-shadow:0_1px_0_rgb(255_255_255_/_0.9),0_4px_0_rgb(0_0_0_/_0.8),0_0_22px_rgb(230_240_250_/_0.42)]",
+  "flex flex-col items-center gap-4 text-center font-bold uppercase italic leading-[0.9] tracking-[0.02em] text-[var(--game-ink)] after:h-1.5 after:w-20 after:-skew-x-12 after:bg-[var(--game-accent)] after:content-['']",
   {
     variants: {
       variant: {
-        default: "text-5xl max-md:text-4xl",
-        main: "text-7xl max-md:text-5xl",
+        default: "text-6xl max-md:text-4xl",
+        main: "text-8xl max-md:text-5xl",
       },
     },
     defaultVariants: {
@@ -18,11 +19,11 @@ const screenTitleVariants = cva(
   },
 );
 
-const screenMenuGridVariants = cva("grid gap-3", {
+const screenMenuGridVariants = cva("grid gap-2", {
   variants: {
     variant: {
-      default: "w-[min(29rem,calc(100vw-3rem))]",
-      main: "w-[min(31rem,calc(100vw-3rem))]",
+      default: "w-[min(24rem,calc(100vw-3rem))]",
+      main: "w-[min(22rem,calc(100vw-3rem))]",
     },
   },
   defaultVariants: {
@@ -77,6 +78,22 @@ export const ScreenCenter = ({ children }: { children: ReactNode }) => (
   </section>
 );
 
+/** Full-bleed screen with free layout, keeping the shared keyboard menu navigation. */
+export const ScreenFrame = ({
+  children,
+  className
+}: {
+  children: ReactNode;
+  className?: string;
+}) => (
+  <section
+    className={cn("relative z-10 h-full", className)}
+    onKeyDown={handleScreenNavigationKeyDown}
+  >
+    {children}
+  </section>
+);
+
 export const ScreenMenuGrid = ({
   children,
   className,
@@ -112,12 +129,10 @@ export const ScreenButton = ({
 );
 
 export const StageDivider = ({ label }: { label: string }) => (
-  <div className="flex w-[min(30rem,calc(100vw-3rem))] items-center gap-8 text-sm font-black tracking-[0.16em] text-sky-100">
-    <span className="h-px flex-1 bg-zinc-500/30" />
-    <span className="size-1.5 rounded-full bg-sky-100 shadow-[0_0_10px_rgba(190,225,255,0.92)]" />
+  <div className="flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.3em] text-zinc-400">
+    <span className="h-px w-10 bg-zinc-700" />
     <span>{label}</span>
-    <span className="size-1.5 rounded-full bg-sky-100 shadow-[0_0_10px_rgba(190,225,255,0.92)]" />
-    <span className="h-px flex-1 bg-zinc-500/30" />
+    <span className="h-px w-10 bg-zinc-700" />
   </div>
 );
 

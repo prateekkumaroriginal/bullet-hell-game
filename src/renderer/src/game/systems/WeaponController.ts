@@ -9,6 +9,7 @@ import {
   MIN_FIRE_COOLDOWN_MULTIPLIER,
   type SkillRuntimeModifiers,
 } from "../config/skill-config";
+import { type CombatFeedback } from "../fx/combat-feedback";
 import { ArenaBounds } from "./ArenaBounds";
 import { BulletPool } from "./BulletPool";
 import { type GameplayController } from "./GameplayController";
@@ -26,6 +27,7 @@ export class WeaponController implements GameplayController {
     private readonly updateAimDirection: () => void,
     private readonly getAimDirection: () => Phaser.Math.Vector2,
     private readonly getSkillModifiers: () => SkillRuntimeModifiers,
+    private readonly feedback: CombatFeedback
   ) {
     this.bulletPool = new BulletPool(scene, arenaBounds, getSkillModifiers);
   }
@@ -71,12 +73,21 @@ export class WeaponController implements GameplayController {
 
     this.fireDirection.normalize();
 
+    const muzzleX = player.x + this.fireDirection.x * PLAYER_BULLET_MUZZLE_OFFSET;
+    const muzzleY = player.y + this.fireDirection.y * PLAYER_BULLET_MUZZLE_OFFSET;
+
     this.bulletPool.spawn({
-      x: player.x + this.fireDirection.x * PLAYER_BULLET_MUZZLE_OFFSET,
-      y: player.y + this.fireDirection.y * PLAYER_BULLET_MUZZLE_OFFSET,
+      x: muzzleX,
+      y: muzzleY,
       directionX: this.fireDirection.x,
-      directionY: this.fireDirection.y,
+      directionY: this.fireDirection.y
     });
+    this.feedback.weaponFired(
+      muzzleX,
+      muzzleY,
+      this.fireDirection.x,
+      this.fireDirection.y
+    );
   }
 
   private getFireCooldownMs(): number {

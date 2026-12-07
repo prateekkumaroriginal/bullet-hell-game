@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Crosshair, Heart } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { ComboMeter, DamageVignette } from "./HudEffects";
 import {
   PLAYER_BASE_EXPERIENCE_TO_LEVEL,
   PLAYER_EXPERIENCE_TO_LEVEL_STEP,
@@ -65,6 +66,7 @@ export const GameHud = () => {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 text-white">
+      <DamageVignette />
       <section className="absolute left-7 top-12 flex w-[min(38rem,calc(100vw-3.5rem))] items-center gap-6 max-md:left-4 max-md:top-4 max-md:w-[min(24rem,calc(100vw-2rem))] max-md:gap-4">
         <div className="relative grid size-20 shrink-0 place-items-center rounded-full border border-emerald-300/40 bg-emerald-950/35 shadow-[0_0_28px_rgba(94,242,168,0.34),inset_0_0_24px_rgba(94,242,168,0.14)] max-md:size-14">
           <div className="absolute inset-1 rounded-full border border-emerald-300/20" />
@@ -199,6 +201,8 @@ export const GameHud = () => {
           <Crosshair className="relative size-8 stroke-[2.5] drop-shadow-[0_0_12px_rgba(255,64,112,0.95)] max-md:size-6" />
         </div>
       </section>
+
+      <ComboMeter />
 
       {waveAnnouncement.isVisible && (
         <section

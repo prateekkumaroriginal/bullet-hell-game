@@ -19,7 +19,8 @@ export const GAMEPLAY_EVENTS = {
   WAVE_CHANGED: "wave:changed",
   WAVE_ANNOUNCEMENT_CHANGED: "wave:announcement-changed",
   SKILL_ACQUIRED: "skill:acquired",
-  ENEMY_DISCOVERED: "enemy:discovered"
+  ENEMY_DISCOVERED: "enemy:discovered",
+  COMBO_CHANGED: "combo:changed"
 } as const;
 
 export type GameplayEventName = (typeof GAMEPLAY_EVENTS)[keyof typeof GAMEPLAY_EVENTS];
@@ -44,9 +45,16 @@ export type GameStartedPayload = {
   learnedSkillStacks: readonly SkillStackState[];
 };
 
+/** Totals for one run, shown on the result screens. Not saved. */
+export type RunStats = {
+  enemiesDefeated: number;
+  elapsedMs: number;
+};
+
 export type GameOverPayload = {
   selectedStageId: StageId;
   currentWave: number;
+  runStats: RunStats;
 };
 
 export type WaveCompletedPayload = {
@@ -61,11 +69,20 @@ export type StageCompletePayload = {
   selectedStageId: StageId;
   currentWave: number;
   totalWaves: number;
+  runStats: RunStats;
+};
+
+/** A point on screen as a 0-1 fraction of the game view's width and height. */
+export type ScreenRatioPoint = {
+  xRatio: number;
+  yRatio: number;
 };
 
 export type SkillSelectionStartedPayload = {
   offeredAtLevel: number;
   choices: readonly SkillChoice[];
+  /** Ship position when the level was reached; the UI intro starts from it. */
+  origin: ScreenRatioPoint;
 };
 
 export type SkillsChangedPayload = {
@@ -94,6 +111,12 @@ export type EnemyDiscoveredPayload = {
   enemyTypeId: EnemyTypeId;
 };
 
+export type ComboChangedPayload = {
+  count: number;
+  best: number;
+  timeoutMs: number;
+};
+
 export type GameplayEventPayloads = {
   [GAMEPLAY_EVENTS.GAME_STARTED]: GameStartedPayload;
   [GAMEPLAY_EVENTS.GAME_PAUSED]: undefined;
@@ -110,6 +133,7 @@ export type GameplayEventPayloads = {
   [GAMEPLAY_EVENTS.WAVE_ANNOUNCEMENT_CHANGED]: WaveAnnouncementChangedPayload;
   [GAMEPLAY_EVENTS.SKILL_ACQUIRED]: SkillAcquiredPayload;
   [GAMEPLAY_EVENTS.ENEMY_DISCOVERED]: EnemyDiscoveredPayload;
+  [GAMEPLAY_EVENTS.COMBO_CHANGED]: ComboChangedPayload;
 };
 
 type GameplayEventListener<EventName extends GameplayEventName> = (

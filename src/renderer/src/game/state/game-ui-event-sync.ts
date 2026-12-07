@@ -42,6 +42,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
       const totalWaves = useGameUiStore.getState().gameSession.totalWaves;
 
       void deleteActiveRunSave();
+      useGameUiStore.getState().setRunStats(gameSession.runStats);
       useGameUiStore.getState().setGameSession({
         phase: GAME_SESSION_PHASES.GAME_OVER,
         selectedStageId: gameSession.selectedStageId,
@@ -107,6 +108,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
           .getState()
           .setCompletedStageIds(profileSave.clearedStageIds);
       })();
+      useGameUiStore.getState().setRunStats(gameSession.runStats);
       useGameUiStore.getState().setGameSession({
         phase: GAME_SESSION_PHASES.STAGE_COMPLETE,
         selectedStageId: gameSession.selectedStageId,
@@ -152,7 +154,14 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
       useGameUiStore.getState().setWaveAnnouncement(waveAnnouncement);
     },
   );
+  const removeComboListener = onGameplayEvent(
+    GAMEPLAY_EVENTS.COMBO_CHANGED,
+    (combo) => {
+      useGameUiStore.getState().setCombo(combo);
+    }
+  );
   return () => {
+    removeComboListener();
     removeGameStartedListener();
     removeGameOverListener();
     removeGamePausedListener();

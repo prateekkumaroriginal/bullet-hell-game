@@ -6,6 +6,7 @@ import {
   PLAYER_RADIUS,
 } from "../config/player-config";
 import { COLLISION_CATEGORIES, canCollide } from "../config/collision-config";
+import { type CombatFeedback } from "../fx/combat-feedback";
 import { ArenaBounds } from "./ArenaBounds";
 import { type BulletPool } from "./BulletPool";
 import {
@@ -24,8 +25,9 @@ export class EnemyController implements GameplayController {
     scene: Phaser.Scene,
     arenaBounds: ArenaBounds,
     getPlayer: () => PlayerGameObject,
+    feedback: CombatFeedback
   ) {
-    this.enemyPool = new EnemyPool(scene, arenaBounds, getPlayer);
+    this.enemyPool = new EnemyPool(scene, arenaBounds, getPlayer, feedback);
   }
 
   get activeEnemyCount(): number {
