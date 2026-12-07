@@ -45,9 +45,16 @@ export type GameStartedPayload = {
   learnedSkillStacks: readonly SkillStackState[];
 };
 
+/** Totals for one run, shown on the result screens. Not saved. */
+export type RunStats = {
+  enemiesDefeated: number;
+  elapsedMs: number;
+};
+
 export type GameOverPayload = {
   selectedStageId: StageId;
   currentWave: number;
+  runStats: RunStats;
 };
 
 export type WaveCompletedPayload = {
@@ -62,6 +69,7 @@ export type StageCompletePayload = {
   selectedStageId: StageId;
   currentWave: number;
   totalWaves: number;
+  runStats: RunStats;
 };
 
 /** A point on screen as a 0-1 fraction of the game view's width and height. */

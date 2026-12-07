@@ -1,5 +1,4 @@
 import Phaser from "phaser";
-import { LEVEL_UP_SURGE_SCALE } from "../config/level-up-config";
 import {
   PLAYER_DAMAGE_INVULNERABILITY_MS,
   PLAYER_DISPLAY_SIZE,
@@ -83,12 +82,12 @@ export class PlayerController implements GameplayController {
   }
 
   /**
-   * Visual-only swell used by the level-up intro. `progress` runs 0 to 1; the
-   * ship grows to its peak half-way and is back at normal size at the end.
+   * Visual-only swell (level-up intro, stage-clear flare). `progress` runs 0
+   * to 1; the ship grows by `peakScale` half-way and is back at normal size at
+   * the end.
    */
-  setLevelUpSurge(progress: number): void {
-    const swell =
-      progress >= 1 ? 0 : Math.sin(Math.PI * progress) * LEVEL_UP_SURGE_SCALE;
+  setSurge(progress: number, peakScale: number): void {
+    const swell = progress >= 1 ? 0 : Math.sin(Math.PI * progress) * peakScale;
     const displaySize = PLAYER_DISPLAY_SIZE * (1 + swell);
 
     this.player.setDisplaySize(displaySize, displaySize);
@@ -141,7 +140,13 @@ export class PlayerController implements GameplayController {
       this.currentMaxHealth,
     );
     this.invulnerabilityTimerMs = PLAYER_DAMAGE_INVULNERABILITY_MS;
-    this.feedback.playerDamaged(this.player.x, this.player.y);
+
+    // A lethal hit skips the usual hit ring: the scene plays the ship's
+    // destruction instead, and the two effects would overlap.
+    if (this.currentHealth > 0) {
+      this.feedback.playerDamaged(this.player.x, this.player.y);
+    }
+
     this.publishHealth();
   }
 

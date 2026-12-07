@@ -4,6 +4,7 @@ import {
   GAMEPLAY_COMMANDS,
 } from "@/game/events/gameplay-commands";
 import { LEVEL_UP_INTRO_MS } from "@/game/config/level-up-config";
+import { RESULT_SCREEN } from "@/game/config/session-outro-config";
 import { cn } from "@/lib/utils";
 import { SCREEN_BACKDROP } from "@/game/config/screen-ui-config";
 import {
@@ -28,6 +29,13 @@ const SESSION_PHASE_SCREEN_MAP = {
   [GAME_SESSION_PHASES.GAME_OVER]: OVERLAY_SCREENS.GAME_OVER,
   [GAME_SESSION_PHASES.STAGE_COMPLETE]: OVERLAY_SCREENS.STAGE_COMPLETE,
 } satisfies Record<GameSessionPhase, OverlayScreen>;
+
+/** Screens that dim the arena gradually so the effect underneath can finish. */
+const BACKDROP_FADE_MS_BY_SCREEN: Partial<Record<OverlayScreen, number>> = {
+  [OVERLAY_SCREENS.SKILL_SELECT]: LEVEL_UP_INTRO_MS,
+  [OVERLAY_SCREENS.GAME_OVER]: RESULT_SCREEN.BACKDROP_FADE_MS,
+  [OVERLAY_SCREENS.STAGE_COMPLETE]: RESULT_SCREEN.BACKDROP_FADE_MS
+};
 
 const screenBackdropStyle = {
   background: `linear-gradient(rgba(5,7,11,${SCREEN_BACKDROP.SCRIM_OPACITY_TOP}), rgba(5,7,11,${SCREEN_BACKDROP.SCRIM_OPACITY_BOTTOM}))`,
@@ -103,11 +111,8 @@ export const GameScreens = () => {
       style={{ zIndex: SCREEN_BACKDROP.Z_INDEX }}
     >
       <ScreenBackdrop
-        fadeInMs={
-          activeScreen === OVERLAY_SCREENS.SKILL_SELECT
-            ? LEVEL_UP_INTRO_MS
-            : undefined
-        }
+        fadeInMs={BACKDROP_FADE_MS_BY_SCREEN[activeScreen]}
+        key={activeScreen}
       />
       <ActiveScreen />
     </div>

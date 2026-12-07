@@ -14,6 +14,7 @@ import {
 } from "../config/fx-config";
 import { type CombatFeedback } from "../fx/combat-feedback";
 import { ensureFxTextures } from "../fx/fx-textures";
+import { STAGE_COMPLETE_OUTRO } from "../config/session-outro-config";
 import { type SkillRuntimeModifiers } from "../config/skill-config";
 import { MILLISECONDS_PER_SECOND } from "../config/time-config";
 import { type GameplayController } from "./GameplayController";
@@ -31,6 +32,10 @@ type ExperienceOrb = {
   driftVelocityX: number;
   driftVelocityY: number;
   driftRemainingMs: number;
+  /** Where the orb was, and how long it waits, when the stage-clear vacuum began. */
+  vacuumStartX: number;
+  vacuumStartY: number;
+  vacuumDelayMs: number;
 };
 
 type SpawnExperienceOrbInput = {
@@ -44,6 +49,7 @@ export class ExperienceOrbPool implements GameplayController {
   private readonly activeOrbs: ExperienceOrb[] = [];
   private readonly freeOrbIndexes: number[] = [];
   private readonly movementDirection = new Phaser.Math.Vector2();
+  private vacuumElapsedMs = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -163,6 +169,58 @@ export class ExperienceOrbPool implements GameplayController {
     }
   }
 
+  /**
+   * Stage-clear effect: every orb left in the arena starts flying to the ship.
+   * Each orb remembers where it started, so its flight is a smooth curve over
+   * a fixed time rather than a chase that could miss a moving target.
+   */
+  beginVacuum(): void {
+    const lastOrbIndex = this.activeOrbs.length - 1;
+
+    this.vacuumElapsedMs = 0;
+
+    for (let orbIndex = 0; orbIndex <= lastOrbIndex; orbIndex += 1) {
+      const orb = this.activeOrbs[orbIndex];
+
+      orb.vacuumStartX = orb.x;
+      orb.vacuumStartY = orb.y;
+      orb.vacuumDelayMs =
+        lastOrbIndex > 0
+          ? (orbIndex / lastOrbIndex) * STAGE_COMPLETE_OUTRO.ORB_STAGGER_SPREAD_MS
+          : 0;
+      orb.driftRemainingMs = 0;
+    }
+  }
+
+  /** Advance the vacuum started by `beginVacuum`. Visual only: grants no XP. */
+  updateVacuum(delta: number, targetX: number, targetY: number): void {
+    this.vacuumElapsedMs += delta;
+
+    for (let orbIndex = this.activeOrbs.length - 1; orbIndex >= 0; orbIndex -= 1) {
+      const orb = this.activeOrbs[orbIndex];
+      const progress =
+        (this.vacuumElapsedMs - orb.vacuumDelayMs) /
+        STAGE_COMPLETE_OUTRO.ORB_FLIGHT_MS;
+
+      if (progress <= 0) {
+        continue;
+      }
+
+      if (progress >= 1) {
+        this.feedback.experienceCollected(targetX, targetY);
+        this.deactivateActiveOrb(orbIndex);
+        continue;
+      }
+
+      // Ease-in (cubic): a slow start that snaps into the ship, like suction.
+      const eased = progress * progress * progress;
+
+      orb.x = Phaser.Math.Linear(orb.vacuumStartX, targetX, eased);
+      orb.y = Phaser.Math.Linear(orb.vacuumStartY, targetY, eased);
+      this.setOrbViewPosition(orb);
+    }
+  }
+
   destroy(): void {
     for (const orb of this.orbs) {
       orb.glowView.destroy();
@@ -197,7 +255,10 @@ export class ExperienceOrbPool implements GameplayController {
       value: 0,
       driftVelocityX: 0,
       driftVelocityY: 0,
-      driftRemainingMs: 0
+      driftRemainingMs: 0,
+      vacuumStartX: 0,
+      vacuumStartY: 0,
+      vacuumDelayMs: 0
     };
 
     this.setOrbViewVisible(orb, false);

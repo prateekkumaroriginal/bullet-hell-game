@@ -46,7 +46,14 @@ import { AimController } from "../systems/AimController";
 import { ArenaBounds } from "../systems/ArenaBounds";
 import { ArenaRenderer } from "../systems/ArenaRenderer";
 import { COMBO_ENABLED } from "../config/combo-config";
-import { LEVEL_UP_INTRO_MS } from "../config/level-up-config";
+import {
+  LEVEL_UP_INTRO_MS,
+  LEVEL_UP_SURGE_SCALE
+} from "../config/level-up-config";
+import {
+  GAME_OVER_OUTRO,
+  STAGE_COMPLETE_OUTRO
+} from "../config/session-outro-config";
 import { ComboController } from "../systems/ComboController";
 import { EnemyController } from "../systems/EnemyController";
 import { ExperienceOrbPool } from "../systems/ExperienceOrbPool";
@@ -73,12 +80,26 @@ type EndedSessionPhase = Extract<
   typeof GAME_SESSION_PHASES.GAME_OVER | typeof GAME_SESSION_PHASES.STAGE_COMPLETE
 >;
 
+/**
+ * The short effect between a run ending and its result screen. While one is
+ * active the session still counts as "playing" (so pausing works), but only
+ * the outro itself is updated.
+ */
+type SessionOutro = {
+  phase: EndedSessionPhase;
+  elapsedMs: number;
+  hasFlared: boolean;
+};
+
 export class GameScene extends Phaser.Scene {
   private arenaBounds?: ArenaBounds;
   private arenaRenderer?: ArenaRenderer;
   private combatFx?: CombatFxController;
   private comboController?: ComboController;
   private levelUpIntroRemainingMs = 0;
+  private sessionOutro: SessionOutro | null = null;
+  private enemiesDefeated = 0;
+  private sessionElapsedMs = 0;
   private aimController?: AimController;
   private enemyController?: EnemyController;
   private experienceOrbPool?: ExperienceOrbPool;
@@ -110,6 +131,7 @@ export class GameScene extends Phaser.Scene {
     enemyKilled: (x, y, typeId, radius) => {
       this.combatFx?.enemyKilled(x, y, typeId, radius);
       this.comboController?.registerKill();
+      this.enemiesDefeated += 1;
     },
     playerDamaged: (x, y) => {
       this.combatFx?.playerDamaged(x, y);
@@ -224,8 +246,9 @@ export class GameScene extends Phaser.Scene {
         0,
         this.levelUpIntroRemainingMs - delta
       );
-      this.playerController?.setLevelUpSurge(
-        1 - this.levelUpIntroRemainingMs / LEVEL_UP_INTRO_MS
+      this.playerController?.setSurge(
+        1 - this.levelUpIntroRemainingMs / LEVEL_UP_INTRO_MS,
+        LEVEL_UP_SURGE_SCALE
       );
     }
 
@@ -236,6 +259,12 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
+    if (this.sessionOutro) {
+      this.updateSessionOutro(this.sessionOutro, delta);
+      return;
+    }
+
+    this.sessionElapsedMs += delta;
     this.comboController?.update(delta);
     this.updatePlayer(delta);
     this.updateWeapons(delta);
@@ -368,6 +397,9 @@ export class GameScene extends Phaser.Scene {
     this.time.paused = false;
     this.sessionPhase = GAME_SESSION_PHASES.PLAYING;
     this.selectedStageId = selectedStageId;
+    this.sessionOutro = null;
+    this.enemiesDefeated = 0;
+    this.sessionElapsedMs = 0;
 
     const arenaBounds = this.getArenaBoundsOrThrow();
     const startingSkillModifiers = getSkillRuntimeModifiers(startingSkillStacks);
@@ -438,7 +470,7 @@ export class GameScene extends Phaser.Scene {
         });
       },
       () => {
-        this.emitStageComplete();
+        this.beginSessionOutro(GAME_SESSION_PHASES.STAGE_COMPLETE);
       },
       (enemyTypeId) => {
         const popupId = ENEMY_POPUP_ID_BY_TYPE[enemyTypeId];
@@ -600,6 +632,9 @@ export class GameScene extends Phaser.Scene {
   private resetToIdleSession(): void {
     this.destroyGameplayControllers();
     this.clearSkillSelectionState();
+    // Also removes the grey game-over filter so the menu is in full colour.
+    this.combatFx?.clear();
+    this.sessionOutro = null;
     this.time.paused = false;
     this.sessionPhase = GAME_SESSION_PHASES.IDLE;
     this.selectedStageId = null;
@@ -689,25 +724,113 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.playerController.health <= 0) {
-      const selectedStageId = this.getSelectedStageIdOrThrow();
-
-      emitGameplayEvent(GAMEPLAY_EVENTS.GAME_OVER, {
-        selectedStageId,
-        currentWave: this.waveController.currentWaveNumber,
-      });
-      this.endSession(GAME_SESSION_PHASES.GAME_OVER);
+      this.beginSessionOutro(GAME_SESSION_PHASES.GAME_OVER);
     }
   }
 
-  private emitStageComplete(): void {
-    if (!this.waveController) {
+  /**
+   * Start the arena effect for a finished run. The result screen is held back
+   * until `finishSessionOutro`, so the player sees why the run ended first.
+   */
+  private beginSessionOutro(phase: EndedSessionPhase): void {
+    // Whichever ending happened first wins if both land on the same frame.
+    if (this.sessionOutro || !this.playerController) {
       return;
     }
 
+    const player = this.playerController.gameObject;
+
+    this.sessionOutro = { phase, elapsedMs: 0, hasFlared: false };
+
+    if (phase === GAME_SESSION_PHASES.GAME_OVER) {
+      player.setVisible(false);
+      this.combatFx?.setThrusterTarget(null);
+      this.combatFx?.playerDestroyed(player.x, player.y);
+      return;
+    }
+
+    // The ship may be mid-blink from a recent hit; show it solid for the win.
+    player.setAlpha(1);
+    this.experienceOrbPool?.beginVacuum();
+  }
+
+  private updateSessionOutro(outro: SessionOutro, delta: number): void {
+    outro.elapsedMs += delta;
+
+    if (outro.phase === GAME_SESSION_PHASES.GAME_OVER) {
+      // Everything else stays frozen where it was: the stop is the effect.
+      this.combatFx?.setDesaturation(
+        Phaser.Math.Clamp(
+          (outro.elapsedMs - GAME_OVER_OUTRO.DESATURATE_DELAY_MS) /
+            (GAME_OVER_OUTRO.DURATION_MS - GAME_OVER_OUTRO.DESATURATE_DELAY_MS),
+          0,
+          1
+        )
+      );
+
+      if (outro.elapsedMs >= GAME_OVER_OUTRO.DURATION_MS) {
+        this.finishSessionOutro(outro.phase);
+      }
+
+      return;
+    }
+
+    const playerController = this.getPlayerControllerOrThrow();
+    const player = playerController.gameObject;
+
+    // Shots already in the air fly on and leave; nothing new is fired.
+    this.weaponController?.bullets.update(delta);
+    this.experienceOrbPool?.update(delta);
+    this.experienceOrbPool?.updateVacuum(delta, player.x, player.y);
+
+    if (outro.elapsedMs >= STAGE_COMPLETE_OUTRO.FLARE_AT_MS) {
+      if (!outro.hasFlared) {
+        outro.hasFlared = true;
+        this.combatFx?.stageCleared(player.x, player.y);
+      }
+
+      playerController.setSurge(
+        (outro.elapsedMs - STAGE_COMPLETE_OUTRO.FLARE_AT_MS) /
+          (STAGE_COMPLETE_OUTRO.DURATION_MS - STAGE_COMPLETE_OUTRO.FLARE_AT_MS),
+        STAGE_COMPLETE_OUTRO.SHIP_SURGE_SCALE
+      );
+    }
+
+    if (outro.elapsedMs >= STAGE_COMPLETE_OUTRO.DURATION_MS) {
+      this.finishSessionOutro(outro.phase);
+    }
+  }
+
+  /** Publish the result, which shows its screen, and end the session. */
+  private finishSessionOutro(phase: EndedSessionPhase): void {
+    const waveController = this.waveController;
+
+    if (!waveController) {
+      return;
+    }
+
+    const selectedStageId = this.getSelectedStageIdOrThrow();
+    const runStats = {
+      enemiesDefeated: this.enemiesDefeated,
+      elapsedMs: this.sessionElapsedMs
+    };
+
+    if (phase === GAME_SESSION_PHASES.GAME_OVER) {
+      emitGameplayEvent(GAMEPLAY_EVENTS.GAME_OVER, {
+        selectedStageId,
+        currentWave: waveController.currentWaveNumber,
+        runStats
+      });
+      this.endSession(GAME_SESSION_PHASES.GAME_OVER);
+      return;
+    }
+
+    // The scene's own STAGE_COMPLETE listener ends the session.
     emitGameplayEvent(GAMEPLAY_EVENTS.STAGE_COMPLETE, {
-      selectedStageId: this.getSelectedStageIdOrThrow(),
-      currentWave: this.waveController.currentWaveNumber,
-      totalWaves: this.waveController.totalWaves,
+      selectedStageId,
+      currentWave: waveController.currentWaveNumber,
+      totalWaves: waveController.totalWaves,
+      runStats
     });
   }
 
@@ -740,6 +863,7 @@ export class GameScene extends Phaser.Scene {
     this.arenaBounds = undefined;
     this.time.paused = false;
     this.clearSkillSelectionState();
+    this.sessionOutro = null;
     this.sessionPhase = GAME_SESSION_PHASES.IDLE;
     this.selectedStageId = null;
   }
@@ -754,6 +878,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.sessionPhase = nextPhase;
+    this.sessionOutro = null;
     this.time.paused = false;
     this.clearSkillSelectionState();
     this.destroyGameplayControllers();

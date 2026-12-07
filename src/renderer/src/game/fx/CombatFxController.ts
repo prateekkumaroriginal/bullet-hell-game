@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { ENEMY_TYPE_IDS, type EnemyTypeId } from "../config/enemy-config";
 import {
+  BLOOM_FX,
   CAMERA_SHAKE,
   ENEMY_FX_PALETTES,
   ENEMY_HIT_SPARK_COUNT,
@@ -12,13 +13,19 @@ import {
   KILL_FLASH_FX,
   LARGE_ENEMY_RADIUS,
   MUZZLE_FX,
+  PLAYER_DEATH_FX,
   PLAYER_FX,
   RING_FX_PRESETS,
   RING_POOL_SIZE,
   SPARK_FX,
+  STAGE_CLEAR_FX,
   THRUSTER_FX,
   type RingFxPreset
 } from "../config/fx-config";
+import {
+  GAME_OVER_OUTRO,
+  STAGE_COMPLETE_OUTRO
+} from "../config/session-outro-config";
 import { ensureFxTextures } from "./fx-textures";
 import { type CombatFeedback } from "./combat-feedback";
 
@@ -58,6 +65,11 @@ export class CombatFxController implements CombatFeedback {
   private readonly muzzleEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly experienceEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly thrusterEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly debrisEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly deathFlashEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly bloomEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly stageClearEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
+  private desaturationFilter: Phaser.Filters.ColorMatrix | null = null;
   private readonly allEmitters: Phaser.GameObjects.Particles.ParticleEmitter[];
   private readonly rings: Ring[] = [];
   private readonly muzzleAngle = { min: 0, max: 0 };
@@ -138,6 +150,56 @@ export class CombatFxController implements CombatFeedback {
       emitting: false
     });
     this.thrusterEmitter.setDepth(FX_DEPTHS.THRUSTER);
+    this.debrisEmitter = this.createBurstEmitter(
+      {
+        speed: {
+          min: PLAYER_DEATH_FX.DEBRIS_SPEED_MIN,
+          max: PLAYER_DEATH_FX.DEBRIS_SPEED_MAX
+        },
+        lifespan: {
+          min: PLAYER_DEATH_FX.DEBRIS_LIFESPAN_MIN_MS,
+          max: PLAYER_DEATH_FX.DEBRIS_LIFESPAN_MAX_MS
+        },
+        scale: { start: PLAYER_DEATH_FX.DEBRIS_SCALE_START, end: 0 },
+        color: [WHITE, PLAYER_FX.ACCENT_COLOR, PLAYER_FX.DAMAGE_COLOR]
+      },
+      PLAYER_DEATH_FX.DEBRIS_MAX_ALIVE_PARTICLES
+    );
+    this.deathFlashEmitter = this.createBurstEmitter(
+      {
+        speed: 0,
+        lifespan: PLAYER_DEATH_FX.FLASH_LIFESPAN_MS,
+        scale: { start: PLAYER_DEATH_FX.FLASH_SCALE_START, end: 0 },
+        alpha: { start: PLAYER_DEATH_FX.FLASH_ALPHA_START, end: 0 }
+      },
+      1,
+      FX_TEXTURE_KEYS.GLOW
+    );
+    this.bloomEmitter = this.createBurstEmitter(
+      {
+        speed: 0,
+        lifespan: BLOOM_FX.LIFESPAN_MS,
+        scale: { start: BLOOM_FX.SCALE_START, end: BLOOM_FX.SCALE_END },
+        alpha: { start: BLOOM_FX.ALPHA_START, end: 0 }
+      },
+      BLOOM_FX.MAX_ALIVE_PARTICLES,
+      FX_TEXTURE_KEYS.GLOW
+    );
+    this.stageClearEmitter = this.createBurstEmitter(
+      {
+        speed: {
+          min: STAGE_CLEAR_FX.SPARK_SPEED_MIN,
+          max: STAGE_CLEAR_FX.SPARK_SPEED_MAX
+        },
+        lifespan: {
+          min: STAGE_CLEAR_FX.SPARK_LIFESPAN_MIN_MS,
+          max: STAGE_CLEAR_FX.SPARK_LIFESPAN_MAX_MS
+        },
+        scale: { start: STAGE_CLEAR_FX.SPARK_SCALE_START, end: 0 },
+        color: [WHITE, STAGE_CLEAR_FX.COLOR, EXPERIENCE_FX.GEM_COLOR]
+      },
+      STAGE_CLEAR_FX.SPARK_MAX_ALIVE_PARTICLES
+    );
     this.allEmitters = [
       ...Object.values(this.explosionEmitters),
       this.killFlashEmitter,
@@ -145,7 +207,11 @@ export class CombatFxController implements CombatFeedback {
       this.playerDamageEmitter,
       this.muzzleEmitter,
       this.experienceEmitter,
-      this.thrusterEmitter
+      this.thrusterEmitter,
+      this.debrisEmitter,
+      this.deathFlashEmitter,
+      this.bloomEmitter,
+      this.stageClearEmitter
     ];
 
     for (let ringIndex = 0; ringIndex < RING_POOL_SIZE; ringIndex += 1) {
@@ -199,6 +265,8 @@ export class CombatFxController implements CombatFeedback {
     for (const ring of this.rings) {
       this.deactivateRing(ring);
     }
+
+    this.setDesaturation(0);
   }
 
   destroy(): void {
@@ -209,6 +277,8 @@ export class CombatFxController implements CombatFeedback {
     for (const ring of this.rings) {
       ring.image.destroy();
     }
+
+    this.setDesaturation(0);
 
     this.rings.length = 0;
     this.thrusterTarget = null;
@@ -283,6 +353,59 @@ export class CombatFxController implements CombatFeedback {
       EXPERIENCE_FX.LEVEL_UP_CORE_COLOR,
       RING_FX_PRESETS.LEVEL_UP_CORE
     );
+  }
+
+  /** Stage cleared: the ship flares once the last orb has reached it. */
+  stageCleared(x: number, y: number): void {
+    this.playBloom(x, y, STAGE_CLEAR_FX.COLOR);
+    this.stageClearEmitter.explode(STAGE_COMPLETE_OUTRO.FLARE_PARTICLE_COUNT, x, y);
+  }
+
+  /** The ship breaks apart. The caller hides the ship itself. */
+  playerDestroyed(x: number, y: number): void {
+    this.deathFlashEmitter.explode(1, x, y);
+    this.playBloom(x, y, PLAYER_FX.DAMAGE_COLOR);
+    this.debrisEmitter.explode(GAME_OVER_OUTRO.DEBRIS_PARTICLE_COUNT, x, y);
+    this.scene.cameras.main.shake(
+      GAME_OVER_OUTRO.SHAKE_MS,
+      GAME_OVER_OUTRO.SHAKE_INTENSITY,
+      true
+    );
+  }
+
+  /**
+   * Drain colour from the whole arena. `amount` runs 0 (normal) to 1 (grey
+   * and dimmed).
+   *
+   * Phaser concept: a camera filter is a shader pass over everything that
+   * camera drew. It costs one extra full-screen draw per frame while it
+   * exists, so it is created on first use and removed again at 0.
+   */
+  setDesaturation(amount: number): void {
+    const filters = this.scene.cameras.main.filters;
+
+    if (amount <= 0) {
+      if (this.desaturationFilter) {
+        filters.internal.remove(this.desaturationFilter, true);
+        this.desaturationFilter = null;
+      }
+
+      return;
+    }
+
+    this.desaturationFilter ??= filters.internal.addColorMatrix();
+    this.desaturationFilter.colorMatrix
+      .grayscale(amount)
+      .brightness(
+        Phaser.Math.Linear(1, GAME_OVER_OUTRO.DESATURATED_BRIGHTNESS, amount),
+        true
+      );
+  }
+
+  /** A soft coloured glow that swells and fades; a gentler stand-in for a ring. */
+  private playBloom(x: number, y: number, color: number): void {
+    this.bloomEmitter.setParticleTint(color);
+    this.bloomEmitter.explode(1, x, y);
   }
 
   private updateThruster(): void {

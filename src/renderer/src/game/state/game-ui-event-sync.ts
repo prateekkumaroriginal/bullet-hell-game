@@ -42,6 +42,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
       const totalWaves = useGameUiStore.getState().gameSession.totalWaves;
 
       void deleteActiveRunSave();
+      useGameUiStore.getState().setRunStats(gameSession.runStats);
       useGameUiStore.getState().setGameSession({
         phase: GAME_SESSION_PHASES.GAME_OVER,
         selectedStageId: gameSession.selectedStageId,
@@ -107,6 +108,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
           .getState()
           .setCompletedStageIds(profileSave.clearedStageIds);
       })();
+      useGameUiStore.getState().setRunStats(gameSession.runStats);
       useGameUiStore.getState().setGameSession({
         phase: GAME_SESSION_PHASES.STAGE_COMPLETE,
         selectedStageId: gameSession.selectedStageId,

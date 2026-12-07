@@ -29,6 +29,7 @@ import {
 import { COMBO_TIMEOUT_MS } from "../config/combo-config";
 import {
   type ComboChangedPayload,
+  type RunStats,
   type SkillSelectionStartedPayload,
   type SkillsChangedPayload,
   type PlayerHealthChangedPayload,
@@ -59,6 +60,7 @@ export type GameUiState = {
   wave: WaveState;
   waveAnnouncement: WaveAnnouncementState;
   combo: ComboState;
+  runStats: RunStats;
   popups: PopupUiState;
   setGameSession: (gameSession: GameSessionState) => void;
   setGameSessionPhase: (phase: GameSessionPhase) => void;
@@ -72,6 +74,7 @@ export type GameUiState = {
   setWave: (wave: WaveState) => void;
   setWaveAnnouncement: (waveAnnouncement: WaveAnnouncementState) => void;
   setCombo: (combo: ComboState) => void;
+  setRunStats: (runStats: RunStats) => void;
   showPopup: (popup: PopupState) => void;
   dismissPopup: (popupId: string) => void;
   prunePopupToasts: (currentTimeMs: number, toastDurationMs: number) => void;
@@ -113,6 +116,11 @@ const INITIAL_COMBO_STATE: ComboState = {
   timeoutMs: COMBO_TIMEOUT_MS
 };
 
+const INITIAL_RUN_STATS: RunStats = {
+  enemiesDefeated: 0,
+  elapsedMs: 0
+};
+
 const INITIAL_POPUP_STATE: PopupUiState = {
   activeModal: null,
   toasts: [],
@@ -128,6 +136,7 @@ export const useGameUiStore = create<GameUiState>((set) => ({
   wave: INITIAL_WAVE_STATE,
   waveAnnouncement: INITIAL_WAVE_ANNOUNCEMENT_STATE,
   combo: INITIAL_COMBO_STATE,
+  runStats: INITIAL_RUN_STATS,
   popups: INITIAL_POPUP_STATE,
   setGameSession: (gameSession) => {
     set({ gameSession });
@@ -191,6 +200,9 @@ export const useGameUiStore = create<GameUiState>((set) => ({
   },
   setCombo: (combo) => {
     set({ combo });
+  },
+  setRunStats: (runStats) => {
+    set({ runStats });
   },
   showPopup: (popup) => {
     set((state) => {
@@ -257,6 +269,7 @@ export const useGameUiStore = create<GameUiState>((set) => ({
       wave: INITIAL_WAVE_STATE,
       waveAnnouncement: INITIAL_WAVE_ANNOUNCEMENT_STATE,
       combo: INITIAL_COMBO_STATE,
+      runStats: INITIAL_RUN_STATS,
       popups: INITIAL_POPUP_STATE,
     });
   },

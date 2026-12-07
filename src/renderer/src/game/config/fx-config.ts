@@ -122,6 +122,44 @@ export const PLAYER_FX = {
   INVULNERABLE_MIN_ALPHA: 0.25
 } as const;
 
+/**
+ * A soft glow that swells outward and fades. Used where a hard-edged ring
+ * would be too loud: the stage-clear flare and the ship's destruction.
+ * Glow texture is GLOW px wide, so scale 1 = 128px diameter.
+ */
+export const BLOOM_FX = {
+  LIFESPAN_MS: 620,
+  SCALE_START: 0.8,
+  SCALE_END: 6.5,
+  ALPHA_START: 0.5,
+  MAX_ALIVE_PARTICLES: 4
+} as const;
+
+/** Fast sparks thrown out by the ship when a stage is cleared. */
+export const STAGE_CLEAR_FX = {
+  COLOR: 0xc8ff3d,
+  SPARK_SPEED_MIN: 260,
+  SPARK_SPEED_MAX: 780,
+  SPARK_LIFESPAN_MIN_MS: 320,
+  SPARK_LIFESPAN_MAX_MS: 720,
+  SPARK_SCALE_START: 0.7,
+  SPARK_MAX_ALIVE_PARTICLES: 96
+} as const;
+
+/** The ship breaking apart: slower, longer-lived pieces than a normal burst. */
+export const PLAYER_DEATH_FX = {
+  DEBRIS_SPEED_MIN: 110,
+  DEBRIS_SPEED_MAX: 520,
+  DEBRIS_LIFESPAN_MIN_MS: 500,
+  DEBRIS_LIFESPAN_MAX_MS: 1150,
+  DEBRIS_SCALE_START: 0.95,
+  DEBRIS_MAX_ALIVE_PARTICLES: 96,
+  /** One large soft glow at the ship, instead of flashing the whole screen. */
+  FLASH_LIFESPAN_MS: 340,
+  FLASH_SCALE_START: 5.5,
+  FLASH_ALPHA_START: 0.9
+} as const;
+
 export const THRUSTER_FX = {
   COLOR_START: 0x7dffe9,
   COLOR_END: 0x2a6bff,

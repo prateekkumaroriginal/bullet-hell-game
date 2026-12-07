@@ -13,6 +13,7 @@ import { startStage } from "./screen-actions";
 export const StageCompleteScreen = () => {
   const gameSession = useGameUiStore((state) => state.gameSession);
   const bestCombo = useGameUiStore((state) => state.combo.best);
+  const runStats = useGameUiStore((state) => state.runStats);
   const completedStageIds = useGameUiStore(
     (state) => state.stageProgress.completedStageIds,
   );
@@ -64,7 +65,8 @@ export const StageCompleteScreen = () => {
         </div>
       }
       icon={<Trophy className="size-16" />}
-      stats={getStageCompleteStats(gameSession.totalWaves, bestCombo)}
+      isTallied
+      stats={getStageCompleteStats(gameSession.totalWaves, bestCombo, runStats)}
       title="STAGE COMPLETE"
       tone="success"
     />

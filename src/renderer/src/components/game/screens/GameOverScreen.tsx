@@ -6,6 +6,7 @@ import { ResultScreen } from "./ResultScreen";
 export const GameOverScreen = () => {
   const gameSession = useGameUiStore((state) => state.gameSession);
   const bestCombo = useGameUiStore((state) => state.combo.best);
+  const runStats = useGameUiStore((state) => state.runStats);
 
   return (
     <ResultScreen
@@ -13,7 +14,8 @@ export const GameOverScreen = () => {
       stats={getGameOverStats(
         gameSession.currentWave,
         gameSession.totalWaves,
-        bestCombo
+        bestCombo,
+        runStats
       )}
       title="GAME OVER"
       tone="danger"
