@@ -47,7 +47,7 @@ const FULL_RANGE = 2;
 const TILT_X_PROPERTY = "--skill-tilt-x";
 const TILT_Y_PROPERTY = "--skill-tilt-y";
 
-const SKILL_ACCENT_BY_ID = {
+export const SKILL_ACCENT_BY_ID = {
   [SKILL_IDS.RAPID_FIRE]: "rose",
   [SKILL_IDS.HEAVY_SHOT]: "amber",
   [SKILL_IDS.FLEET_FOOTED]: "cyan",

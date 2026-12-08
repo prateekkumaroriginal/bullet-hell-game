@@ -1,26 +1,15 @@
-import { useEffect, useMemo, useState, type ComponentType } from "react";
-import {
-  ChevronsRight,
-  Crosshair,
-  Gauge,
-  LockKeyhole,
-  Magnet,
-  Orbit,
-  ShieldPlus,
-  Skull,
-  Wind,
-  Zap
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { LockKeyhole } from "lucide-react";
 import {
   ENEMY_DEFINITIONS,
   ENEMY_SPRITE_DEFINITIONS,
   type EnemyDefinition,
   type EnemyTypeId
 } from "@/game/config/enemy-config";
+import { getSkillStatLabel } from "@/game/config/skill-card-config";
 import {
+  SKILL_DEFINITION_BY_ID,
   SKILL_DEFINITIONS,
-  SKILL_IDS,
   SKILL_MAX_STACK_COUNT,
   type SkillDefinition,
   type SkillId
@@ -29,7 +18,9 @@ import { loadProfileSave } from "@/game/save/profile-save-service";
 import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
 import { cn } from "@/lib/utils";
-import { ScreenButton } from "./ScreenPrimitives";
+import { SkillArt } from "./SkillArt";
+import { SKILL_ACCENT_BY_ID } from "./SkillCard";
+import { ScreenButton, ScreenTitle } from "./ScreenPrimitives";
 
 const ARCHIVE_TABS = {
   ENEMIES: "enemies",
@@ -37,249 +28,181 @@ const ARCHIVE_TABS = {
 } as const;
 
 type ArchiveTab = (typeof ARCHIVE_TABS)[keyof typeof ARCHIVE_TABS];
-type SkillIcon = ComponentType<{ className?: string }>;
-type IntelTone = "cyan" | "violet" | "rose";
 
-const PERCENT_CONVERSION_FACTOR = 100;
 const ENEMY_DEFINITION_LIST = Object.values(ENEMY_DEFINITIONS);
 const FIRST_ENEMY_ID = ENEMY_DEFINITION_LIST[0].id;
 const FIRST_SKILL_ID = SKILL_DEFINITIONS[0].id;
 
-const SKILL_ICON_BY_ID = {
-  [SKILL_IDS.RAPID_FIRE]: Zap,
-  [SKILL_IDS.HEAVY_SHOT]: Gauge,
-  [SKILL_IDS.FLEET_FOOTED]: Wind,
-  [SKILL_IDS.MAGNET_CORE]: Magnet,
-  [SKILL_IDS.REINFORCED_HULL]: ShieldPlus
-} as const satisfies Record<SkillId, SkillIcon>;
-
-const INTEL_TONE_CLASSES = {
-  cyan: "text-cyan-300",
-  violet: "text-violet-300",
-  rose: "text-rose-400"
-} as const satisfies Record<IntelTone, string>;
-
-const EnemyVisual = ({
-  enemy,
-  isLocked = false
-}: {
-  enemy: EnemyDefinition;
-  isLocked?: boolean;
-}) => {
-  const enemySpriteDefinition = ENEMY_SPRITE_DEFINITIONS[enemy.id];
-
-  return (
-    <img
-      alt=""
-      aria-hidden="true"
-      className={cn(
-        "h-full w-full object-contain transition duration-300",
-        isLocked && "opacity-25 grayscale"
-      )}
-      draggable={false}
-      src={enemySpriteDefinition.previewUrl}
-    />
-  );
+/**
+ * ScreenButton focuses itself on hover so menus can be driven by keyboard.
+ * The archive is mouse-only, so drop that focus again when the pointer
+ * leaves; otherwise the button stays filled as if still hovered.
+ */
+const blurOnPointerLeave = (event: MouseEvent<HTMLButtonElement>): void => {
+  event.currentTarget.blur();
 };
 
-const ArchiveTabButton = ({
-  isActive,
-  label,
-  onClick
+const EnemySprite = ({
+  className,
+  enemy
 }: {
-  isActive: boolean;
-  label: string;
-  onClick: () => void;
+  className?: string;
+  enemy: EnemyDefinition;
 }) => (
-  <Button
-    className={cn(
-      "h-12 flex-1 rounded-[6px] border border-zinc-400/25 bg-zinc-950/45 text-sm font-black uppercase tracking-[0.2em] text-zinc-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] hover:border-zinc-300/45 hover:bg-white/[0.04] hover:text-zinc-200",
-      isActive &&
-        "border-sky-100/70 bg-sky-100/[0.08] text-sky-50 shadow-[0_0_18px_rgba(186,230,253,0.12),inset_0_0_20px_rgba(186,230,253,0.06),inset_0_1px_0_rgba(255,255,255,0.1)] hover:border-sky-100/70 hover:bg-sky-100/[0.08] hover:text-sky-50"
-    )}
-    onClick={onClick}
-    variant="ghost"
-  >
-    {label}
-  </Button>
+  <img
+    alt=""
+    aria-hidden="true"
+    className={cn("object-contain", className)}
+    data-enemy={enemy.id}
+    draggable={false}
+    src={ENEMY_SPRITE_DEFINITIONS[enemy.id].previewUrl}
+  />
 );
 
-const ArchiveCard = ({
+/** One entry in the grid. Hover only highlights; a click opens the entry. */
+const ArchiveTile = ({
   children,
   isLocked,
   isSelected,
   label,
-  onClick
+  onSelect
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   isLocked: boolean;
   isSelected: boolean;
   label: string;
-  onClick: () => void;
+  onSelect: () => void;
 }) => (
   <button
     aria-label={isLocked ? "Undiscovered archive entry" : label}
-    className={cn(
-      "group relative flex min-h-40 flex-col items-center justify-between gap-3 overflow-hidden rounded-[6px] border border-zinc-500/20 bg-zinc-950/48 p-4 text-zinc-100 outline-none transition duration-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]",
-      isLocked
-        ? "cursor-not-allowed"
-        : "hover:border-zinc-300/45 hover:bg-white/[0.04] focus-visible:border-zinc-50 focus-visible:ring-3 focus-visible:ring-zinc-100/25",
-      isSelected &&
-        "border-sky-100/70 bg-sky-100/[0.08] shadow-[0_0_18px_rgba(186,230,253,0.12),inset_0_0_20px_rgba(186,230,253,0.06),inset_0_1px_0_rgba(255,255,255,0.1)] hover:border-sky-100/70 hover:bg-sky-100/[0.08]"
-    )}
+    aria-pressed={isSelected}
+    className="archive-tile game-panel flex min-h-36 cursor-pointer flex-col items-center justify-between gap-3 px-3 py-4 outline-none"
+    data-selected={isSelected}
     disabled={isLocked}
-    onClick={onClick}
+    onClick={onSelect}
     type="button"
   >
     {children}
-    <span
-      className={cn(
-        "text-center text-xs font-black uppercase tracking-[0.16em]",
-        isLocked ? "text-zinc-600" : "text-zinc-100"
-      )}
-    >
+    <span className="archive-tile__name text-center text-sm font-bold uppercase italic tracking-[0.08em]">
       {isLocked ? "???" : label}
     </span>
   </button>
 );
 
+const LockIcon = ({ className }: { className?: string }) => (
+  <span
+    className={cn(
+      "grid place-items-center bg-white/5 text-zinc-500 [clip-path:polygon(25%_0,100%_0,75%_100%,0_100%)]",
+      className
+    )}
+  >
+    <LockKeyhole className="size-1/3 stroke-[1.75]" />
+  </span>
+);
+
+const DetailEyebrow = ({ children }: { children: ReactNode }) => (
+  <span className="text-xs font-bold uppercase tracking-[0.3em] text-[var(--game-accent)]">
+    {children}
+  </span>
+);
+
+const DetailName = ({ children }: { children: ReactNode }) => (
+  <h2 className="flex flex-col gap-4 text-5xl font-bold uppercase italic leading-[0.9] tracking-[0.02em] text-[var(--game-ink)] after:h-1.5 after:w-16 after:-skew-x-12 after:bg-[var(--game-accent)] after:content-[''] max-xl:text-4xl">
+    {children}
+  </h2>
+);
+
+const StatRows = ({
+  rows
+}: {
+  rows: readonly { label: string; value: string; isDanger?: boolean }[];
+}) => (
+  <div className="flex flex-col">
+    {rows.map((row) => (
+      <div
+        className="flex items-center justify-between gap-8 border-b border-white/5 py-3 last:border-b-0"
+        key={row.label}
+      >
+        <span className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-400">
+          {row.label}
+        </span>
+        <span
+          className={cn(
+            "text-right text-xl font-bold uppercase italic text-[var(--game-ink)]",
+            row.isDanger && "text-rose-400"
+          )}
+        >
+          {row.value}
+        </span>
+      </div>
+    ))}
+  </div>
+);
+
 const LockedDetail = ({ message }: { message: string }) => (
-  <div className="flex h-full min-h-80 flex-col items-center justify-center gap-6 text-center">
-    <div className="grid size-28 place-items-center rounded-full border border-zinc-500/20 bg-zinc-950/50 text-zinc-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-      <LockKeyhole className="size-10 stroke-[1.5]" />
-    </div>
+  <div className="flex h-full flex-col items-center justify-center gap-6 text-center">
+    <LockIcon className="h-24 w-32" />
     <div className="flex flex-col gap-2">
-      <span className="text-2xl font-black uppercase tracking-[0.2em] text-zinc-500">
+      <span className="text-3xl font-bold uppercase italic tracking-[0.08em] text-zinc-500">
         Undiscovered
       </span>
-      <span className="text-sm font-semibold text-zinc-600">
-        {message}
-      </span>
+      <span className="text-sm font-semibold text-zinc-500">{message}</span>
     </div>
   </div>
 );
 
-const IntelRow = ({
-  icon: Icon,
-  label,
-  tone = "cyan",
-  value
-}: {
-  icon: SkillIcon;
-  label: string;
-  tone?: IntelTone;
-  value: string;
-}) => {
-  const toneClassName = INTEL_TONE_CLASSES[tone];
-
-  return (
-  <div className="flex min-h-12 items-center gap-3 rounded-lg border border-white/10 bg-white/[0.025] px-4 py-2">
-    <Icon className={cn("size-5 shrink-0", toneClassName)} />
-    <span className={cn("text-xs font-black uppercase tracking-[0.18em]", toneClassName)}>
-      {label}
-    </span>
-    <span className="flex-1 text-right text-xs font-black uppercase tracking-[0.08em] text-zinc-100">
-      {value}
-    </span>
-  </div>
-  );
-};
-
 const EnemyDetail = ({ enemy }: { enemy: EnemyDefinition }) => (
-  <div className="flex h-full min-h-0 flex-col gap-6">
-    <div className="flex min-h-0 flex-1 items-center gap-7 max-lg:flex-col">
-      <div className="relative grid aspect-square w-[min(46%,18rem)] shrink-0 place-items-center max-lg:w-44">
-        <div className="absolute inset-4 rounded-full border border-sky-100/10" />
-        <div className="absolute inset-10 rounded-full border border-dashed border-zinc-100/10" />
-        <EnemyVisual enemy={enemy} />
+  <div className="flex h-full flex-col gap-6">
+    <div className="flex flex-1 items-center gap-8 max-lg:flex-col max-lg:items-start">
+      <div className="grid aspect-square w-[min(42%,16rem)] shrink-0 place-items-center max-lg:w-40">
+        <EnemySprite className="archive-enemy size-[80%]" enemy={enemy} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-5">
-        <div className="flex items-center gap-3 text-xs font-black uppercase tracking-[0.26em] text-sky-100/80">
-          <Crosshair className="size-5" /> Enemy intel
-        </div>
-        <h2 className="text-5xl font-black uppercase leading-none tracking-[0.1em] text-white max-xl:text-4xl">
-          {enemy.name}
-        </h2>
-        <div className="h-px w-full bg-gradient-to-r from-zinc-200/55 to-transparent" />
+        <DetailEyebrow>Enemy intel</DetailEyebrow>
+        <DetailName>{enemy.name}</DetailName>
         <p className="text-base font-medium leading-7 text-zinc-300">
           {enemy.intel.description}
         </p>
       </div>
     </div>
-    <div className="flex flex-col gap-2">
-      <IntelRow icon={ChevronsRight} label="Speed" tone="cyan" value={enemy.intel.speed} />
-      <IntelRow icon={Orbit} label="Behavior" tone="violet" value={enemy.intel.behavior} />
-      <IntelRow icon={Skull} label="Threat" tone="rose" value={enemy.intel.threat} />
-    </div>
+    <StatRows
+      rows={[
+        { label: "Speed", value: enemy.intel.speed },
+        { label: "Behavior", value: enemy.intel.behavior },
+        { label: "Threat", value: enemy.intel.threat, isDanger: true }
+      ]}
+    />
   </div>
 );
 
-const getSkillEffect = (skill: SkillDefinition): string => {
-  const delta = skill.modifierDelta;
-
-  if (delta.fireCooldownMultiplierDelta !== 0) {
-    return `${delta.fireCooldownMultiplierDelta * PERCENT_CONVERSION_FACTOR}% fire cooldown per stack`;
-  }
-
-  if (delta.bulletDamageBonus !== 0) {
-    return `+${delta.bulletDamageBonus} bullet damage per stack`;
-  }
-
-  if (delta.moveSpeedMultiplierDelta !== 0) {
-    return `+${delta.moveSpeedMultiplierDelta * PERCENT_CONVERSION_FACTOR}% movement speed per stack`;
-  }
-
-  if (delta.experienceCollectRadiusBonus !== 0) {
-    return `+${delta.experienceCollectRadiusBonus} collect / +${delta.experienceAttractRadiusBonus} attract range`;
-  }
-
-  return `+${delta.maxHealthBonus} maximum health per stack`;
-};
-
-const SkillDetail = ({ skill }: { skill: SkillDefinition }) => {
-  const Icon = SKILL_ICON_BY_ID[skill.id];
-
-  return (
-    <div className="flex h-full min-h-0 flex-col justify-center gap-8">
-      <div className="flex items-center gap-6">
-        <div className="grid size-24 shrink-0 place-items-center rounded-[6px] border border-zinc-400/30 bg-zinc-950/55 text-sky-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
-          <Icon className="size-11" />
-        </div>
-        <div className="flex min-w-0 flex-col gap-3">
-          <span className="text-xs font-black uppercase tracking-[0.26em] text-sky-100/80">
-            Skill record
-          </span>
-          <h2 className="text-5xl font-black uppercase leading-none tracking-[0.08em] text-white max-xl:text-4xl">
-            {skill.name}
-          </h2>
-        </div>
-      </div>
-      <div className="flex flex-col gap-5 border-y border-white/10 py-6">
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-black uppercase tracking-[0.2em] text-sky-100/80">
-            Summary
-          </span>
-          <span className="text-lg font-bold text-zinc-100">{skill.summary}</span>
-        </div>
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-black uppercase tracking-[0.2em] text-sky-100/80">
-            Detail
-          </span>
-          <span className="text-base leading-7 text-zinc-300">{skill.detail}</span>
-        </div>
-      </div>
-      <div className="flex flex-col gap-2">
-        <IntelRow icon={Zap} label="Upgrade effect" tone="cyan" value={getSkillEffect(skill)} />
-        <IntelRow
-          icon={ShieldPlus}
-          label="Maximum stacks"
-          tone="violet"
-          value={`${SKILL_MAX_STACK_COUNT}`}
-        />
+const SkillDetail = ({ skill }: { skill: SkillDefinition }) => (
+  <div
+    className="flex h-full flex-col gap-6"
+    data-skill-accent={SKILL_ACCENT_BY_ID[skill.id]}
+  >
+    <div className="flex flex-1 items-center gap-8 max-lg:flex-col max-lg:items-start">
+      <span className="archive-skill-icon grid aspect-square w-[min(36%,13rem)] shrink-0 place-items-center max-lg:w-32">
+        <SkillArt className="size-full" skillId={skill.id} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-5">
+        <DetailEyebrow>Skill record</DetailEyebrow>
+        <DetailName>{skill.name}</DetailName>
+        <span className="text-lg font-bold text-[var(--game-ink)]">
+          {skill.summary}
+        </span>
+        <p className="text-base font-medium leading-7 text-zinc-300">
+          {skill.detail}
+        </p>
       </div>
     </div>
-  );
-};
+    <StatRows
+      rows={[
+        { label: "Per rank", value: getSkillStatLabel(skill.id) },
+        { label: "Max rank", value: `${SKILL_MAX_STACK_COUNT}` }
+      ]}
+    />
+  </div>
+);
 
 export const ArchiveScreen = () => {
   const [activeTab, setActiveTab] = useState<ArchiveTab>(ARCHIVE_TABS.ENEMIES);
@@ -308,118 +231,116 @@ export const ArchiveScreen = () => {
     };
   }, []);
 
-  const selectedEnemy = ENEMY_DEFINITIONS[selectedEnemyId];
-  const selectedSkill = useMemo(
-    () => SKILL_DEFINITIONS.find((skill) => skill.id === selectedSkillId) ?? SKILL_DEFINITIONS[0],
-    [selectedSkillId]
-  );
+  const isEnemyTab = activeTab === ARCHIVE_TABS.ENEMIES;
   const isSelectedEnemyUnlocked = discoveredEnemyIds.includes(selectedEnemyId);
   const isSelectedSkillUnlocked = unlockedSkillIds.includes(selectedSkillId);
+  const detailKey = isEnemyTab ? selectedEnemyId : selectedSkillId;
 
   return (
-    <section className="relative z-10 flex h-full flex-col gap-5 px-7 py-6 max-md:px-4 max-md:py-4">
-      <header>
-        <h1 className="text-5xl font-black uppercase leading-none tracking-[0.14em] text-white max-md:text-4xl">
-          Archive
-        </h1>
+    <section className="relative z-10 flex h-full flex-col gap-6 px-[6vw] py-8 max-md:px-4 max-md:py-4">
+      <header className="flex items-end justify-between gap-6">
+        <ScreenTitle className="items-start text-left">ARCHIVE</ScreenTitle>
+        <span className="text-sm font-bold uppercase italic tracking-[0.2em] text-zinc-400">
+          {isEnemyTab
+            ? `${discoveredEnemyIds.length} / ${ENEMY_DEFINITION_LIST.length} discovered`
+            : `${unlockedSkillIds.length} / ${SKILL_DEFINITIONS.length} unlocked`}
+        </span>
       </header>
 
-      <div className="flex min-h-0 flex-1 gap-5 max-lg:flex-col">
-        <div className="flex min-h-0 flex-[0.9] flex-col gap-3">
-          <div className="flex gap-2">
-            <ArchiveTabButton
-              isActive={activeTab === ARCHIVE_TABS.ENEMIES}
-              label="Enemies"
+      <div className="flex min-h-0 flex-1 gap-6 max-lg:flex-col">
+        <div className="flex min-h-0 flex-[0.9] flex-col gap-4">
+          <div className="grid grid-cols-2 gap-2">
+            <ScreenButton
+              onMouseLeave={blurOnPointerLeave}
+              className="data-[active=true]:text-[var(--game-void)]"
+              data-active={isEnemyTab}
               onClick={() => setActiveTab(ARCHIVE_TABS.ENEMIES)}
-            />
-            <ArchiveTabButton
-              isActive={activeTab === ARCHIVE_TABS.SKILLS}
-              label="Skills"
+            >
+              ENEMIES
+            </ScreenButton>
+            <ScreenButton
+              onMouseLeave={blurOnPointerLeave}
+              className="data-[active=true]:text-[var(--game-void)]"
+              data-active={!isEnemyTab}
               onClick={() => setActiveTab(ARCHIVE_TABS.SKILLS)}
-            />
+            >
+              SKILLS
+            </ScreenButton>
           </div>
 
-          <div className="grid min-h-0 flex-1 grid-cols-3 content-start gap-3 overflow-y-auto rounded-[8px] border border-zinc-500/20 bg-zinc-950/42 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)] max-xl:grid-cols-2 max-lg:grid-cols-5 max-md:grid-cols-3">
-            {activeTab === ARCHIVE_TABS.ENEMIES
+          <div className="grid min-h-0 flex-1 grid-cols-3 content-start gap-3 overflow-y-auto max-xl:grid-cols-2 max-lg:grid-cols-5 max-md:grid-cols-3">
+            {isEnemyTab
               ? ENEMY_DEFINITION_LIST.map((enemy) => {
                   const isLocked = !discoveredEnemyIds.includes(enemy.id);
 
                   return (
-                    <ArchiveCard
+                    <ArchiveTile
                       isLocked={isLocked}
                       isSelected={!isLocked && selectedEnemyId === enemy.id}
                       key={enemy.id}
                       label={enemy.name}
-                      onClick={() => setSelectedEnemyId(enemy.id)}
+                      onSelect={() => setSelectedEnemyId(enemy.id)}
                     >
-                      <div className="relative grid size-24 place-items-center">
-                        <EnemyVisual enemy={enemy} isLocked={isLocked} />
-                        {isLocked && (
-                          <span className="absolute grid size-11 place-items-center rounded-full border border-zinc-500/25 bg-zinc-950/88 text-zinc-500 shadow-[0_4px_14px_rgba(0,0,0,0.45)]">
-                            <LockKeyhole className="size-6 stroke-[1.7]" />
-                          </span>
-                        )}
-                      </div>
-                    </ArchiveCard>
+                      {isLocked ? (
+                        <LockIcon className="h-20 w-24" />
+                      ) : (
+                        <EnemySprite className="size-20" enemy={enemy} />
+                      )}
+                    </ArchiveTile>
                   );
                 })
               : SKILL_DEFINITIONS.map((skill) => {
                   const isLocked = !unlockedSkillIds.includes(skill.id);
-                  const Icon = SKILL_ICON_BY_ID[skill.id];
 
                   return (
-                    <ArchiveCard
+                    <ArchiveTile
                       isLocked={isLocked}
                       isSelected={!isLocked && selectedSkillId === skill.id}
                       key={skill.id}
                       label={skill.name}
-                      onClick={() => setSelectedSkillId(skill.id)}
+                      onSelect={() => setSelectedSkillId(skill.id)}
                     >
-                      <div
-                        className={cn(
-                          "grid size-20 place-items-center rounded-[6px] border border-zinc-400/25 bg-zinc-950/50 text-sky-100 transition",
-                          isLocked && "rounded-full border-zinc-700/40 bg-black/20 text-zinc-600"
-                        )}
-                      >
-                        {isLocked ? (
-                          <LockKeyhole className="size-7 stroke-[1.7]" />
-                        ) : (
-                          <Icon className="size-9" />
-                        )}
-                      </div>
-                    </ArchiveCard>
+                      {isLocked ? (
+                        <LockIcon className="h-20 w-24" />
+                      ) : (
+                        <span
+                          className="archive-skill-icon grid size-20 place-items-center"
+                          data-skill-accent={SKILL_ACCENT_BY_ID[skill.id]}
+                        >
+                          <SkillArt className="size-full" skillId={skill.id} />
+                        </span>
+                      )}
+                    </ArchiveTile>
                   );
                 })}
           </div>
         </div>
 
-        <div className="min-h-0 flex-[1.1] overflow-y-auto rounded-[8px] border border-zinc-500/20 bg-zinc-950/48 p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)] max-md:p-5">
-          {activeTab === ARCHIVE_TABS.ENEMIES ? (
-            isSelectedEnemyUnlocked ? (
-              <EnemyDetail enemy={selectedEnemy} />
+        <div className="game-panel min-h-0 flex-[1.1] overflow-y-auto p-8 max-md:p-5">
+          <div className="archive-detail h-full" key={`${activeTab}-${detailKey}`}>
+            {isEnemyTab ? (
+              isSelectedEnemyUnlocked ? (
+                <EnemyDetail enemy={ENEMY_DEFINITIONS[selectedEnemyId]} />
+              ) : (
+                <LockedDetail message="Encounter this enemy to reveal its archive entry." />
+              )
+            ) : isSelectedSkillUnlocked ? (
+              <SkillDetail skill={SKILL_DEFINITION_BY_ID[selectedSkillId]} />
             ) : (
-              <LockedDetail message="Encounter this enemy to reveal its archive entry." />
-            )
-          ) : isSelectedSkillUnlocked ? (
-            <SkillDetail skill={selectedSkill} />
-          ) : (
-            <LockedDetail message="Choose this skill to reveal its archive entry." />
-          )}
+              <LockedDetail message="Choose this skill to reveal its archive entry." />
+            )}
+          </div>
         </div>
       </div>
 
-      <footer className="flex items-center justify-between gap-5">
+      <footer className="flex">
         <ScreenButton
-          className="h-12 min-w-44"
+          onMouseLeave={blurOnPointerLeave}
+          className="w-[min(16rem,calc(100vw-3rem))]"
           onClick={() => setGameSessionPhase(GAME_SESSION_PHASES.IDLE)}
         >
           BACK
         </ScreenButton>
-        <span className="text-xs font-black uppercase tracking-[0.18em] text-zinc-600">
-          {activeTab === ARCHIVE_TABS.ENEMIES
-            ? `${discoveredEnemyIds.length} / ${ENEMY_DEFINITION_LIST.length} discovered`
-            : `${unlockedSkillIds.length} / ${SKILL_DEFINITIONS.length} unlocked`}
-        </span>
       </footer>
     </section>
   );
