@@ -1,6 +1,10 @@
 import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Button } from "@/components/ui/button";
+import {
+  playUiConfirmSound,
+  playUiFocusSound
+} from "@/game/audio/game-audio";
 import { cn } from "@/lib/utils";
 
 // The skewed accent bar under the title is drawn with `after:` so every screen gets it for free.
@@ -110,6 +114,7 @@ export const ScreenMenuGrid = ({
 export const ScreenButton = ({
   children,
   className,
+  onClick,
   onMouseEnter,
   ...props
 }: ComponentProps<typeof Button>) => (
@@ -117,7 +122,16 @@ export const ScreenButton = ({
     {...props}
     className={cn(className)}
     data-screen-button="true"
+    onClick={(event) => {
+      playUiConfirmSound();
+      onClick?.(event);
+    }}
     onMouseEnter={(event) => {
+      // Tick only when the highlight actually moves, not on every re-entry.
+      if (document.activeElement !== event.currentTarget) {
+        playUiFocusSound();
+      }
+
       event.currentTarget.focus();
       onMouseEnter?.(event);
     }}
@@ -169,4 +183,5 @@ function handleScreenNavigationKeyDown(
     (startingButtonIndex + direction + buttons.length) % buttons.length;
 
   buttons[nextButtonIndex]?.focus();
+  playUiFocusSound();
 }

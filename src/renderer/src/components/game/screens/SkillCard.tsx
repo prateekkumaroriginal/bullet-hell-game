@@ -1,4 +1,5 @@
 import type { CSSProperties, PointerEvent } from "react";
+import { playUiFocusSound } from "@/game/audio/game-audio";
 import {
   getSkillStatLabel,
   SKILL_CARD_MAX_TILT_DEGREES,
@@ -156,9 +157,15 @@ export const SkillCard = ({
           }
         }}
         onMouseEnter={(event) => {
-          if (!isLocked) {
-            event.currentTarget.focus();
+          if (isLocked) {
+            return;
           }
+
+          if (document.activeElement !== event.currentTarget) {
+            playUiFocusSound();
+          }
+
+          event.currentTarget.focus();
         }}
         onPointerLeave={resetTilt}
         onPointerMove={tiltTowardPointer}

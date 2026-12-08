@@ -1,9 +1,10 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { GameCanvas } from "@/components/game/GameCanvas";
 import { GameHud } from "@/components/game/GameHud";
 import { Popups } from "@/components/game/Popups";
 import { GameScreens } from "@/components/game/GameScreens";
 import { Toaster } from "@/components/ui/sonner";
+import { bindGameAudio } from "@/game/audio/game-audio";
 import { isDebugStatsEnabled } from "@/game/config/debug-config";
 import {
   GAME_SESSION_PHASES,
@@ -34,6 +35,10 @@ const HUD_GAME_PHASES: readonly GameSessionPhase[] = [
 export const App = () => {
   const gamePhase = useGameUiStore((state) => state.gameSession.phase);
   const shouldShowHud = HUD_GAME_PHASES.includes(gamePhase);
+
+  // Audio lives for the whole app, menus included, so it is wired up here
+  // rather than inside the Phaser scene.
+  useEffect(() => bindGameAudio(), []);
   const shouldShowDebugBar = isDebugStatsEnabled() && DEBUG_BAR_GAME_PHASES.includes(gamePhase);
 
   return (

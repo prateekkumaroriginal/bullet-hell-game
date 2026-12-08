@@ -36,6 +36,7 @@ import {
   ENEMY_SPRITE_DEFINITIONS
 } from "../config/enemy-config";
 import { ENEMY_POPUP_ID_BY_TYPE } from "../config/popup-config";
+import { combatAudio } from "../audio/game-audio";
 import { type CombatFeedback } from "../fx/combat-feedback";
 import { CombatFxController } from "../fx/CombatFxController";
 import {
@@ -143,7 +144,7 @@ export class GameScene extends Phaser.Scene {
 
   /**
    * Single routing point for combat "facts". Gameplay systems call this; it
-   * fans out to visual effects and to the combo tracker. Optional chaining
+   * fans out to visual effects, sound and the combo tracker. Optional chaining
    * makes late calls (after a session ends) harmless no-ops.
    */
   private readonly combatFeedback: CombatFeedback = {
@@ -152,21 +153,26 @@ export class GameScene extends Phaser.Scene {
     },
     enemyHit: (x, y, typeId) => {
       this.combatFx?.enemyHit(x, y, typeId);
+      combatAudio.enemyHit(x, y, typeId);
     },
     enemyKilled: (x, y, typeId, radius) => {
       this.combatFx?.enemyKilled(x, y, typeId, radius);
+      combatAudio.enemyKilled(x, y, typeId, radius);
       this.comboController?.registerKill();
       this.enemiesDefeated += 1;
     },
     playerDamaged: (x, y) => {
       this.combatFx?.playerDamaged(x, y);
+      combatAudio.playerDamaged(x, y);
       this.comboController?.breakCombo();
     },
     weaponFired: (x, y, directionX, directionY) => {
       this.combatFx?.weaponFired(x, y, directionX, directionY);
+      combatAudio.weaponFired(x, y, directionX, directionY);
     },
     experienceCollected: (x, y) => {
       this.combatFx?.experienceCollected(x, y);
+      combatAudio.experienceCollected(x, y);
     }
   };
 
@@ -449,6 +455,7 @@ export class GameScene extends Phaser.Scene {
         const player = this.getPlayerControllerOrThrow().gameObject;
 
         this.combatFx?.levelUp(player.x, player.y);
+        combatAudio.levelUp();
         this.queueSkillChoice(level);
       },
       startingPlayerProgression,
@@ -771,6 +778,7 @@ export class GameScene extends Phaser.Scene {
       player.setVisible(false);
       this.combatFx?.setThrusterTarget(null);
       this.combatFx?.playerDestroyed(player.x, player.y);
+      combatAudio.playerDestroyed();
       return;
     }
 
@@ -812,6 +820,7 @@ export class GameScene extends Phaser.Scene {
       if (!outro.hasFlared) {
         outro.hasFlared = true;
         this.combatFx?.stageCleared(player.x, player.y);
+        combatAudio.stageCleared();
       }
 
       playerController.setSurge(

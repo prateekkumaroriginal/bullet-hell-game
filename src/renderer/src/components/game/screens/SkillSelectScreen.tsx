@@ -9,6 +9,10 @@ import {
   LEVEL_UP_DEFAULT_ORIGIN,
   LEVEL_UP_INTRO_MS
 } from "@/game/config/level-up-config";
+import {
+  playSkillPickedSound,
+  playUiFocusSound
+} from "@/game/audio/game-audio";
 import { SKILL_CARD_PICK_DELAY_MS } from "@/game/config/skill-card-config";
 import { type SkillId } from "@/game/config/skill-config";
 import {
@@ -137,6 +141,8 @@ export const SkillSelectScreen = () => {
       return;
     }
 
+    playSkillPickedSound();
+
     const confirmPick = () => {
       pickTimeoutRef.current = null;
       emitGameplayCommand(GAMEPLAY_COMMANDS.SELECT_SKILL, { skillId });
@@ -208,6 +214,7 @@ export const SkillSelectScreen = () => {
             (startingCardIndex + direction + cards.length) % cards.length;
 
           cards[nextCardIndex]?.focus();
+          playUiFocusSound();
         }}
       >
         {/* The same title element plays the intro and then stays as the heading. */}
