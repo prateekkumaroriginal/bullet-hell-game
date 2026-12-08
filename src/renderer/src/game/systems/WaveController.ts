@@ -13,6 +13,7 @@ import {
 import {
   emitGameplayEvent,
   GAMEPLAY_EVENTS,
+  type WaveChangedPayload
 } from "../events/gameplay-events";
 import { EnemyController } from "./EnemyController";
 import { type EnemySpawnToken } from "./EnemyPool";
@@ -25,12 +26,7 @@ export class WaveController implements GameplayController {
   private isAnnouncingWave = false;
   private isComplete = false;
   private announcementId = 0;
-  private lastPublishedWaveState?: {
-    current: number;
-    total: number;
-    enemiesRemaining: number;
-    isComplete: boolean;
-  };
+  private lastPublishedWaveState?: WaveChangedPayload;
   private readonly spawnTimers: Phaser.Time.TimerEvent[] = [];
   private readonly enemyIntroTimers: Phaser.Time.TimerEvent[] = [];
   private readonly introducedEnemyTypeIds = new Set<EnemyTypeId>();
@@ -296,15 +292,17 @@ export class WaveController implements GameplayController {
 
   private publishWaveState(): void {
     const currentWave = this.getCurrentWave();
+    const enemiesTotal = getWaveEnemyCount(currentWave);
     const enemiesRemaining =
-      getWaveEnemyCount(currentWave) -
+      enemiesTotal -
       this.spawnedEnemyCount +
       this.enemyController.activeEnemyCount;
 
-    const nextWaveState = {
+    const nextWaveState: WaveChangedPayload = {
       current: this.currentWaveIndex + 1,
       total: this.totalWaves,
       enemiesRemaining: Math.max(0, enemiesRemaining),
+      enemiesTotal,
       isComplete: this.isComplete,
     };
 

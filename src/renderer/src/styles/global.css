@@ -16,8 +16,13 @@
   --game-panel: #0d1218;
   --game-ink: #f2f5f7;
   --game-accent: #b8ff3c;
+  --game-xp: #35e0ff;
+  --game-danger: #ef3f6b;
   --game-skew: -12deg;
   --game-cut: 1rem;
+  /* Shared timing for the white fill sweep on menu buttons and archive names. */
+  --game-sweep-duration: 130ms;
+  --game-sweep-ease: cubic-bezier(0.2, 0.9, 0.2, 1);
   --tutorial-popup-enter-duration: 240ms;
   --tutorial-popup-exit-duration: 240ms;
   --background: oklch(1 0 0);
@@ -385,7 +390,7 @@ html {
   background: var(--game-ink);
   transform: skewX(var(--game-skew)) scaleX(0);
   transform-origin: left center;
-  transition: transform 130ms cubic-bezier(0.2, 0.9, 0.2, 1);
+  transition: transform var(--game-sweep-duration) var(--game-sweep-ease);
 }
 
 .screen-button:is(:hover, :focus-visible, :focus):not(:disabled)::after {
@@ -423,6 +428,346 @@ html {
     var(--game-cut) 100%,
     0 calc(100% - var(--game-cut))
   );
+}
+
+/* A selected tab stays filled like a focused menu item. */
+.screen-button[data-active="true"]::after {
+  transform: skewX(var(--game-skew)) scaleX(1);
+}
+
+/* ---------- Game UI: archive ---------- */
+
+.archive-tile {
+  position: relative;
+  color: var(--game-ink);
+  transition: background-color 130ms ease-out;
+}
+
+.archive-tile:disabled {
+  cursor: not-allowed;
+  color: rgb(255 255 255 / 0.3);
+}
+
+/*
+ * Selection borrows the menu signal without washing out the sprite: a white
+ * cut-corner frame around the tile, and the name turns into the same white
+ * skewed bar with dark text that a focused menu button uses. Hover shows the
+ * same full frame without the name bar, so it answers as strongly and as fast
+ * as a menu item while the open entry still stands apart.
+ */
+.archive-tile {
+  --archive-frame: 3px;
+}
+
+/* Frame: the tile's cut-corner outline minus an inset copy of it. */
+.archive-tile::before {
+  position: absolute;
+  inset: 0;
+  background: var(--game-ink);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--game-cut)) 0,
+    100% var(--game-cut),
+    100% 100%,
+    var(--game-cut) 100%,
+    0 calc(100% - var(--game-cut)),
+    0 0,
+    var(--archive-frame) var(--archive-frame),
+    var(--archive-frame) calc(100% - var(--game-cut) - 1px),
+    calc(var(--game-cut) + 1px) calc(100% - var(--archive-frame)),
+    calc(100% - var(--archive-frame)) calc(100% - var(--archive-frame)),
+    calc(100% - var(--archive-frame)) calc(var(--game-cut) + 1px),
+    calc(100% - var(--game-cut) - 1px) var(--archive-frame),
+    var(--archive-frame) var(--archive-frame)
+  );
+  transition: opacity 130ms ease-out;
+}
+
+/* A transition is taken from the state being entered: hover-in is near
+ * instant, leaving uses the slower base fade so the pointer leaves a trail.
+ * Selected wins: hover never touches a selected tile's frame. */
+.archive-tile:is(:hover, :focus-visible):not(:disabled, [data-selected="true"])::before {
+  opacity: 1;
+  transition-duration: 60ms;
+}
+
+.archive-tile:is(:hover, :focus-visible):not(:disabled) {
+  transition-duration: 60ms;
+}
+
+/* Selecting is instant: the click should land on the frame it fires on.
+ * The transitions above only smooth hover-in and the fade-out of the old tile. */
+.archive-tile[data-selected="true"]::before {
+  opacity: 1;
+  transition: none;
+}
+
+.archive-tile:is(:hover, :focus-visible):not(:disabled),
+.archive-tile[data-selected="true"] {
+  background: #18212b;
+}
+
+.archive-tile__name {
+  position: relative;
+  isolation: isolate;
+  padding: 0.3rem 0.8rem;
+  transition: color 130ms ease-out;
+}
+
+.archive-tile__name::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--game-ink);
+  content: "";
+  transform: skewX(var(--game-skew)) scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--game-sweep-duration) var(--game-sweep-ease);
+}
+
+.archive-tile[data-selected="true"] .archive-tile__name {
+  color: var(--game-void);
+}
+
+/*
+ * On select the name bar sweeps in from the left like a menu button's fill,
+ * and the text flips to dark as the bar passes under it. A keyframe animation
+ * (not a transition) so it replays every time a tile becomes selected, and it
+ * starts on the click frame, so it reads as a response, not a delay.
+ */
+.archive-tile[data-selected="true"] .archive-tile__name::before {
+  transform: skewX(var(--game-skew)) scaleX(1);
+  transition: none;
+  animation: archive-name-sweep var(--game-sweep-duration) var(--game-sweep-ease) both;
+}
+
+.archive-tile[data-selected="true"] .archive-tile__name {
+  transition: none;
+  animation: archive-name-ink var(--game-sweep-duration) steps(1, end) both;
+}
+
+@keyframes archive-name-sweep {
+  from {
+    transform: skewX(var(--game-skew)) scaleX(0);
+  }
+}
+
+/* Light text until the bar has mostly covered it, then dark. */
+@keyframes archive-name-ink {
+  0%,
+  40% {
+    color: var(--game-ink);
+  }
+  41%,
+  100% {
+    color: var(--game-void);
+  }
+}
+
+/* Skill art drawn exactly like on the level-up cards: accent body, paper
+ * highlights and a hard ink drop shadow. */
+.archive-skill-icon {
+  --skill-art-light: #efe6d2;
+  --skill-art-ink: #121212;
+  color: var(--skill-accent);
+  filter: drop-shadow(0.25rem 0.25rem 0 #121212);
+}
+
+/* The detail sprite glows in the colour of its own lights, so the dark art
+ * lift off the dark panel without a backing shape. */
+.archive-enemy {
+  filter: drop-shadow(0 0 0.9rem var(--enemy-glow));
+}
+
+.archive-enemy[data-enemy="chaser"] {
+  --enemy-glow: rgb(255 59 48 / 0.5);
+}
+
+.archive-enemy[data-enemy="rusher"] {
+  --enemy-glow: rgb(255 150 20 / 0.5);
+}
+
+.archive-enemy[data-enemy="tank"] {
+  --enemy-glow: rgb(150 90 255 / 0.5);
+}
+
+/* Short and never fully invisible, so the new entry reads on the first frame. */
+.archive-detail {
+  animation: archive-detail-in 120ms ease-out both;
+}
+
+@keyframes archive-detail-in {
+  from {
+    opacity: 0.5;
+    transform: translateY(0.3rem);
+  }
+}
+
+/* ---------- Game UI: HUD fill plates ----------
+ * The coloured fill of the plate is the bar. Registering --hud-fill as a
+ * number lets CSS animate it, so the width, the text clip and the smoothing
+ * all follow one variable that React sets only when the value changes.
+ */
+@property --hud-fill {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+.hud-plate {
+  --hud-plate-accent: var(--game-accent);
+  --hud-plate-width: 22rem;
+  --hud-plate-height: 3.75rem;
+  --hud-plate-border: 3px;
+  position: relative;
+  width: var(--hud-plate-width);
+  height: var(--hud-plate-height);
+  border: var(--hud-plate-border) solid var(--hud-plate-accent);
+  background: rgb(13 18 24 / 0.9);
+  color: var(--hud-plate-accent);
+  font-style: italic;
+  font-weight: 700;
+  text-transform: uppercase;
+  transform: skewX(var(--game-skew));
+  transition: --hud-fill 220ms ease-out;
+}
+
+.hud-plate[data-size="small"] {
+  --hud-plate-width: 16rem;
+  --hud-plate-height: 1.5rem;
+  --hud-plate-border: 2px;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+}
+
+.hud-plate[data-tone="experience"] {
+  --hud-plate-accent: var(--game-xp);
+}
+
+.hud-plate[data-tone="wave"] {
+  --hud-plate-accent: var(--game-danger);
+}
+
+.hud-plate__fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(var(--hud-fill) * 100%);
+  background: var(--hud-plate-accent);
+}
+
+.hud-plate[data-anchor="end"] .hud-plate__fill {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
+/* Printed dot fade on the leading edge of the big plates. */
+.hud-plate[data-size="large"] .hud-plate__fill::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 3.5rem;
+  max-width: 100%;
+  background-image: radial-gradient(rgb(5 7 11 / 0.5) 32%, transparent 36%);
+  background-size: 0.55rem 0.55rem;
+  content: "";
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+
+.hud-plate[data-anchor="end"][data-size="large"] .hud-plate__fill::after {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  mask-image: linear-gradient(270deg, transparent, #000);
+}
+
+/* Layers stay in the skewed space so the text clip slants with the fill edge. */
+.hud-plate__layer {
+  position: absolute;
+  inset: 0;
+}
+
+.hud-plate__layer--on-fill {
+  color: var(--game-void);
+  clip-path: inset(0 calc((1 - var(--hud-fill)) * 100%) 0 0);
+}
+
+.hud-plate[data-anchor="end"] .hud-plate__layer--on-fill {
+  clip-path: inset(0 0 0 calc((1 - var(--hud-fill)) * 100%));
+}
+
+.hud-plate__content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-inline: 1.1rem;
+  white-space: nowrap;
+  transform: skewX(calc(var(--game-skew) * -1));
+}
+
+.hud-plate[data-size="small"] .hud-plate__content {
+  gap: 0.4rem;
+  padding-inline: 0.7rem;
+}
+
+.hud-plate__spacer {
+  flex: 1;
+}
+
+.hud-plate__icon {
+  width: 2.6rem;
+  height: 2.6rem;
+  flex: none;
+  background: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.hud-plate__value {
+  font-size: 2.5rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-plate__label {
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+}
+
+.hud-plate__aside {
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+}
+
+.hud-plate__total {
+  font-size: 1.05rem;
+}
+
+/* One pip per wave under the wave plate: cleared, current, upcoming. */
+.hud-wave-pips {
+  display: flex;
+  gap: 0.25rem;
+  padding-inline-end: 0.4rem;
+}
+
+.hud-wave-pips > i {
+  width: 0.75rem;
+  height: 0.5rem;
+  background: rgb(255 255 255 / 0.12);
+  transform: skewX(var(--game-skew));
+}
+
+.hud-wave-pips > i[data-state="cleared"] {
+  background: var(--game-danger);
+}
+
+.hud-wave-pips > i[data-state="current"] {
+  background: var(--game-ink);
 }
 
 /* ---------- Game UI: skill cards ---------- */
@@ -982,6 +1327,12 @@ html {
   .level-up-warp__streaks,
   .level-up-title,
   .screen-backdrop--fade,
+  .hud-plate,
+  .archive-tile,
+  .archive-tile::before,
+  .archive-tile__name,
+  .archive-tile__name::before,
+  .archive-detail,
   .result-title,
   .result-icon,
   .result-panel,

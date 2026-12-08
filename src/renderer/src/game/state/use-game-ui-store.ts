@@ -100,6 +100,9 @@ const INITIAL_WAVE_STATE: WaveState = {
   enemiesRemaining: DEFAULT_STAGE.waves[0]
     ? getWaveEnemyCount(DEFAULT_STAGE.waves[0])
     : 0,
+  enemiesTotal: DEFAULT_STAGE.waves[0]
+    ? getWaveEnemyCount(DEFAULT_STAGE.waves[0])
+    : 0,
   isComplete: false,
 };
 

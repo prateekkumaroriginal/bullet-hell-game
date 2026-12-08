@@ -93,6 +93,8 @@ export type WaveChangedPayload = {
   current: number;
   total: number;
   enemiesRemaining: number;
+  /** Enemies the current wave spawns in total; with enemiesRemaining it gives wave progress. */
+  enemiesTotal: number;
   isComplete: boolean;
 };
 
