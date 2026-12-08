@@ -57,6 +57,8 @@ export type PopupDefinition = {
   title: string;
   body: string;
   presentation?: PopupPresentation;
+  /** Set on skill pickup toasts so they can wear that skill's art and accent. */
+  skillId?: SkillId;
 };
 
 export const POPUP_VISUALS = {
@@ -148,9 +150,10 @@ const createSkillPopupDefinition = (
   return {
     id,
     mode: POPUP_MODES.TOAST,
-    eyebrow: "Skill Online",
+    eyebrow: "Skill Unlocked",
     title: skill.name,
-    body: skill.pickupMessage
+    body: skill.pickupMessage,
+    skillId
   };
 };
 

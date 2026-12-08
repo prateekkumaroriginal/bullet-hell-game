@@ -21,6 +21,9 @@ export const GameCanvas = () => {
     gameRef.current = createGame(containerRef.current);
 
     return () => {
+      // Phaser finishes destroying on its next loop step, so a game left
+      // asleep on the pause menu must be woken or it would never tear down.
+      gameRef.current?.loop.wake();
       gameRef.current?.destroy(true);
       gameRef.current = null;
     };

@@ -10,6 +10,8 @@ export type HudPlateSize = "large" | "small";
 type HudPlateProps = {
   anchor: HudPlateAnchor;
   children: ReactNode;
+  /** Small value tucked into the bottom-right corner, e.g. the max health. */
+  corner?: ReactNode;
   /** 0 to 1. */
   fill: number;
   label: string;
@@ -35,31 +37,46 @@ const clampFill = (fill: number): number => Math.min(1, Math.max(0, fill));
 export const HudPlate = ({
   anchor,
   children,
+  corner,
   fill,
   label,
   size,
   tone,
   valueText
-}: HudPlateProps) => (
-  <div
-    aria-label={label}
-    aria-valuemax={1}
-    aria-valuemin={0}
-    aria-valuenow={clampFill(fill)}
-    aria-valuetext={valueText}
-    className="hud-plate"
-    data-anchor={anchor}
-    data-size={size}
-    data-tone={tone}
-    role="meter"
-    style={{ "--hud-fill": clampFill(fill) } as CSSProperties}
-  >
-    <span aria-hidden="true" className="hud-plate__fill" />
-    <span aria-hidden="true" className="hud-plate__layer">
-      <span className="hud-plate__content">{children}</span>
+}: HudPlateProps) => {
+  const hasCorner = corner !== undefined;
+  // The corner chip sits in each layer (outside the counter-skewed content),
+  // so it keeps the plate's slant and flips colour at the fill edge too.
+  const cornerChip = hasCorner ? (
+    <span className="hud-plate__corner">
+      <span>{corner}</span>
     </span>
-    <span aria-hidden="true" className="hud-plate__layer hud-plate__layer--on-fill">
-      <span className="hud-plate__content">{children}</span>
-    </span>
-  </div>
-);
+  ) : null;
+
+  return (
+    <div
+      aria-label={label}
+      aria-valuemax={1}
+      aria-valuemin={0}
+      aria-valuenow={clampFill(fill)}
+      aria-valuetext={valueText}
+      className="hud-plate"
+      data-anchor={anchor}
+      data-corner={hasCorner}
+      data-size={size}
+      data-tone={tone}
+      role="meter"
+      style={{ "--hud-fill": clampFill(fill) } as CSSProperties}
+    >
+      <span aria-hidden="true" className="hud-plate__fill" />
+      <span aria-hidden="true" className="hud-plate__layer">
+        <span className="hud-plate__content">{children}</span>
+        {cornerChip}
+      </span>
+      <span aria-hidden="true" className="hud-plate__layer hud-plate__layer--on-fill">
+        <span className="hud-plate__content">{children}</span>
+        {cornerChip}
+      </span>
+    </div>
+  );
+};

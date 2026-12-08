@@ -625,7 +625,6 @@ html {
   position: relative;
   width: var(--hud-plate-width);
   height: var(--hud-plate-height);
-  border: var(--hud-plate-border) solid var(--hud-plate-accent);
   background: rgb(13 18 24 / 0.9);
   color: var(--hud-plate-accent);
   font-style: italic;
@@ -633,6 +632,20 @@ html {
   text-transform: uppercase;
   transform: skewX(var(--game-skew));
   transition: --hud-fill 220ms ease-out;
+}
+
+/*
+ * The border is drawn on top of the fill instead of around it. A real border
+ * leaves the fill inside the padding box, and on a skewed element the two
+ * anti-aliased edges never quite meet, so a dark hairline of the plate
+ * background shows between them. Overlapping them removes that seam.
+ */
+.hud-plate::after {
+  position: absolute;
+  inset: 0;
+  border: var(--hud-plate-border) solid var(--hud-plate-accent);
+  content: "";
+  pointer-events: none;
 }
 
 .hud-plate[data-size="small"] {
@@ -744,30 +757,41 @@ html {
   letter-spacing: 0.06em;
 }
 
-.hud-plate__total {
-  font-size: 1.05rem;
+/* Solid chip in the bottom-right corner holding the max value. It inherits
+ * the plate's skew, so it is a parallelogram; the text inside is unskewed.
+ * --hud-corner-ink flips per layer, so the chip reads on and off the fill. */
+.hud-plate__layer {
+  --hud-corner-ink: var(--game-void);
 }
 
-/* One pip per wave under the wave plate: cleared, current, upcoming. */
-.hud-wave-pips {
-  display: flex;
-  gap: 0.25rem;
-  padding-inline-end: 0.4rem;
+.hud-plate__layer--on-fill {
+  --hud-corner-ink: var(--hud-plate-accent);
 }
 
-.hud-wave-pips > i {
-  width: 0.75rem;
-  height: 0.5rem;
-  background: rgb(255 255 255 / 0.12);
-  transform: skewX(var(--game-skew));
+.hud-plate__corner {
+  position: absolute;
+  /* Tucked under the border overlay so chip and border read as one shape;
+     the extra padding keeps the number clear of the covered strip. */
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.2rem calc(0.5rem + var(--hud-plate-border))
+    calc(0.16rem + var(--hud-plate-border)) 0.5rem;
+  background: currentColor;
+  font-size: 0.8rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
-.hud-wave-pips > i[data-state="cleared"] {
-  background: var(--game-danger);
+.hud-plate__corner > span {
+  color: var(--hud-corner-ink);
+  transform: skewX(calc(var(--game-skew) * -1));
 }
 
-.hud-wave-pips > i[data-state="current"] {
-  background: var(--game-ink);
+/* Keeps right-aligned content (the wave number) clear of the corner chip. */
+.hud-plate[data-corner="true"] .hud-plate__content {
+  padding-inline-end: 3.4rem;
 }
 
 /* ---------- Game UI: skill cards ---------- */
@@ -793,7 +817,8 @@ html {
 }
 
 .skill-slot,
-.skill-chip {
+.skill-chip,
+.popup-toast {
   --skill-paper: #efe6d2;
   --skill-ink: #121212;
   --skill-art-light: var(--skill-paper);
@@ -1323,6 +1348,113 @@ html {
   border-width: 1px;
 }
 
+/* ---------- Game UI: popup toast ----------
+ * Same print language as the skill chip, scaled up to carry a sentence.
+ */
+.popup-toast {
+  position: relative;
+  display: flex;
+  width: min(22rem, calc(100vw - 2rem));
+  overflow: hidden;
+  border: 3px solid var(--skill-paper);
+  border-radius: 0.55rem;
+  background: var(--skill-ink);
+  color: var(--skill-paper);
+  box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 0.55);
+}
+
+.popup-toast:not([data-skill-accent]) {
+  --skill-accent: var(--game-accent);
+}
+
+.popup-toast__icon {
+  --skill-art-light: var(--skill-ink);
+  display: grid;
+  width: 3.5rem;
+  flex-shrink: 0;
+  place-items: center;
+  background: var(--skill-accent);
+  color: var(--skill-ink);
+}
+
+.popup-toast__icon svg {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.popup-toast__content {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.7rem 0.6rem 0.85rem 0.85rem;
+}
+
+.popup-toast__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.popup-toast__heading {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.popup-toast__eyebrow {
+  color: var(--skill-accent);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.popup-toast__title {
+  font-family: "Anton", Impact, sans-serif;
+  font-size: 1.35rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.popup-toast__body {
+  color: color-mix(in srgb, var(--skill-paper) 72%, transparent);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.popup-toast__close {
+  color: color-mix(in srgb, var(--skill-paper) 55%, transparent);
+}
+
+.popup-toast__close:hover {
+  background: color-mix(in srgb, var(--skill-paper) 10%, transparent);
+  color: var(--skill-paper);
+}
+
+/* Drains left-to-right over the toast's lifetime. */
+.popup-toast__timer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--skill-accent);
+  transform-origin: left;
+  animation: popup-toast-timer var(--popup-toast-duration) linear both;
+}
+
+@keyframes popup-toast-timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .level-up-warp__streaks,
   .level-up-title,
@@ -1344,7 +1476,8 @@ html {
   .skill-print::before,
   .skill-print__streaks > span,
   .skill-print__flash,
-  .skill-rank__pip {
+  .skill-rank__pip,
+  .popup-toast__timer {
     animation: none !important;
     transition: none !important;
   }

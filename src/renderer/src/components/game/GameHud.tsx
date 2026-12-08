@@ -5,8 +5,6 @@ import { PLAYER_TEXTURE_URL } from "@/game/config/player-config";
 import { WAVE_ANNOUNCEMENT_DURATION_MS } from "@/game/config/wave-config";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
 
-type WavePipState = "cleared" | "current" | "upcoming";
-
 const WAVE_ANNOUNCEMENT_TEXT_SHADOW =
   "0 0 3px rgba(255,255,255,0.95), 0 0 10px rgba(255,22,54,0.98), 0 0 26px rgba(155,0,22,0.92), 0 0 54px rgba(80,0,8,0.78)";
 const WAVE_ANNOUNCEMENT_ARC_FILTER =
@@ -21,20 +19,11 @@ const shipIconStyle = {
 const toRatio = (value: number, total: number): number =>
   total > 0 ? value / total : 0;
 
-const getWavePipState = (waveNumber: number, currentWave: number): WavePipState => {
-  if (waveNumber < currentWave) {
-    return "cleared";
-  }
-
-  return waveNumber === currentWave ? "current" : "upcoming";
-};
-
 export const GameHud = () => {
   const playerHealth = useGameUiStore((state) => state.playerHealth);
   const playerProgression = useGameUiStore((state) => state.playerProgression);
   const wave = useGameUiStore((state) => state.wave);
   const waveAnnouncement = useGameUiStore((state) => state.waveAnnouncement);
-  const nextLevel = playerProgression.level + 1;
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 text-white">
@@ -43,6 +32,7 @@ export const GameHud = () => {
       <section aria-label="Player status" className="absolute left-8 top-7 flex flex-col gap-2">
         <HudPlate
           anchor="start"
+          corner={playerHealth.max}
           fill={toRatio(playerHealth.current, playerHealth.max)}
           label="Hull"
           size="large"
@@ -51,9 +41,6 @@ export const GameHud = () => {
         >
           <span className="hud-plate__icon" style={shipIconStyle} />
           <span className="hud-plate__value">{playerHealth.current}</span>
-          <span className="hud-plate__label">Hull</span>
-          <span className="hud-plate__spacer" />
-          <span className="hud-plate__aside">/{playerHealth.max}</span>
         </HudPlate>
         <HudPlate
           anchor="start"
@@ -64,14 +51,13 @@ export const GameHud = () => {
           valueText={`Level ${playerProgression.level}, ${playerProgression.experience} of ${playerProgression.experienceToNextLevel} experience`}
         >
           <span>LV {playerProgression.level} · XP</span>
-          <span className="hud-plate__spacer" />
-          <span>LV {nextLevel}</span>
         </HudPlate>
       </section>
 
       <section aria-label="Wave status" className="absolute right-8 top-7 flex flex-col items-end gap-2">
         <HudPlate
           anchor="end"
+          corner={wave.total}
           fill={toRatio(wave.enemiesRemaining, wave.enemiesTotal)}
           label="Wave"
           size="large"
@@ -82,13 +68,7 @@ export const GameHud = () => {
           <span className="hud-plate__spacer" />
           <span className="hud-plate__label">Wave</span>
           <span className="hud-plate__value">{wave.current}</span>
-          <span className="hud-plate__total">/{wave.total}</span>
         </HudPlate>
-        <div aria-hidden="true" className="hud-wave-pips">
-          {Array.from({ length: wave.total }, (_, waveIndex) => (
-            <i data-state={getWavePipState(waveIndex + 1, wave.current)} key={waveIndex} />
-          ))}
-        </div>
       </section>
 
       <ComboMeter />

@@ -7,11 +7,14 @@ export const GAME_TITLE = "VOID STRIKE";
 /**
  * The menu backdrop is a plain dark scrim: the Phaser starfield keeps
  * animating underneath, so menus feel alive at zero extra rendering cost.
- * No backdrop-filter blur, because blur over an animating canvas is
- * re-computed every frame and is expensive on integrated GPUs.
+ * Most menus skip backdrop-filter blur, because blur over an animating canvas
+ * is re-computed every frame and is expensive on integrated GPUs. The pause
+ * menu is the exception: GameScene sleeps the Phaser loop while paused, so
+ * the canvas is a still frame and the blur is computed once.
  */
 export const SCREEN_BACKDROP = {
   Z_INDEX: 20,
+  PAUSE_BLUR_PX: 8,
   SCRIM_OPACITY_TOP: 0.45,
   SCRIM_OPACITY_BOTTOM: 0.8,
   SHADOW_BLUR: 180,

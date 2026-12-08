@@ -43,25 +43,42 @@ const screenBackdropStyle = {
 } satisfies CSSProperties;
 
 /**
- * `fadeInMs` lets a screen dim the game gradually instead of instantly, so an
- * effect playing in the Phaser canvas underneath stays visible while it ends.
+ * Only screens shown over a still canvas may blur it. See SCREEN_BACKDROP for
+ * why blurring a moving canvas is avoided.
  */
-const ScreenBackdrop = ({ fadeInMs }: { fadeInMs?: number }) => (
-  <div
-    className={cn(
-      "pointer-events-none absolute inset-0",
-      fadeInMs !== undefined && "screen-backdrop--fade"
-    )}
-    style={
-      fadeInMs === undefined
-        ? screenBackdropStyle
-        : ({
-            ...screenBackdropStyle,
-            "--screen-backdrop-fade": `${fadeInMs}ms`
-          } as CSSProperties)
-    }
-  />
-);
+const BLURRED_BACKDROP_SCREENS: ReadonlySet<OverlayScreen> = new Set([
+  OVERLAY_SCREENS.PAUSE
+]);
+
+const pauseBackdropFilter = `blur(${SCREEN_BACKDROP.PAUSE_BLUR_PX}px)`;
+
+type ScreenBackdropProps = {
+  /** Dims the game gradually so an effect underneath stays visible while it ends. */
+  fadeInMs?: number;
+  isBlurred: boolean;
+};
+
+const ScreenBackdrop = ({ fadeInMs, isBlurred }: ScreenBackdropProps) => {
+  const style: CSSProperties = { ...screenBackdropStyle };
+
+  if (isBlurred) {
+    style.backdropFilter = pauseBackdropFilter;
+  }
+
+  if (fadeInMs !== undefined) {
+    Object.assign(style, { "--screen-backdrop-fade": `${fadeInMs}ms` });
+  }
+
+  return (
+    <div
+      className={cn(
+        "pointer-events-none absolute inset-0",
+        fadeInMs !== undefined && "screen-backdrop--fade"
+      )}
+      style={style}
+    />
+  );
+};
 
 export const GameScreens = () => {
   const gamePhase = useGameUiStore((state) => state.gameSession.phase);
@@ -112,6 +129,7 @@ export const GameScreens = () => {
     >
       <ScreenBackdrop
         fadeInMs={BACKDROP_FADE_MS_BY_SCREEN[activeScreen]}
+        isBlurred={BLURRED_BACKDROP_SCREENS.has(activeScreen)}
         key={activeScreen}
       />
       <ActiveScreen />

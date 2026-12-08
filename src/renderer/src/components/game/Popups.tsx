@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
-import { Info, X } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PopupModalContent } from "@/components/game/PopupModalContent";
+import { PopupToast } from "@/components/game/PopupToast";
 import {
   Dialog,
   DialogClose,
@@ -26,7 +26,6 @@ import { useGameUiStore } from "@/game/state/use-game-ui-store";
 
 const POPUP_MODAL_ENTRANCE_CLASS = "tutorial-popup-modal-enter";
 const POPUP_MODAL_OVERLAY_CLASS = "tutorial-popup-modal-overlay";
-const POPUP_TOAST_ENTRANCE_CLASS = "tutorial-popup-toast-enter";
 const REDUCED_MOTION_MEDIA_QUERY = "(prefers-reduced-motion: reduce)";
 
 export const Popups = () => {
@@ -105,35 +104,13 @@ export const Popups = () => {
       shownToastIds.current.add(popupToast.id);
       sonnerToast.custom(
         () => (
-          <div className={`${POPUP_TOAST_ENTRANCE_CLASS} pointer-events-auto flex w-[min(24rem,calc(100vw-2rem))] gap-3 border-l-[3px] border-[var(--game-accent)] bg-[var(--game-panel)] p-4 text-[var(--game-ink)]`}>
-            <div className="grid size-9 shrink-0 place-items-center bg-white/5 text-[var(--game-accent)]">
-              <Info className="size-4" />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <div className="text-[0.65rem] font-bold uppercase tracking-[0.24em] text-[var(--game-accent)]">
-                {popupToast.eyebrow}
-              </div>
-              <h3 className="text-base font-bold uppercase italic leading-tight tracking-wide">
-                {popupToast.title}
-              </h3>
-              <p className="text-sm leading-6 text-zinc-200">
-                {popupToast.body}
-              </p>
-            </div>
-            <Button
-              aria-label={`Dismiss ${popupToast.title}`}
-              className="size-8 shrink-0 rounded-none p-0 text-zinc-400 hover:text-white"
-              onClick={() => {
-                useGameUiStore.getState().dismissPopup(popupToast.id);
-                sonnerToast.dismiss(popupToast.id);
-              }}
-              size="icon"
-              type="button"
-              variant="ghost"
-            >
-              <X className="size-4" />
-            </Button>
-          </div>
+          <PopupToast
+            onDismiss={() => {
+              useGameUiStore.getState().dismissPopup(popupToast.id);
+              sonnerToast.dismiss(popupToast.id);
+            }}
+            popup={popupToast}
+          />
         ),
         {
           duration: Infinity,

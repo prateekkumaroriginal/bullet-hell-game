@@ -113,8 +113,33 @@ export class GameScene extends Phaser.Scene {
   private readonly pendingSkillChoiceLevels: number[] = [];
   private activeSkillChoices: readonly SkillChoice[] = [];
   private hasDestroyedSceneResources = false;
-  private sessionPhase: GameSessionPhase = GAME_SESSION_PHASES.IDLE;
+  private currentSessionPhase: GameSessionPhase = GAME_SESSION_PHASES.IDLE;
   private selectedStageId: StageId | null = null;
+
+  private get sessionPhase(): GameSessionPhase {
+    return this.currentSessionPhase;
+  }
+
+  /**
+   * Every phase change goes through here so the render loop can never be left
+   * asleep. While paused, Phaser stops updating and drawing entirely: the
+   * canvas holds its last frame, which lets the pause menu blur it once
+   * instead of re-blurring a fresh frame 60 times a second.
+   */
+  private set sessionPhase(nextPhase: GameSessionPhase) {
+    this.currentSessionPhase = nextPhase;
+
+    if (nextPhase === GAME_SESSION_PHASES.PAUSED) {
+      this.game.loop.sleep();
+      return;
+    }
+
+    if (!this.game.loop.running) {
+      // Drop the time spent asleep so the first frame back gets a normal delta.
+      this.game.loop.resetDelta();
+      this.game.loop.wake();
+    }
+  }
 
   /**
    * Single routing point for combat "facts". Gameplay systems call this; it
