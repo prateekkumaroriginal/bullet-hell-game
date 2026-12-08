@@ -62,6 +62,7 @@ export type GameUiState = {
   combo: ComboState;
   runStats: RunStats;
   popups: PopupUiState;
+  isHudVisible: boolean;
   setGameSession: (gameSession: GameSessionState) => void;
   setGameSessionPhase: (phase: GameSessionPhase) => void;
   setCurrentWave: (currentWave: number) => void;
@@ -79,6 +80,7 @@ export type GameUiState = {
   dismissPopup: (popupId: string) => void;
   prunePopupToasts: (currentTimeMs: number, toastDurationMs: number) => void;
   resetGameUiState: () => void;
+  toggleHudVisibility: () => void;
 };
 
 const INITIAL_PLAYER_HEALTH: PlayerHealthState = {
@@ -141,6 +143,7 @@ export const useGameUiStore = create<GameUiState>((set) => ({
   combo: INITIAL_COMBO_STATE,
   runStats: INITIAL_RUN_STATS,
   popups: INITIAL_POPUP_STATE,
+  isHudVisible: true,
   setGameSession: (gameSession) => {
     set({ gameSession });
   },
@@ -276,4 +279,7 @@ export const useGameUiStore = create<GameUiState>((set) => ({
       popups: INITIAL_POPUP_STATE,
     });
   },
+  toggleHudVisibility: () => {
+    set((state) => ({ isHudVisible: !state.isHudVisible }));
+  }
 }));

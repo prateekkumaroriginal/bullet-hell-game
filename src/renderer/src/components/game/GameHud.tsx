@@ -1,9 +1,13 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useEffect } from "react";
 import { ComboMeter, DamageVignette } from "./HudEffects";
 import { HudPlate } from "./HudPlate";
 import { PLAYER_TEXTURE_URL } from "@/game/config/player-config";
 import { WAVE_ANNOUNCEMENT_DURATION_MS } from "@/game/config/wave-config";
+import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
+import { cn } from "@/lib/utils";
+
+const HUD_TOGGLE_KEY_CODE = "KeyH";
 
 const WAVE_ANNOUNCEMENT_TEXT_SHADOW =
   "0 0 3px rgba(255,255,255,0.95), 0 0 10px rgba(255,22,54,0.98), 0 0 26px rgba(155,0,22,0.92), 0 0 54px rgba(80,0,8,0.78)";
@@ -24,54 +28,85 @@ export const GameHud = () => {
   const playerProgression = useGameUiStore((state) => state.playerProgression);
   const wave = useGameUiStore((state) => state.wave);
   const waveAnnouncement = useGameUiStore((state) => state.waveAnnouncement);
+  const isHudVisible = useGameUiStore((state) => state.isHudVisible);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== HUD_TOGGLE_KEY_CODE || event.repeat) {
+        return;
+      }
+
+      const { gameSession, toggleHudVisibility } = useGameUiStore.getState();
+
+      if (gameSession.phase === GAME_SESSION_PHASES.PLAYING) {
+        toggleHudVisibility();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 text-white">
       <DamageVignette />
 
-      <section aria-label="Player status" className="absolute left-8 top-7 flex flex-col gap-2">
-        <HudPlate
-          anchor="start"
-          corner={playerHealth.max}
-          fill={toRatio(playerHealth.current, playerHealth.max)}
-          label="Hull"
-          size="large"
-          tone="health"
-          valueText={`${playerHealth.current} of ${playerHealth.max}`}
-        >
-          <span className="hud-plate__icon" style={shipIconStyle} />
-          <span className="hud-plate__value">{playerHealth.current}</span>
-        </HudPlate>
-        <HudPlate
-          anchor="start"
-          fill={toRatio(playerProgression.experience, playerProgression.experienceToNextLevel)}
-          label="Experience"
-          size="small"
-          tone="experience"
-          valueText={`Level ${playerProgression.level}, ${playerProgression.experience} of ${playerProgression.experienceToNextLevel} experience`}
-        >
-          <span>LV {playerProgression.level} · XP</span>
-        </HudPlate>
-      </section>
+      <div
+        aria-hidden={!isHudVisible}
+        className={cn(
+          "absolute inset-0 transition-opacity duration-150",
+          !isHudVisible && "opacity-0"
+        )}
+      >
+        <section aria-label="Player status" className="absolute left-8 top-7 flex flex-col gap-2">
+          <HudPlate
+            anchor="start"
+            corner={playerHealth.max}
+            fill={toRatio(playerHealth.current, playerHealth.max)}
+            label="Hull"
+            size="large"
+            tone="health"
+            valueText={`${playerHealth.current} of ${playerHealth.max}`}
+          >
+            <span className="hud-plate__icon" style={shipIconStyle} />
+            <span className="hud-plate__value">{playerHealth.current}</span>
+          </HudPlate>
+          <HudPlate
+            anchor="start"
+            fill={toRatio(playerProgression.experience, playerProgression.experienceToNextLevel)}
+            label="Experience"
+            size="small"
+            tone="experience"
+            valueText={`Level ${playerProgression.level}, ${playerProgression.experience} of ${playerProgression.experienceToNextLevel} experience`}
+          >
+            <span>LV {playerProgression.level} · XP</span>
+          </HudPlate>
+        </section>
 
-      <section aria-label="Wave status" className="absolute right-8 top-7 flex flex-col items-end gap-2">
-        <HudPlate
-          anchor="end"
-          corner={wave.total}
-          fill={toRatio(wave.enemiesRemaining, wave.enemiesTotal)}
-          label="Wave"
-          size="large"
-          tone="wave"
-          valueText={`Wave ${wave.current} of ${wave.total}, ${wave.enemiesRemaining} enemies left`}
-        >
-          <span className="hud-plate__aside">{wave.enemiesRemaining} left</span>
-          <span className="hud-plate__spacer" />
-          <span className="hud-plate__label">Wave</span>
-          <span className="hud-plate__value">{wave.current}</span>
-        </HudPlate>
-      </section>
+        <section aria-label="Wave status" className="absolute right-8 top-7 flex flex-col items-end gap-2">
+          <HudPlate
+            anchor="end"
+            corner={wave.total}
+            fill={toRatio(wave.enemiesRemaining, wave.enemiesTotal)}
+            label="Wave"
+            size="large"
+            tone="wave"
+            valueText={`Wave ${wave.current} of ${wave.total}, ${wave.enemiesRemaining} enemies left`}
+          >
+            <span className="hud-plate__aside">{wave.enemiesRemaining} left</span>
+            <span className="hud-plate__spacer" />
+            <span className="hud-plate__label">Wave</span>
+            <span className="hud-plate__value">{wave.current}</span>
+          </HudPlate>
+        </section>
 
-      <ComboMeter />
+        <ComboMeter />
+
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/24 to-transparent" />
+      </div>
 
       {waveAnnouncement.isVisible && (
         <section
@@ -129,8 +164,6 @@ export const GameHud = () => {
           </div>
         </section>
       )}
-
-      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/24 to-transparent" />
     </div>
   );
 };

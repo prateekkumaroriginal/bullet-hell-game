@@ -36,6 +36,7 @@
 - Use typescript very aggressively.
 - Do not change save schema versions unless explicitly requested.
 - Do not add trailing commas.
+- Only the English keyboard layout is supported. Do not add handling or comments for other layouts.
 
 ## Teaching Style
 
