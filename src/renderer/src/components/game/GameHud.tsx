@@ -2,12 +2,12 @@ import { type CSSProperties, useEffect } from "react";
 import { ComboMeter, DamageVignette } from "./HudEffects";
 import { HudPlate } from "./HudPlate";
 import { PLAYER_TEXTURE_URL } from "@/game/config/player-config";
+import { HUD_TOGGLE_KEY_CODE } from "@/game/config/settings-config";
 import { WAVE_ANNOUNCEMENT_DURATION_MS } from "@/game/config/wave-config";
 import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
+import { useSettingsStore } from "@/game/state/use-settings-store";
 import { cn } from "@/lib/utils";
-
-const HUD_TOGGLE_KEY_CODE = "KeyH";
 
 const WAVE_ANNOUNCEMENT_TEXT_SHADOW =
   "0 0 3px rgba(255,255,255,0.95), 0 0 10px rgba(255,22,54,0.98), 0 0 26px rgba(155,0,22,0.92), 0 0 54px rgba(80,0,8,0.78)";
@@ -28,7 +28,7 @@ export const GameHud = () => {
   const playerProgression = useGameUiStore((state) => state.playerProgression);
   const wave = useGameUiStore((state) => state.wave);
   const waveAnnouncement = useGameUiStore((state) => state.waveAnnouncement);
-  const isHudVisible = useGameUiStore((state) => state.isHudVisible);
+  const isHudVisible = useSettingsStore((state) => state.isHudVisible);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -36,10 +36,11 @@ export const GameHud = () => {
         return;
       }
 
-      const { gameSession, toggleHudVisibility } = useGameUiStore.getState();
+      const { isHudHotkeyEnabled, toggleSetting } = useSettingsStore.getState();
+      const { gameSession } = useGameUiStore.getState();
 
-      if (gameSession.phase === GAME_SESSION_PHASES.PLAYING) {
-        toggleHudVisibility();
+      if (isHudHotkeyEnabled && gameSession.phase === GAME_SESSION_PHASES.PLAYING) {
+        toggleSetting("isHudVisible");
       }
     };
 

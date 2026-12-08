@@ -30,6 +30,12 @@ const SESSION_PHASE_SCREEN_MAP = {
   [GAME_SESSION_PHASES.STAGE_COMPLETE]: OVERLAY_SCREENS.STAGE_COMPLETE,
 } satisfies Record<GameSessionPhase, OverlayScreen>;
 
+/** Options opens on top of these screens and returns to them when closed. */
+const OPTIONS_HOST_SCREENS: ReadonlySet<OverlayScreen> = new Set([
+  OVERLAY_SCREENS.MAIN,
+  OVERLAY_SCREENS.PAUSE
+]);
+
 /** Screens that dim the arena gradually so the effect underneath can finish. */
 const BACKDROP_FADE_MS_BY_SCREEN: Partial<Record<OverlayScreen, number>> = {
   [OVERLAY_SCREENS.SKILL_SELECT]: LEVEL_UP_INTRO_MS,
@@ -82,11 +88,19 @@ const ScreenBackdrop = ({ fadeInMs, isBlurred }: ScreenBackdropProps) => {
 
 export const GameScreens = () => {
   const gamePhase = useGameUiStore((state) => state.gameSession.phase);
-  const activeScreen = SESSION_PHASE_SCREEN_MAP[gamePhase];
+  const isOptionsOpen = useGameUiStore((state) => state.isOptionsOpen);
+  const phaseScreen = SESSION_PHASE_SCREEN_MAP[gamePhase];
+  const isShowingOptions = isOptionsOpen && OPTIONS_HOST_SCREENS.has(phaseScreen);
+  const activeScreen = isShowingOptions ? OVERLAY_SCREENS.OPTIONS : phaseScreen;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") {
+        return;
+      }
+
+      if (isShowingOptions) {
+        useGameUiStore.getState().closeOptions();
         return;
       }
 
@@ -110,7 +124,13 @@ export const GameScreens = () => {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [gamePhase]);
+  }, [gamePhase, isShowingOptions]);
+
+  useEffect(() => {
+    if (isOptionsOpen && !OPTIONS_HOST_SCREENS.has(phaseScreen)) {
+      useGameUiStore.getState().closeOptions();
+    }
+  }, [isOptionsOpen, phaseScreen]);
 
   if (
     gamePhase === GAME_SESSION_PHASES.PLAYING ||
@@ -128,9 +148,9 @@ export const GameScreens = () => {
       style={{ zIndex: SCREEN_BACKDROP.Z_INDEX }}
     >
       <ScreenBackdrop
-        fadeInMs={BACKDROP_FADE_MS_BY_SCREEN[activeScreen]}
-        isBlurred={BLURRED_BACKDROP_SCREENS.has(activeScreen)}
-        key={activeScreen}
+        fadeInMs={BACKDROP_FADE_MS_BY_SCREEN[phaseScreen]}
+        isBlurred={BLURRED_BACKDROP_SCREENS.has(phaseScreen)}
+        key={phaseScreen}
       />
       <ActiveScreen />
     </div>
