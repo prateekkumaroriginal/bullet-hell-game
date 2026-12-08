@@ -16,6 +16,7 @@ import { SkillChip } from "./SkillCard";
 export const PauseMenuScreen = () => {
   const wave = useGameUiStore((state) => state.wave);
   const learnedSkills = useGameUiStore((state) => state.learnedSkills);
+  const openOptions = useGameUiStore((state) => state.openOptions);
 
   return (
     <ScreenCenter>
@@ -41,6 +42,7 @@ export const PauseMenuScreen = () => {
             >
               RESTART STAGE
             </ScreenButton>
+            <ScreenButton onClick={openOptions}>OPTIONS</ScreenButton>
             <ScreenButton
               onClick={() => {
                 emitGameplayCommand(GAMEPLAY_COMMANDS.RETURN_TO_MENU, undefined);

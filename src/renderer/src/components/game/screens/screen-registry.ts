@@ -6,10 +6,12 @@ import { SkillSelectScreen } from "./SkillSelectScreen";
 import { StageSelectScreen } from "./StageSelectScreen";
 import { StageCompleteScreen } from "./StageCompleteScreen";
 import { ArchiveScreen } from "./ArchiveScreen";
+import { OptionsScreen } from "./OptionsScreen";
 
 export const OVERLAY_SCREENS = {
   MAIN: "main",
   ARCHIVE: "archive",
+  OPTIONS: "options",
   STAGE_SELECT: "stageSelect",
   SKILL_SELECT: "skillSelect",
   PAUSE: "pause",
@@ -24,6 +26,7 @@ type ScreenComponent = () => ReactNode;
 export const SCREEN_COMPONENTS = {
   [OVERLAY_SCREENS.MAIN]: MainMenuScreen,
   [OVERLAY_SCREENS.ARCHIVE]: ArchiveScreen,
+  [OVERLAY_SCREENS.OPTIONS]: OptionsScreen,
   [OVERLAY_SCREENS.STAGE_SELECT]: StageSelectScreen,
   [OVERLAY_SCREENS.SKILL_SELECT]: SkillSelectScreen,
   [OVERLAY_SCREENS.PAUSE]: PauseMenuScreen,

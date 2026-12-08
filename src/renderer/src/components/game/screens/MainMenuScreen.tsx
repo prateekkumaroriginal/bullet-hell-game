@@ -70,6 +70,7 @@ export const MainMenuScreen = () => {
     setContinueTarget(null);
   };
 
+  const openOptions = useGameUiStore((state) => state.openOptions);
   const canContinue = continueTarget !== null;
 
   return (
@@ -106,6 +107,9 @@ export const MainMenuScreen = () => {
             }}
           >
             ARCHIVE
+          </ScreenButton>
+          <ScreenButton className={MENU_BUTTON_CLASS_NAME} onClick={openOptions}>
+            OPTIONS
           </ScreenButton>
           <ScreenButton className={MENU_BUTTON_CLASS_NAME} onClick={quitToDesktop}>
             QUIT
