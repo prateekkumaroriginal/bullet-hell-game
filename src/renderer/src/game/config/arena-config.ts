@@ -2,11 +2,6 @@ export const ARENA_BORDER_COLOR = 0x8a96a6;
 export const ARENA_BORDER_ALPHA = 0.28;
 export const ARENA_BORDER_WIDTH = 2;
 
-export const GRID_SPACING = 64;
-export const GRID_COLOR = 0x2a3442;
-export const GRID_ALPHA = 0.16;
-export const GRID_LINE_WIDTH = 1;
-
 export type StarLayerDefinition = {
   textureKey: string;
   starCount: number;

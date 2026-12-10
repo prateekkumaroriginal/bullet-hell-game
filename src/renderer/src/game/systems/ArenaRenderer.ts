@@ -5,10 +5,6 @@ import {
   ARENA_BORDER_WIDTH,
   BACKDROP_FOCUS_FOLLOW_RATE,
   BACKDROP_MAX_DELTA_MS,
-  GRID_ALPHA,
-  GRID_COLOR,
-  GRID_LINE_WIDTH,
-  GRID_SPACING,
   STAR_LAYERS,
   type StarLayerDefinition
 } from "../config/arena-config";
@@ -28,7 +24,7 @@ type StarLayerView = {
 };
 
 /**
- * Draws the space backdrop: three parallax star layers and a faint arena grid.
+ * Draws the space backdrop: three parallax star layers and the arena border.
  * Deliberately monochrome, so the only saturated colors on screen are things
  * the player must react to.
  *
@@ -58,7 +54,7 @@ export class ArenaRenderer implements GameplayController {
     }
 
     this.guide = scene.add.graphics();
-    this.guide.setDepth(FX_DEPTHS.BACKDROP_GRID);
+    this.guide.setDepth(FX_DEPTHS.BACKDROP_BORDER);
     this.resetFocus();
     this.focusX = this.targetFocusX;
     this.focusY = this.targetFocusY;
@@ -84,16 +80,6 @@ export class ArenaRenderer implements GameplayController {
     }
 
     this.guide.clear();
-    this.guide.lineStyle(GRID_LINE_WIDTH, GRID_COLOR, GRID_ALPHA);
-
-    for (let x = 0; x <= arenaWidth; x += GRID_SPACING) {
-      this.guide.lineBetween(x, 0, x, arenaHeight);
-    }
-
-    for (let y = 0; y <= arenaHeight; y += GRID_SPACING) {
-      this.guide.lineBetween(0, y, arenaWidth, y);
-    }
-
     this.guide.lineStyle(ARENA_BORDER_WIDTH, ARENA_BORDER_COLOR, ARENA_BORDER_ALPHA);
     this.guide.strokeRect(0, 0, arenaWidth, arenaHeight);
   }

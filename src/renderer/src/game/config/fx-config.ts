@@ -24,7 +24,7 @@ export const FX_TEXTURE_SIZES = {
 /** Render order. Higher draws on top. */
 export const FX_DEPTHS = {
   BACKDROP_STARS: -20,
-  BACKDROP_GRID: -10,
+  BACKDROP_BORDER: -10,
   ORBS: 5,
   ENEMIES: 10,
   RINGS: 15,
