@@ -6,6 +6,10 @@ import {
   type EnemyDefinition,
   type EnemyTypeId
 } from "@/game/config/enemy-config";
+import {
+  playUiConfirmSound,
+  playUiFocusSound
+} from "@/game/audio/game-audio";
 import { getSkillStatLabel } from "@/game/config/skill-card-config";
 import {
   SKILL_DEFINITION_BY_ID,
@@ -18,6 +22,8 @@ import { loadProfileSave } from "@/game/save/profile-save-service";
 import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
 import { cn } from "@/lib/utils";
+import { getEnemyIntelRows } from "../enemy-intel-rows";
+import { IntelBlock } from "../IntelBlock";
 import { SkillArt } from "./SkillArt";
 import { SKILL_ACCENT_BY_ID } from "./SkillCard";
 import { ScreenButton, ScreenTitle } from "./ScreenPrimitives";
@@ -59,7 +65,11 @@ const EnemySprite = ({
   />
 );
 
-/** One entry in the grid. Hover only highlights; a click opens the entry. */
+/**
+ * One entry in the grid. Hover only highlights; a click opens the entry. Both
+ * sound like a menu item. Every tile has the same fixed height, tall enough
+ * for a two-line name.
+ */
 const ArchiveTile = ({
   children,
   isLocked,
@@ -76,10 +86,14 @@ const ArchiveTile = ({
   <button
     aria-label={isLocked ? "Undiscovered archive entry" : label}
     aria-pressed={isSelected}
-    className="archive-tile game-panel flex min-h-36 cursor-pointer flex-col items-center justify-between gap-3 px-3 py-4 outline-none"
+    className="archive-tile game-panel flex h-44 cursor-pointer flex-col items-center justify-between gap-3 px-3 py-4 outline-none"
     data-selected={isSelected}
     disabled={isLocked}
-    onClick={onSelect}
+    onClick={() => {
+      playUiConfirmSound();
+      onSelect();
+    }}
+    onMouseEnter={playUiFocusSound}
     type="button"
   >
     {children}
@@ -100,45 +114,6 @@ const LockIcon = ({ className }: { className?: string }) => (
   </span>
 );
 
-const DetailEyebrow = ({ children }: { children: ReactNode }) => (
-  <span className="text-xs font-bold uppercase tracking-[0.3em] text-[var(--game-accent)]">
-    {children}
-  </span>
-);
-
-const DetailName = ({ children }: { children: ReactNode }) => (
-  <h2 className="flex flex-col gap-4 text-5xl font-bold uppercase italic leading-[0.9] tracking-[0.02em] text-[var(--game-ink)] after:h-1.5 after:w-16 after:-skew-x-12 after:bg-[var(--game-accent)] after:content-[''] max-xl:text-4xl">
-    {children}
-  </h2>
-);
-
-const StatRows = ({
-  rows
-}: {
-  rows: readonly { label: string; value: string; isDanger?: boolean }[];
-}) => (
-  <div className="flex flex-col">
-    {rows.map((row) => (
-      <div
-        className="flex items-center justify-between gap-8 border-b border-white/5 py-3 last:border-b-0"
-        key={row.label}
-      >
-        <span className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-400">
-          {row.label}
-        </span>
-        <span
-          className={cn(
-            "text-right text-xl font-bold uppercase italic text-[var(--game-ink)]",
-            row.isDanger && "text-rose-400"
-          )}
-        >
-          {row.value}
-        </span>
-      </div>
-    ))}
-  </div>
-);
-
 const LockedDetail = ({ message }: { message: string }) => (
   <div className="flex h-full flex-col items-center justify-center gap-6 text-center">
     <LockIcon className="h-24 w-32" />
@@ -152,54 +127,38 @@ const LockedDetail = ({ message }: { message: string }) => (
 );
 
 const EnemyDetail = ({ enemy }: { enemy: EnemyDefinition }) => (
-  <div className="flex h-full flex-col gap-6">
-    <div className="flex flex-1 items-center gap-8 max-lg:flex-col max-lg:items-start">
-      <div className="grid aspect-square w-[min(42%,16rem)] shrink-0 place-items-center max-lg:w-40">
-        <EnemySprite className="archive-enemy size-[80%]" enemy={enemy} />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-5">
-        <DetailEyebrow>Enemy intel</DetailEyebrow>
-        <DetailName>{enemy.name}</DetailName>
-        <p className="text-base font-medium leading-7 text-zinc-300">
-          {enemy.intel.description}
-        </p>
-      </div>
-    </div>
-    <StatRows
-      rows={[
-        { label: "Speed", value: enemy.intel.speed },
-        { label: "Behavior", value: enemy.intel.behavior },
-        { label: "Threat", value: enemy.intel.threat, isDanger: true }
-      ]}
-    />
-  </div>
+  <IntelBlock
+    className="h-full"
+    description={enemy.intel.description}
+    eyebrow="Enemy intel"
+    name={enemy.name}
+    rows={getEnemyIntelRows(enemy.intel)}
+    visual={
+      <EnemySprite
+        className="archive-enemy aspect-square w-[min(82%,17rem)]"
+        enemy={enemy}
+      />
+    }
+  />
 );
 
 const SkillDetail = ({ skill }: { skill: SkillDefinition }) => (
-  <div
-    className="flex h-full flex-col gap-6"
-    data-skill-accent={SKILL_ACCENT_BY_ID[skill.id]}
-  >
-    <div className="flex flex-1 items-center gap-8 max-lg:flex-col max-lg:items-start">
-      <span className="archive-skill-icon grid aspect-square w-[min(36%,13rem)] shrink-0 place-items-center max-lg:w-32">
-        <SkillArt className="size-full" skillId={skill.id} />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-5">
-        <DetailEyebrow>Skill record</DetailEyebrow>
-        <DetailName>{skill.name}</DetailName>
-        <span className="text-lg font-bold text-[var(--game-ink)]">
-          {skill.summary}
-        </span>
-        <p className="text-base font-medium leading-7 text-zinc-300">
-          {skill.detail}
-        </p>
-      </div>
-    </div>
-    <StatRows
+  <div className="h-full" data-skill-accent={SKILL_ACCENT_BY_ID[skill.id]}>
+    <IntelBlock
+      className="h-full"
+      description={skill.detail}
+      eyebrow="Skill record"
+      name={skill.name}
       rows={[
         { label: "Per rank", value: getSkillStatLabel(skill.id) },
         { label: "Max rank", value: `${SKILL_MAX_STACK_COUNT}` }
       ]}
+      summary={skill.summary}
+      visual={
+        <span className="archive-skill-icon grid aspect-square w-[min(82%,13rem)] place-items-center">
+          <SkillArt className="size-full" skillId={skill.id} />
+        </span>
+      }
     />
   </div>
 );

@@ -77,25 +77,8 @@ export const ENEMY_TYPE_BY_POPUP_VISUAL = {
   [POPUP_VISUALS.TANK]: ENEMY_TYPE_IDS.TANK
 } as const satisfies Partial<Record<PopupVisual, EnemyTypeId>>;
 
-export const POPUP_METADATA_ICONS = {
-  SPEED: "speed",
-  BEHAVIOR: "behavior",
-  THREAT: "threat"
-} as const;
-
-export type PopupMetadataIcon =
-  (typeof POPUP_METADATA_ICONS)[keyof typeof POPUP_METADATA_ICONS];
-
-export type PopupMetadata = {
-  label: string;
-  value: string;
-  icon: PopupMetadataIcon;
-  tone: "cyan" | "violet" | "rose";
-};
-
 export type PopupPresentation = {
   visual: PopupVisual;
-  metadata?: readonly PopupMetadata[];
 };
 
 export type PopupState = PopupDefinition & {
@@ -115,29 +98,7 @@ const createEnemyPopupDefinition = (
     eyebrow: "Enemy Intel",
     title: enemy.name,
     body: enemy.intel.description,
-    presentation: {
-      visual,
-      metadata: [
-        {
-          label: "Speed",
-          value: enemy.intel.speed,
-          icon: POPUP_METADATA_ICONS.SPEED,
-          tone: "cyan"
-        },
-        {
-          label: "Behavior",
-          value: enemy.intel.behavior,
-          icon: POPUP_METADATA_ICONS.BEHAVIOR,
-          tone: "violet"
-        },
-        {
-          label: "Threat",
-          value: enemy.intel.threat,
-          icon: POPUP_METADATA_ICONS.THREAT,
-          tone: "rose"
-        }
-      ]
-    }
+    presentation: { visual }
   };
 };
 
