@@ -1,4 +1,4 @@
-import { RotateCcw, Trophy } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { getStageCompleteStats } from "@/game/config/screen-ui-config";
 import {
   emitGameplayCommand,
@@ -24,7 +24,7 @@ export const StageCompleteScreen = () => {
   return (
     <ResultScreen
       actions={
-        <div className="grid w-[min(34rem,calc(100vw-3rem))] grid-cols-2 gap-3 max-md:grid-cols-1">
+        <>
           {nextStageId && (
             <ScreenButton
               autoFocus
@@ -62,10 +62,8 @@ export const StageCompleteScreen = () => {
           >
             MAIN MENU
           </ScreenButton>
-        </div>
+        </>
       }
-      icon={<Trophy className="size-16" />}
-      isTallied
       stats={getStageCompleteStats(gameSession.totalWaves, bestCombo, runStats)}
       title="STAGE COMPLETE"
       tone="success"

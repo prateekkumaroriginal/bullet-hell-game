@@ -4,6 +4,7 @@ import {
   MUSIC_MIX,
   MUSIC_TRACK_IDS,
   SFX_IDS,
+  STAT_TICK_RATE,
   type MusicTrackId
 } from "../config/audio-config";
 import { LARGE_ENEMY_RADIUS } from "../config/fx-config";
@@ -94,6 +95,18 @@ export const playUiFocusSound = (): void => {
 /** Activating a menu item. */
 export const playUiConfirmSound = (): void => {
   audioEngine.playSfx(SFX_IDS.UI_CONFIRM);
+};
+
+/**
+ * One tick of a result-screen number counting up. `progress` runs from 0 to 1
+ * over the count and raises the pitch, so the tally sounds like it is climbing.
+ */
+export const playStatTickSound = (progress: number): void => {
+  audioEngine.playSfx(
+    SFX_IDS.STAT_TICK,
+    STAT_TICK_RATE.START +
+      (STAT_TICK_RATE.END - STAT_TICK_RATE.START) * progress
+  );
 };
 
 /** Locking in a skill card. */

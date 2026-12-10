@@ -47,49 +47,67 @@ const formatClock = (totalSeconds: number): string => {
   return `${String(minutes).padStart(CLOCK_DIGITS, "0")}:${String(seconds).padStart(CLOCK_DIGITS, "0")}`;
 };
 
-const getRunStatRows = (runStats: RunStats): ResultStat[] => [
-  {
-    label: "ENEMIES DEFEATED",
-    value: runStats.enemiesDefeated,
-    format: formatCount
-  },
-  {
-    label: "TIME",
-    value: Math.floor(runStats.elapsedMs / MILLISECONDS_PER_SECOND),
-    format: formatClock
-  }
-];
+/**
+ * The stats of one result screen: one shown large as the headline of the run,
+ * the rest in a row of small ones underneath.
+ */
+export type ResultStats = {
+  hero: ResultStat;
+  side: readonly ResultStat[];
+};
+
+const getWavesStat = (
+  label: string,
+  wave: number,
+  totalWaves: number
+): ResultStat => ({
+  label,
+  value: wave,
+  format: (value) => `${value}/${totalWaves}`
+});
+
+const getEnemiesStat = (runStats: RunStats): ResultStat => ({
+  label: "ENEMIES DEFEATED",
+  value: runStats.enemiesDefeated,
+  format: formatCount
+});
+
+const getTimeStat = (runStats: RunStats): ResultStat => ({
+  label: "TIME",
+  value: Math.floor(runStats.elapsedMs / MILLISECONDS_PER_SECOND),
+  format: formatClock
+});
 
 const getComboStats = (bestCombo: number): ResultStat[] =>
   COMBO_ENABLED
     ? [{ label: "BEST COMBO", value: bestCombo, format: (value) => `x${value}` }]
     : [];
 
+/** A lost run is measured by how far it got. */
 export const getGameOverStats = (
   currentWave: number,
   totalWaves: number,
   bestCombo: number,
   runStats: RunStats
-): ResultStat[] => [
-  {
-    label: "WAVES REACHED",
-    value: currentWave,
-    format: (value) => `${value}/${totalWaves}`
-  },
-  ...getRunStatRows(runStats),
-  ...getComboStats(bestCombo)
-];
+): ResultStats => ({
+  hero: getWavesStat("WAVES REACHED", currentWave, totalWaves),
+  side: [
+    getEnemiesStat(runStats),
+    getTimeStat(runStats),
+    ...getComboStats(bestCombo)
+  ]
+});
 
+/** Every wave is cleared in a won run, so it is measured by how fast it was. */
 export const getStageCompleteStats = (
   totalWaves: number,
   bestCombo: number,
   runStats: RunStats
-): ResultStat[] => [
-  {
-    label: "WAVES CLEARED",
-    value: totalWaves,
-    format: (value) => `${value}/${totalWaves}`
-  },
-  ...getRunStatRows(runStats),
-  ...getComboStats(bestCombo)
-];
+): ResultStats => ({
+  hero: getTimeStat(runStats),
+  side: [
+    getWavesStat("WAVES CLEARED", totalWaves, totalWaves),
+    getEnemiesStat(runStats),
+    ...getComboStats(bestCombo)
+  ]
+});

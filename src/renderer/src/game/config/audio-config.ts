@@ -21,7 +21,8 @@ export const SFX_IDS = {
   PAUSE: "pause",
   RESUME: "resume",
   UI_FOCUS: "uiFocus",
-  UI_CONFIRM: "uiConfirm"
+  UI_CONFIRM: "uiConfirm",
+  STAT_TICK: "statTick"
 } as const;
 
 export type SfxId = (typeof SFX_IDS)[keyof typeof SFX_IDS];
@@ -83,6 +84,12 @@ export const MUSIC_GRID = {
 
 export const MUSIC_STEPS_PER_BAR =
   MUSIC_GRID.BEATS_PER_BAR * MUSIC_GRID.STEPS_PER_BEAT;
+
+/**
+ * Playback rate of the tick while a result-screen number counts up: it starts
+ * at START and reaches END as the number lands, so the count rises in pitch.
+ */
+export const STAT_TICK_RATE = { START: 1, END: 1.5 } as const;
 
 /** Enemies at least this big get a deeper explosion (lower playback rate). */
 export const LARGE_ENEMY_KILL_RATE = 0.65;
@@ -474,6 +481,15 @@ export const SFX_DEFINITIONS = {
     minIntervalMs: 60,
     rateJitter: 0,
     layers: [chime(NOTE_HZ.E5, 0, 0.07, 0.8), chime(NOTE_HZ.A5, 0.05, 0.11, 0.8)]
+  },
+  // The throttle sets the tick speed: a number can change every frame, but
+  // it only ticks this often, and stats counting together share the ticks.
+  [SFX_IDS.STAT_TICK]: {
+    durationS: 0.045,
+    volume: 0.14,
+    minIntervalMs: 45,
+    rateJitter: 0,
+    layers: [chime(NOTE_HZ.E5, 0, 0.035, 1)]
   }
 } as const satisfies Record<SfxId, SfxDefinition>;
 

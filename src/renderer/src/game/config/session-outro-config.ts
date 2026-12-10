@@ -34,18 +34,34 @@ export const GAME_OVER_OUTRO = {
   DESATURATED_BRIGHTNESS: 0.6
 } as const;
 
-/** Entrance timing for the result screens themselves. */
+/** A win and a loss share one result screen but arrive at different speeds. */
+export type ResultTone = "success" | "danger";
+
+/**
+ * Entrance timing for the result screens themselves. Values keyed by tone
+ * differ on purpose: a win snaps in, a loss arrives slowly.
+ */
 export const RESULT_SCREEN = {
   BACKDROP_FADE_MS: 450,
-  /** Delay before the first stat row appears, leaving the title a beat alone. */
-  FIRST_ROW_DELAY_MS: 450,
-  /** Gap between stat rows when they simply fade in (game over). */
-  ROW_STAGGER_MS: 110,
-  /** Gap between stat rows when each one counts up (stage complete). */
-  TALLY_ROW_STAGGER_MS: 380,
-  /** A row's number starts counting this long after the row appears. */
-  COUNT_UP_DELAY_MS: 120,
+  /** How long the title band takes to slide across the screen. */
+  TICKER_ENTER_MS: { success: 450, danger: 1000 },
+  /** How long the scrolling title takes to move by one repeat of itself. */
+  TICKER_MS_PER_REPEAT: { success: 4400, danger: 12000 },
+  /**
+   * How many times the title repeats in each half of the scrolling track.
+   * One half must be wider than the widest window, or a gap would scroll in.
+   */
+  TICKER_REPEAT_COUNT: 8,
+  /** Delay before the big stat appears, leaving the band a beat alone. */
+  HERO_DELAY_MS: { success: 450, danger: 950 },
+  /**
+   * Each stat gets this long to itself before the next one appears. Keep it
+   * above COUNT_UP_DELAY_MS + COUNT_UP_MS so two numbers never count at once.
+   */
+  STAT_TURN_MS: 600,
+  /** A number starts counting this long after its stat appears. */
+  COUNT_UP_DELAY_MS: 100,
   COUNT_UP_MS: 450,
-  /** The buttons arrive this long after the last row. */
-  ACTIONS_DELAY_MS: 160
-} as const;
+  /** The buttons arrive this long after the last stat has had its turn. */
+  ACTIONS_DELAY_MS: 50
+} as const satisfies Record<string, number | Record<ResultTone, number>>;
