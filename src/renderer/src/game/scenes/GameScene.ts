@@ -58,6 +58,7 @@ import {
 import { ComboController } from "../systems/ComboController";
 import { EnemyController } from "../systems/EnemyController";
 import { ExperienceOrbPool } from "../systems/ExperienceOrbPool";
+import { HealthPickupPool } from "../systems/HealthPickupPool";
 import { type GameplayController } from "../systems/GameplayController";
 import { PlayerController } from "../systems/PlayerController";
 import { PlayerProgressionController } from "../systems/PlayerProgressionController";
@@ -104,6 +105,7 @@ export class GameScene extends Phaser.Scene {
   private aimController?: AimController;
   private enemyController?: EnemyController;
   private experienceOrbPool?: ExperienceOrbPool;
+  private healthPickupPool?: HealthPickupPool;
   private playerController?: PlayerController;
   private playerProgressionController?: PlayerProgressionController;
   private skillController?: SkillController;
@@ -184,6 +186,10 @@ export class GameScene extends Phaser.Scene {
     experienceCollected: (x, y) => {
       this.combatFx?.experienceCollected(x, y);
       combatAudio.experienceCollected(x, y);
+    },
+    healthCollected: (x, y) => {
+      this.combatFx?.healthCollected(x, y);
+      combatAudio.healthCollected(x, y);
     }
   };
 
@@ -495,6 +501,7 @@ export class GameScene extends Phaser.Scene {
       () => this.getSkillRuntimeModifiers(),
       this.combatFeedback
     );
+    this.healthPickupPool = new HealthPickupPool(this, this.combatFeedback);
     this.waveController = new WaveController(
       this,
       this.enemyController,
@@ -534,6 +541,7 @@ export class GameScene extends Phaser.Scene {
       this.weaponController,
       this.enemyController,
       this.experienceOrbPool,
+      this.healthPickupPool,
       this.waveController,
     );
 
@@ -743,6 +751,14 @@ export class GameScene extends Phaser.Scene {
           value: deathDrop.experienceValuePerOrb,
         });
       }
+
+      // A full hull gets no drop, so pickups never litter the arena unused.
+      if (
+        this.playerController.health < this.playerController.maxHealth &&
+        Math.random() < deathDrop.healthDropChance
+      ) {
+        this.healthPickupPool?.spawn(deathDrop.x, deathDrop.y);
+      }
     }
 
     this.enemyController.resolvePlayerContact(this.playerController);
@@ -755,11 +771,14 @@ export class GameScene extends Phaser.Scene {
         delta,
       );
     }
+
+    this.healthPickupPool?.resolvePlayerCollection(this.playerController, delta);
   }
 
   private updateEffects(delta: number): void {
     // Visual-only effects update last so they can react to the settled frame state.
     this.experienceOrbPool?.update(delta);
+    this.healthPickupPool?.update(delta);
   }
 
   private updateGameOverState(): void {
@@ -949,6 +968,7 @@ export class GameScene extends Phaser.Scene {
     this.waveController = undefined;
     this.skillController = undefined;
     this.experienceOrbPool = undefined;
+    this.healthPickupPool = undefined;
     this.enemyController = undefined;
     this.aimController = undefined;
     this.playerProgressionController = undefined;

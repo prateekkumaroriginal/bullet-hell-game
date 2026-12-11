@@ -81,6 +81,9 @@ export const combatAudio: CombatFeedback & {
   experienceCollected: () => {
     audioEngine.playSfx(SFX_IDS.EXPERIENCE_COLLECTED);
   },
+  healthCollected: () => {
+    audioEngine.playSfx(SFX_IDS.HEALTH_COLLECTED);
+  },
   levelUp: () => {
     audioEngine.playSfx(SFX_IDS.LEVEL_UP);
   },

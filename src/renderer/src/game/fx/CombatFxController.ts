@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { HEALTH_PICKUP_VISUAL } from "../config/health-pickup-config";
 import { ENEMY_BULLET_FX_COLOR } from "../config/enemy-bullet-config";
 import { ENEMY_TYPE_IDS, type EnemyTypeId } from "../config/enemy-config";
 import {
@@ -67,6 +68,7 @@ export class CombatFxController implements CombatFeedback {
   private readonly playerDamageEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly muzzleEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly experienceEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly healEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly thrusterEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly debrisEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly deathFlashEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -152,6 +154,18 @@ export class CombatFxController implements CombatFeedback {
       },
       SPARK_FX.MAX_ALIVE_PARTICLES
     );
+    this.healEmitter = this.createBurstEmitter(
+      {
+        speed: { min: SPARK_FX.SPEED_MIN, max: SPARK_FX.SPEED_MAX },
+        lifespan: {
+          min: EXPLOSION_FX.LIFESPAN_MIN_MS,
+          max: EXPLOSION_FX.LIFESPAN_MAX_MS
+        },
+        scale: { start: SPARK_FX.SCALE_START, end: 0 },
+        color: [WHITE, HEALTH_PICKUP_VISUAL.COLOR, HEALTH_PICKUP_VISUAL.GLOW_COLOR]
+      },
+      SPARK_FX.MAX_ALIVE_PARTICLES
+    );
     this.thrusterEmitter = this.scene.add.particles(0, 0, FX_TEXTURE_KEYS.SPARK, {
       frequency: THRUSTER_FX.FREQUENCY_MS,
       lifespan: THRUSTER_FX.LIFESPAN_MS,
@@ -222,6 +236,7 @@ export class CombatFxController implements CombatFeedback {
       this.playerDamageEmitter,
       this.muzzleEmitter,
       this.experienceEmitter,
+      this.healEmitter,
       this.thrusterEmitter,
       this.debrisEmitter,
       this.deathFlashEmitter,
@@ -386,6 +401,16 @@ export class CombatFxController implements CombatFeedback {
 
   experienceCollected(x: number, y: number): void {
     this.experienceEmitter.explode(EXPERIENCE_FX.COLLECT_PARTICLE_COUNT, x, y);
+  }
+
+  healthCollected(x: number, y: number): void {
+    this.healEmitter.explode(HEALTH_PICKUP_VISUAL.COLLECT_PARTICLE_COUNT, x, y);
+    this.playRing(
+      x,
+      y,
+      HEALTH_PICKUP_VISUAL.COLOR,
+      RING_FX_PRESETS.HEALTH_COLLECTED
+    );
   }
 
   levelUp(x: number, y: number): void {
