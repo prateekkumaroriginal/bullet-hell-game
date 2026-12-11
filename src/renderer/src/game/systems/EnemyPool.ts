@@ -1,5 +1,9 @@
 import Phaser from "phaser";
 import {
+  BULLET_SHAPE_KINDS,
+  type BulletPatternDefinition
+} from "../config/bullet-pattern-config";
+import {
   ENEMY_DEFINITIONS,
   ENEMY_MOVEMENT_KINDS,
   ENEMY_OVERLAP_FALLBACK_DISTANCE,
@@ -10,6 +14,8 @@ import {
   ENEMY_SPAWN_TELEGRAPH_MS,
   ENEMY_SPRITE_DEFINITIONS,
   ENEMY_TYPE_IDS,
+  ENEMY_WANDER_ARRIVAL_DISTANCE,
+  ENEMY_WANDER_MARGIN,
   type EnemyAttackDefinition,
   type EnemyDefinition,
   type EnemyMovementDefinition,
@@ -23,7 +29,8 @@ import {
   ENEMY_HIT_FLASH_COLOR,
   ENEMY_HIT_FLASH_MS,
   FX_DEPTHS,
-  FX_TEXTURE_KEYS
+  FX_TEXTURE_KEYS,
+  FX_TEXTURE_SIZES
 } from "../config/fx-config";
 import { type CombatFeedback } from "../fx/combat-feedback";
 import { ensureFxTextures } from "../fx/fx-textures";
@@ -62,6 +69,9 @@ export type Enemy = {
   movement: EnemyMovementDefinition;
   /** Which way a ranged enemy circles the player: 1 or -1. */
   strafeDirection: number;
+  /** Where a wandering enemy is currently heading. */
+  wanderTargetX: number;
+  wanderTargetY: number;
   /** Null for enemies that only deal contact damage. */
   attack: EnemyAttackDefinition | null;
   attackCooldownRemainingMs: number;
@@ -69,6 +79,12 @@ export type Enemy = {
   attackWindupRemainingMs: number;
   /** Counts volleys fired, to step through the attack's pattern list. */
   attackVolleyIndex: number;
+  /** The volley being fired right now, shot by shot. Null between volleys. */
+  volleyPattern: BulletPatternDefinition | null;
+  volleyShotsRemaining: number;
+  volleyShotTimerMs: number;
+  /** Firing angle of the next shot; a spiral turns it after every shot. */
+  volleyAngle: number;
 };
 
 export type EnemySpawnToken = {
@@ -131,6 +147,7 @@ export class EnemyPool {
     enemy.isActive = true;
     enemy.isSpawning = true;
     enemy.spawnRemainingMs = ENEMY_SPAWN_TELEGRAPH_MS;
+    this.pickWanderTarget(enemy);
     enemy.spriteView.setAlpha(0);
     this.setEnemySpritePosition(enemy);
     this.setEnemySpriteActive(enemy, true);
@@ -259,10 +276,16 @@ export class EnemyPool {
       hitFlashRemainingMs: 0,
       movement: enemyDefinition.movement,
       strafeDirection: 1,
+      wanderTargetX: 0,
+      wanderTargetY: 0,
       attack: null,
       attackCooldownRemainingMs: 0,
       attackWindupRemainingMs: 0,
-      attackVolleyIndex: 0
+      attackVolleyIndex: 0,
+      volleyPattern: null,
+      volleyShotsRemaining: 0,
+      volleyShotTimerMs: 0,
+      volleyAngle: 0
     };
   }
 
@@ -285,6 +308,8 @@ export class EnemyPool {
     enemy.attack = attack;
     enemy.attackVolleyIndex = 0;
     enemy.attackWindupRemainingMs = 0;
+    enemy.volleyPattern = null;
+    enemy.volleyShotsRemaining = 0;
     enemy.attackCooldownRemainingMs = attack
       ? attack.firstVolleyDelayMs +
         Phaser.Math.Between(0, attack.firstVolleyJitterMs)
@@ -326,6 +351,14 @@ export class EnemyPool {
     player: PlayerGameObject,
     deltaSeconds: number
   ): void {
+    const step = enemy.moveSpeed * deltaSeconds;
+    const movement = enemy.movement;
+
+    if (movement.kind === ENEMY_MOVEMENT_KINDS.WANDER) {
+      this.moveWanderer(enemy, step);
+      return;
+    }
+
     const toPlayerX = player.x - enemy.x;
     const toPlayerY = player.y - enemy.y;
     const distance = Math.hypot(toPlayerX, toPlayerY);
@@ -336,8 +369,6 @@ export class EnemyPool {
 
     const directionX = toPlayerX / distance;
     const directionY = toPlayerY / distance;
-    const step = enemy.moveSpeed * deltaSeconds;
-    const movement = enemy.movement;
 
     switch (movement.kind) {
       case ENEMY_MOVEMENT_KINDS.CHASE:
@@ -382,6 +413,32 @@ export class EnemyPool {
     }
   }
 
+  private moveWanderer(enemy: Enemy, step: number): void {
+    const toTargetX = enemy.wanderTargetX - enemy.x;
+    const toTargetY = enemy.wanderTargetY - enemy.y;
+    const distance = Math.hypot(toTargetX, toTargetY);
+
+    if (distance <= ENEMY_WANDER_ARRIVAL_DISTANCE) {
+      this.pickWanderTarget(enemy);
+      return;
+    }
+
+    enemy.x += (toTargetX / distance) * step;
+    enemy.y += (toTargetY / distance) * step;
+  }
+
+  private pickWanderTarget(enemy: Enemy): void {
+    // `Math.max` keeps the range valid if the window is smaller than two margins.
+    enemy.wanderTargetX = Phaser.Math.Between(
+      ENEMY_WANDER_MARGIN,
+      Math.max(ENEMY_WANDER_MARGIN, this.arenaBounds.width - ENEMY_WANDER_MARGIN)
+    );
+    enemy.wanderTargetY = Phaser.Math.Between(
+      ENEMY_WANDER_MARGIN,
+      Math.max(ENEMY_WANDER_MARGIN, this.arenaBounds.height - ENEMY_WANDER_MARGIN)
+    );
+  }
+
   /** Moves an enemy, keeping it inside the arena. True if a wall stopped it. */
   private moveEnemyClamped(enemy: Enemy, x: number, y: number): boolean {
     const clampedPosition = this.arenaBounds.clampCircle(x, y, enemy.radius);
@@ -408,6 +465,8 @@ export class EnemyPool {
     enemy.isSpawning = false;
     enemy.spawnRemainingMs = 0;
     enemy.attackWindupRemainingMs = 0;
+    enemy.volleyPattern = null;
+    enemy.volleyShotsRemaining = 0;
     enemy.spriteView.setAlpha(1);
     this.setChargeViewVisible(enemy, false);
     this.setEnemyHitFlash(enemy, 0);
@@ -501,25 +560,31 @@ export class EnemyPool {
    * until the volley fires. It is only touched while an enemy is charging.
    */
   private syncChargeView(enemy: Enemy, facingAngle: number): void {
-    const windupMs = enemy.attack?.windupMs ?? 0;
+    const attack = enemy.attack;
 
-    if (enemy.attackWindupRemainingMs <= 0 || windupMs <= 0) {
+    if (!attack || enemy.attackWindupRemainingMs <= 0 || attack.windupMs <= 0) {
       this.setChargeViewVisible(enemy, false);
       return;
     }
 
-    const progress = 1 - enemy.attackWindupRemainingMs / windupMs;
+    const progress = 1 - enemy.attackWindupRemainingMs / attack.windupMs;
+    // The glow shows where the bullets will come from: the nose for a shot
+    // or a fan, the whole hull for a ring.
+    const nextPattern =
+      attack.patterns[enemy.attackVolleyIndex % attack.patterns.length];
+    const isRing = nextPattern.shape.kind === BULLET_SHAPE_KINDS.RING;
+    const muzzleDistance = isRing ? 0 : enemy.radius;
+    const endScale = isRing
+      ? (enemy.radius * ENEMY_CHARGE_FX.CENTER_END_DIAMETER_RATIO) /
+        FX_TEXTURE_SIZES.GLOW
+      : ENEMY_CHARGE_FX.SCALE_END;
 
     enemy.chargeView.setPosition(
-      enemy.x + Math.cos(facingAngle) * enemy.radius,
-      enemy.y + Math.sin(facingAngle) * enemy.radius
+      enemy.x + Math.cos(facingAngle) * muzzleDistance,
+      enemy.y + Math.sin(facingAngle) * muzzleDistance
     );
     enemy.chargeView.setScale(
-      Phaser.Math.Linear(
-        ENEMY_CHARGE_FX.SCALE_START,
-        ENEMY_CHARGE_FX.SCALE_END,
-        progress
-      )
+      Phaser.Math.Linear(ENEMY_CHARGE_FX.SCALE_START, endScale, progress)
     );
     enemy.chargeView.setAlpha(
       Phaser.Math.Linear(

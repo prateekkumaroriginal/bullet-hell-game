@@ -95,6 +95,12 @@ export const STAGE_DEFINITIONS = [
             delayMs: 2000,
             spawnCooldownMs: 1500,
           },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
+            count: 1,
+            delayMs: 3200,
+            spawnCooldownMs: 2400
+          }
         ],
         spawnCooldownMs: 580,
       },
@@ -113,6 +119,12 @@ export const STAGE_DEFINITIONS = [
             delayMs: 1800,
             spawnCooldownMs: 1400,
           },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
+            count: 2,
+            delayMs: 3000,
+            spawnCooldownMs: 2400
+          }
         ],
         spawnCooldownMs: 520,
       },
@@ -150,6 +162,12 @@ export const STAGE_DEFINITIONS = [
             delayMs: 2000,
             spawnCooldownMs: 1500,
           },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
+            count: 1,
+            delayMs: 3200,
+            spawnCooldownMs: 2400
+          }
         ],
         spawnCooldownMs: 660,
       },
@@ -186,6 +204,12 @@ export const STAGE_DEFINITIONS = [
             delayMs: 1600,
             spawnCooldownMs: 1300,
           },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
+            count: 2,
+            delayMs: 2800,
+            spawnCooldownMs: 2400
+          }
         ],
         spawnCooldownMs: 500,
       },
@@ -235,6 +259,12 @@ export const STAGE_DEFINITIONS = [
             delayMs: 2000,
             spawnCooldownMs: 1400,
           },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
+            count: 1,
+            delayMs: 3000,
+            spawnCooldownMs: 2400
+          }
         ],
         spawnCooldownMs: 620,
       },
@@ -259,6 +289,12 @@ export const STAGE_DEFINITIONS = [
             delayMs: 1800,
             spawnCooldownMs: 1300,
           },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
+            count: 2,
+            delayMs: 2800,
+            spawnCooldownMs: 2400
+          }
         ],
         spawnCooldownMs: 540,
       },
@@ -283,6 +319,12 @@ export const STAGE_DEFINITIONS = [
             delayMs: 1600,
             spawnCooldownMs: 1200,
           },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
+            count: 3,
+            delayMs: 2600,
+            spawnCooldownMs: 2400
+          }
         ],
         spawnCooldownMs: 480,
       },
