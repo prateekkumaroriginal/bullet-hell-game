@@ -4,10 +4,12 @@ import {
 } from "../../../../shared/game-ids";
 import bastionTextureUrl from "../../../../../assets/enemies/bastion.png?url";
 import chaserTextureUrl from "../../../../../assets/enemies/chaser.png?url";
+import cinderTextureUrl from "../../../../../assets/enemies/cinder.png?url";
 import gunnerTextureUrl from "../../../../../assets/enemies/gunner.png?url";
 import pulsarTextureUrl from "../../../../../assets/enemies/pulsar.png?url";
 import bastionPreviewUrl from "../../../../../assets/enemies/previews/bastion-preview.png?url";
 import chaserPreviewUrl from "../../../../../assets/enemies/previews/chaser-preview.png?url";
+import cinderPreviewUrl from "../../../../../assets/enemies/previews/cinder-preview.png?url";
 import gunnerPreviewUrl from "../../../../../assets/enemies/previews/gunner-preview.png?url";
 import pulsarPreviewUrl from "../../../../../assets/enemies/previews/pulsar-preview.png?url";
 import rusherPreviewUrl from "../../../../../assets/enemies/previews/rusher-preview.png?url";
@@ -56,8 +58,22 @@ export const ENEMY_MOVEMENT_KINDS = {
   CHASE: "chase",
   KEEP_RANGE: "keepRange",
   WANDER: "wander",
-  HOLD: "hold"
+  HOLD: "hold",
+  LUNGE: "lunge"
 } as const;
+
+/** What a lunging enemy is doing right now. */
+export const ENEMY_LUNGE_PHASES = {
+  /** Circling the player, waiting for the next lunge. */
+  CRUISING: "cruising",
+  /** Stopped, with its path drawn on the arena. This is the warning. */
+  AIMING: "aiming",
+  /** Flying down that path. */
+  LUNGING: "lunging"
+} as const;
+
+export type EnemyLungePhase =
+  (typeof ENEMY_LUNGE_PHASES)[keyof typeof ENEMY_LUNGE_PHASES];
 
 /** Within this distance of its post a holding enemy counts as arrived. */
 export const ENEMY_HOLD_ARRIVAL_DISTANCE = 4;
@@ -95,6 +111,26 @@ export type EnemyMovementDefinition =
       kind: typeof ENEMY_MOVEMENT_KINDS.HOLD;
       xRatio: number;
       yRatio: number;
+    }
+  | {
+      /**
+       * Circle the player like `keepRange`, then every so often stop, aim and
+       * lunge in a straight line through where the player was standing.
+       */
+      kind: typeof ENEMY_MOVEMENT_KINDS.LUNGE;
+      preferredRange: number;
+      rangeTolerance: number;
+      strafeSpeedRatio: number;
+      /** Time spent circling between lunges. */
+      lungeCooldownMs: number;
+      /** How long it stops and shows its path before it goes. */
+      lungeWindupMs: number;
+      lungeSpeed: number;
+      /** How far past the player's position the lunge carries. */
+      lungeOvershoot: number;
+      /** While lunging it sheds a bullet to each side this often. */
+      trailIntervalMs: number;
+      trailBulletSpeed: number;
     };
 
 export type EnemyAttackDefinition = {
@@ -209,6 +245,20 @@ const BASTION_POST = {
   kind: ENEMY_MOVEMENT_KINDS.HOLD,
   xRatio: 0.5,
   yRatio: 0.42
+} as const satisfies EnemyMovementDefinition;
+
+/** Shared by Cinder's phases; each phase overrides the timings it changes. */
+const CINDER_LUNGE = {
+  kind: ENEMY_MOVEMENT_KINDS.LUNGE,
+  preferredRange: 300,
+  rangeTolerance: 50,
+  strafeSpeedRatio: 1,
+  lungeCooldownMs: 3600,
+  lungeWindupMs: 750,
+  lungeSpeed: 900,
+  lungeOvershoot: 220,
+  trailIntervalMs: 55,
+  trailBulletSpeed: 60
 } as const satisfies EnemyMovementDefinition;
 
 export const ENEMY_DEFINITIONS = {
@@ -495,6 +545,83 @@ export const ENEMY_DEFINITIONS = {
         }
       }
     ]
+  }),
+  // Stage 3 boss: the opposite of the Bastion. It is fast, it never stops
+  // circling, and its main attack is its own hull.
+  [ENEMY_TYPE_IDS.CINDER]: defineBoss({
+    id: ENEMY_TYPE_IDS.CINDER,
+    name: "Cinder",
+    intel: {
+      description: "A fast striker that circles you, then stops and draws a line across the arena. A moment later it flies down that line, shedding embers to both sides. Step off the line, then mind the embers.",
+      speed: "Very fast",
+      behavior: "Circles, then lunges; three phases",
+      threat: "Boss"
+    },
+    radius: 46,
+    maxHealth: 140,
+    experienceOrbCount: 18,
+    experienceValuePerOrb: 1,
+    healthDropChance: 0,
+    phases: [
+      {
+        healthRatio: 1,
+        moveSpeed: 150,
+        movement: CINDER_LUNGE,
+        attack: {
+          cooldownMs: 1700,
+          firstVolleyDelayMs: 900,
+          firstVolleyJitterMs: 0,
+          windupMs: 450,
+          patterns: [
+            burst({ bulletSpeed: 320, shotCount: 5, shotIntervalMs: 110 }),
+            fan({ bulletCount: 5, spreadRadians: 0.8, bulletSpeed: 250 })
+          ]
+        }
+      },
+      {
+        healthRatio: 0.65,
+        moveSpeed: 185,
+        movement: {
+          ...CINDER_LUNGE,
+          lungeCooldownMs: 2900,
+          lungeWindupMs: 620,
+          lungeSpeed: 1000
+        },
+        attack: {
+          cooldownMs: 1400,
+          firstVolleyDelayMs: 0,
+          firstVolleyJitterMs: 0,
+          windupMs: 400,
+          patterns: [
+            fan({ bulletCount: 7, spreadRadians: 1, bulletSpeed: 265 }),
+            burst({ bulletSpeed: 340, shotCount: 7, shotIntervalMs: 95 }),
+            ring({ bulletCount: 14, bulletSpeed: 190 })
+          ]
+        }
+      },
+      {
+        healthRatio: 0.3,
+        moveSpeed: 215,
+        movement: {
+          ...CINDER_LUNGE,
+          lungeCooldownMs: 2200,
+          lungeWindupMs: 520,
+          lungeSpeed: 1100,
+          trailIntervalMs: 40
+        },
+        attack: {
+          cooldownMs: 1150,
+          firstVolleyDelayMs: 0,
+          firstVolleyJitterMs: 0,
+          windupMs: 350,
+          patterns: [
+            fan({ bulletCount: 9, spreadRadians: 1.2, bulletSpeed: 280 }),
+            ring({ bulletCount: 16, bulletSpeed: 200, gapAtTarget: true }),
+            burst({ bulletSpeed: 360, shotCount: 8, shotIntervalMs: 85 })
+          ]
+        }
+      }
+    ]
   })
 } as const satisfies Record<EnemyTypeId, EnemyDefinition>;
 
@@ -602,6 +729,20 @@ export const ENEMY_SPRITE_DEFINITIONS = {
     frameRate: 8,
     repeat: -1,
     displaySize: 208,
+    forwardRotationOffsetRadians: Math.PI / 2
+  },
+  [ENEMY_TYPE_IDS.CINDER]: {
+    textureKey: "cinder",
+    textureUrl: cinderTextureUrl,
+    previewUrl: cinderPreviewUrl,
+    animationKey: "cinder-move",
+    frameWidth: 168,
+    frameHeight: 168,
+    frameStart: 0,
+    frameEnd: 7,
+    frameRate: 10,
+    repeat: -1,
+    displaySize: 150,
     forwardRotationOffsetRadians: Math.PI / 2
   }
 } as const satisfies Record<EnemyTypeId, EnemySpriteDefinition>;

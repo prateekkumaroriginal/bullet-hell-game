@@ -247,6 +247,26 @@ export const STAGE_DEFINITIONS = [
         ],
         spawnCooldownMs: 500,
       },
+      // Boss wave: Cinder needs room to lunge, so its escorts are few and
+      // ranged: Gunners that punish standing still.
+      {
+        spawns: [
+          { enemyTypeId: ENEMY_TYPE_IDS.CINDER, count: 1 },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 4,
+            delayMs: 10000,
+            spawnCooldownMs: 9000
+          },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.RUSHER,
+            count: 6,
+            delayMs: 14000,
+            spawnCooldownMs: 6000
+          }
+        ],
+        spawnCooldownMs: 1000
+      }
     ],
   },
   {

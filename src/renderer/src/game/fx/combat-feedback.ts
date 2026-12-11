@@ -16,6 +16,8 @@ export type CombatFeedback = {
   enemyHit(x: number, y: number, typeId: EnemyTypeId): void;
   enemyKilled(x: number, y: number, typeId: EnemyTypeId, radius: number): void;
   enemyFired(x: number, y: number, typeId: EnemyTypeId): void;
+  /** An enemy has finished aiming and is launching its lunge. */
+  enemyLunged(x: number, y: number, typeId: EnemyTypeId, radius: number): void;
   bossPhaseChanged(x: number, y: number, typeId: EnemyTypeId, radius: number): void;
   /** Sent in addition to `enemyKilled` when the enemy was a boss. */
   bossDefeated(x: number, y: number, typeId: EnemyTypeId, radius: number): void;
@@ -36,6 +38,7 @@ export const NO_COMBAT_FEEDBACK: CombatFeedback = {
   enemyHit: noop,
   enemyKilled: noop,
   enemyFired: noop,
+  enemyLunged: noop,
   bossPhaseChanged: noop,
   bossDefeated: noop,
   playerDamaged: noop,

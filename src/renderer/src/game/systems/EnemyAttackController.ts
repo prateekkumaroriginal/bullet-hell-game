@@ -1,3 +1,7 @@
+import {
+  ENEMY_LUNGE_PHASES,
+  ENEMY_MOVEMENT_KINDS
+} from "../config/enemy-config";
 import { type CombatFeedback } from "../fx/combat-feedback";
 import { emitBulletShape } from "./bullet-patterns";
 import { type EnemyBulletPool } from "./EnemyBulletPool";
@@ -24,9 +28,17 @@ export class EnemyAttackController {
     const player = this.getPlayer();
 
     for (const enemy of enemies) {
+      if (enemy.isSpawning) {
+        continue;
+      }
+
+      if (enemy.lungePhase === ENEMY_LUNGE_PHASES.LUNGING) {
+        this.updateLungeTrail(enemy, delta);
+      }
+
       const attack = enemy.attack;
 
-      if (!attack || enemy.isSpawning) {
+      if (!attack) {
         continue;
       }
 
@@ -45,6 +57,12 @@ export class EnemyAttackController {
           this.startVolley(enemy, player);
         }
 
+        continue;
+      }
+
+      // The guns wait while the enemy aims and lunges; `EnemyPool` in turn
+      // never starts a lunge mid-volley, so the two attacks cannot overlap.
+      if (enemy.lungePhase !== ENEMY_LUNGE_PHASES.CRUISING) {
         continue;
       }
 
@@ -119,6 +137,43 @@ export class EnemyAttackController {
 
     if (enemy.volleyShotsRemaining === 0) {
       enemy.volleyPattern = null;
+    }
+  }
+
+  /**
+   * While an enemy lunges it drops slow bullets to its left and right. They
+   * drift apart into two walls, so the lunge's path stays dangerous for a
+   * moment after the enemy has gone.
+   */
+  private updateLungeTrail(enemy: Enemy, delta: number): void {
+    const movement = enemy.movement;
+
+    if (movement.kind !== ENEMY_MOVEMENT_KINDS.LUNGE) {
+      return;
+    }
+
+    enemy.lungeTrailTimerMs -= delta;
+
+    // The perpendicular of the lunge direction (x, y) is (-y, x).
+    const sideX = -enemy.lungeDirectionY;
+    const sideY = enemy.lungeDirectionX;
+
+    while (enemy.lungeTrailTimerMs <= 0) {
+      this.bulletPool.spawn(
+        enemy.x + sideX * enemy.radius,
+        enemy.y + sideY * enemy.radius,
+        sideX,
+        sideY,
+        movement.trailBulletSpeed
+      );
+      this.bulletPool.spawn(
+        enemy.x - sideX * enemy.radius,
+        enemy.y - sideY * enemy.radius,
+        -sideX,
+        -sideY,
+        movement.trailBulletSpeed
+      );
+      enemy.lungeTrailTimerMs += movement.trailIntervalMs;
     }
   }
 
