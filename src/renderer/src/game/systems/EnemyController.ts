@@ -129,7 +129,9 @@ export class EnemyController implements GameplayController {
     this.pullRingTimerMs -= delta;
 
     if (this.pullRingTimerMs <= 0) {
-      this.pullRingTimerMs += BOSS_PULL_RING_INTERVAL_MS;
+      // Assigned, not added: the ring is only a cue, and after a long frame
+      // it should not play several times in a row to catch up.
+      this.pullRingTimerMs = BOSS_PULL_RING_INTERVAL_MS;
       this.feedback.bossPulled(boss.x, boss.y, boss.typeId, boss.radius);
     }
 
@@ -215,12 +217,17 @@ export class EnemyController implements GameplayController {
           this.chainOriginSpawnIds.push(enemy.spawnId);
         }
 
-        this.collectDeathDrop(
-          this.enemyPool.damageActive(enemyIndex, bullet.damage),
-          deathDrops
-        );
+        const deathDrop = this.enemyPool.damageActive(enemyIndex, bullet.damage);
 
-        break;
+        this.collectDeathDrop(deathDrop, deathDrops);
+
+        // Every bullet touching the enemy this frame lands, so a point-blank
+        // spread does the same damage at any frame rate. Once the enemy is
+        // dead its slot holds a different enemy, so the remaining bullets
+        // are left for that enemy's own turn in the outer loop.
+        if (deathDrop) {
+          break;
+        }
       }
     }
 

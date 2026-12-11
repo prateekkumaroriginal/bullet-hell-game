@@ -329,7 +329,12 @@ export const ENEMY_CHARGE_FX = {
    * A ring is fired from the whole hull, so its charge glow sits on the
    * centre of the enemy and grows to this many times the enemy's radius.
    */
-  CENTER_END_DIAMETER_RATIO: 3.4
+  CENTER_END_DIAMETER_RATIO: 3.4,
+  /**
+   * A fan at least this wide fires from most of the hull, so it gets the
+   * centred glow of a ring instead of a glow at the nose.
+   */
+  CENTERED_MIN_SPREAD_RADIANS: Math.PI
 } as const;
 
 /**

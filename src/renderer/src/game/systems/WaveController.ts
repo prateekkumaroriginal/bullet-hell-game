@@ -126,6 +126,13 @@ export class WaveController implements GameplayController {
         return;
       }
 
+      // Phaser runs timers before the scene's `update`, so a timer that comes
+      // due in the frame right after the boss dies would fire before the
+      // timers are cleared. No escort may arrive once the boss is gone.
+      if (this.isBossDefeated()) {
+        return;
+      }
+
       const enemySpawnToken = this.enemyController.spawnEnemy(
         spawnDefinition.enemyTypeId
       );
