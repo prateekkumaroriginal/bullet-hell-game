@@ -184,6 +184,10 @@ export class GameScene extends Phaser.Scene {
       this.combatFx?.enemyLunged(x, y, typeId, radius);
       combatAudio.enemyLunged(x, y, typeId, radius);
     },
+    bossPulled: (x, y, typeId, radius) => {
+      this.combatFx?.bossPulled(x, y, typeId, radius);
+      combatAudio.bossPulled(x, y, typeId, radius);
+    },
     playerDamaged: (x, y) => {
       this.combatFx?.playerDamaged(x, y);
       combatAudio.playerDamaged(x, y);
@@ -754,6 +758,15 @@ export class GameScene extends Phaser.Scene {
 
   private updateEnemies(delta: number): void {
     this.enemyController?.update(delta);
+
+    // A boss's pull is applied here, after the player's own movement, so
+    // the two simply add up: holding a direction still makes headway.
+    const pull = this.enemyController?.playerPull;
+
+    if (pull && (pull.x !== 0 || pull.y !== 0)) {
+      this.playerController?.push(pull.x, pull.y);
+    }
+
     this.waveController?.update(delta);
   }
 

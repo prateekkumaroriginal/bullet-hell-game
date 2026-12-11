@@ -61,7 +61,8 @@ export const ENEMY_FX_PALETTES = {
   [ENEMY_TYPE_IDS.PULSAR]: { primary: 0x3d6bff, secondary: 0xa9c0ff },
   [ENEMY_TYPE_IDS.WARDEN]: { primary: 0xff2d3d, secondary: 0xffb0a8 },
   [ENEMY_TYPE_IDS.BASTION]: { primary: 0xa24dff, secondary: 0xe0c2ff },
-  [ENEMY_TYPE_IDS.CINDER]: { primary: 0xff8a1f, secondary: 0xffe0a3 }
+  [ENEMY_TYPE_IDS.CINDER]: { primary: 0xff8a1f, secondary: 0xffe0a3 },
+  [ENEMY_TYPE_IDS.VOID_HEART]: { primary: 0xff3df0, secondary: 0xffd6fb }
 } as const satisfies Record<EnemyTypeId, EnemyFxPalette>;
 
 /** Larger enemies get bigger explosions; scale is relative to this radius. */
@@ -115,6 +116,17 @@ export type RingFxPreset = {
 
 /** Ring texture is RING px wide, so scale 1 = 128px diameter. */
 export const RING_FX_PRESETS = {
+  /**
+   * Closes in on a boss that is pulling the player. It starts invisible and
+   * far out, so what the eye follows is the inward motion.
+   */
+  BOSS_PULL: {
+    durationMs: 1000,
+    startScale: 2.2,
+    endScale: 0.6,
+    startAlpha: 0,
+    endAlpha: 0.35
+  },
   /** Kicked out behind an enemy as it launches a lunge. */
   ENEMY_LUNGE: {
     durationMs: 320,

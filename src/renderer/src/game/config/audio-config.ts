@@ -18,6 +18,7 @@ export const SFX_IDS = {
   PLAYER_DAMAGED: "playerDamaged",
   PLAYER_DASH: "playerDash",
   ENEMY_LUNGE: "enemyLunge",
+  BOSS_PULL: "bossPull",
   PLAYER_DESTROYED: "playerDestroyed",
   EXPERIENCE_COLLECTED: "experienceCollected",
   HEALTH_COLLECTED: "healthCollected",
@@ -406,6 +407,25 @@ export const SFX_DEFINITIONS = {
     ]
   },
   // A rising whoosh: filtered noise swept upward over a soft tone.
+  // A soft, low thump on every pull ring: quiet enough to repeat all fight.
+  [SFX_IDS.BOSS_PULL]: {
+    durationS: 0.3,
+    volume: 0.22,
+    minIntervalMs: 300,
+    rateJitter: 0,
+    layers: [
+      {
+        kind: "tone",
+        wave: "sine",
+        startHz: 96,
+        endHz: 48,
+        startS: 0,
+        durationS: 0.28,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.9
+      }
+    ]
+  },
   // A heavier, lower cousin of the player's dash, so the two never blur.
   [SFX_IDS.ENEMY_LUNGE]: {
     durationS: 0.36,

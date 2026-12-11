@@ -78,6 +78,8 @@ export type Enemy = {
   /** A boss's phases, or null for an ordinary enemy. */
   bossPhases: readonly BossPhaseDefinition[] | null;
   bossPhaseIndex: number;
+  /** Pixels per second this enemy drags the player toward it; 0 for none. */
+  pullSpeed: number;
   poolIndex: number;
   spawnId: number;
   typeId: EnemyTypeId;
@@ -349,6 +351,7 @@ export class EnemyPool {
     enemy.moveSpeed = phase.moveSpeed;
     enemy.movement = phase.movement;
     enemy.attack = phase.attack;
+    enemy.pullSpeed = phase.pullSpeed ?? 0;
     // Whatever the old phase was doing is dropped, and the new attacks wait
     // a moment: the pause is the player's cue that the fight has changed.
     enemy.attackVolleyIndex = 0;
@@ -407,6 +410,7 @@ export class EnemyPool {
       spawnDurationMs: ENEMY_SPAWN_TELEGRAPH_MS,
       bossPhases: null,
       bossPhaseIndex: 0,
+      pullSpeed: 0,
       poolIndex,
       spawnId: 0,
       typeId: enemyDefinition.id,
@@ -462,6 +466,7 @@ export class EnemyPool {
     enemy.strafeDirection = Phaser.Math.RND.sign();
     enemy.bossPhases = enemyDefinition.boss?.phases ?? null;
     enemy.bossPhaseIndex = 0;
+    enemy.pullSpeed = enemyDefinition.boss?.phases[0].pullSpeed ?? 0;
     enemy.spinRadiansPerMs =
       (enemyDefinition.spinRadiansPerSecond ?? 0) / MILLISECONDS_PER_SECOND;
     enemy.spinAngle = 0;
@@ -770,6 +775,7 @@ export class EnemyPool {
     enemy.spawnRemainingMs = 0;
     enemy.bossPhases = null;
     enemy.bossPhaseIndex = 0;
+    enemy.pullSpeed = 0;
 
     if (this.activeBossEnemy === enemy) {
       this.activeBossEnemy = null;
