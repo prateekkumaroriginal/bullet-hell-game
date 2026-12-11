@@ -672,6 +672,31 @@ html {
   --hud-plate-accent: var(--game-danger);
 }
 
+.hud-plate[data-tone="dash"] {
+  --hud-plate-accent: var(--game-ink);
+  --hud-plate-width: 10rem;
+}
+
+/*
+ * Dash cooldown: the plate refills by animating --hud-fill itself, which wins
+ * over the inline value while it runs. The play state is a variable so the
+ * bar holds still while the game does.
+ */
+.dash-meter[data-recharging="true"] .hud-plate {
+  animation: dash-recharge var(--dash-cooldown) linear both;
+  animation-play-state: var(--dash-play-state);
+}
+
+@keyframes dash-recharge {
+  from {
+    --hud-fill: 0;
+  }
+
+  to {
+    --hud-fill: 1;
+  }
+}
+
 .hud-plate__fill {
   position: absolute;
   inset-block: 0;

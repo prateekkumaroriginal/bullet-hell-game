@@ -371,6 +371,10 @@ export class CombatFxController implements CombatFeedback {
     );
   }
 
+  playerDashed(x: number, y: number): void {
+    this.playRing(x, y, PLAYER_FX.ACCENT_COLOR, RING_FX_PRESETS.PLAYER_DASH);
+  }
+
   weaponFired(x: number, y: number, directionX: number, directionY: number): void {
     const angleDegrees = Phaser.Math.RadToDeg(Math.atan2(directionY, directionX));
 

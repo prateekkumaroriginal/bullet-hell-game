@@ -13,6 +13,7 @@ export const SFX_IDS = {
   ENEMY_KILLED: "enemyKilled",
   ENEMY_FIRE: "enemyFire",
   PLAYER_DAMAGED: "playerDamaged",
+  PLAYER_DASH: "playerDash",
   PLAYER_DESTROYED: "playerDestroyed",
   EXPERIENCE_COLLECTED: "experienceCollected",
   LEVEL_UP: "levelUp",
@@ -395,6 +396,36 @@ export const SFX_DEFINITIONS = {
         durationS: 0.45,
         attackS: CLICK_FREE_ATTACK_S,
         gain: 0.3
+      }
+    ]
+  },
+  // A rising whoosh: filtered noise swept upward over a soft tone.
+  [SFX_IDS.PLAYER_DASH]: {
+    durationS: 0.2,
+    volume: 0.3,
+    minIntervalMs: 120,
+    rateJitter: 0.05,
+    layers: [
+      {
+        kind: "noise",
+        filter: "bandpass",
+        startHz: 500,
+        endHz: 2600,
+        q: 1.2,
+        startS: 0,
+        durationS: 0.18,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.8
+      },
+      {
+        kind: "tone",
+        wave: "sine",
+        startHz: 260,
+        endHz: 620,
+        startS: 0,
+        durationS: 0.14,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.35
       }
     ]
   },

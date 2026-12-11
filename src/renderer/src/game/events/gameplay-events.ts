@@ -20,7 +20,8 @@ export const GAMEPLAY_EVENTS = {
   WAVE_ANNOUNCEMENT_CHANGED: "wave:announcement-changed",
   SKILL_ACQUIRED: "skill:acquired",
   ENEMY_DISCOVERED: "enemy:discovered",
-  COMBO_CHANGED: "combo:changed"
+  COMBO_CHANGED: "combo:changed",
+  PLAYER_DASHED: "player:dashed"
 } as const;
 
 export type GameplayEventName = (typeof GAMEPLAY_EVENTS)[keyof typeof GAMEPLAY_EVENTS];
@@ -113,6 +114,12 @@ export type EnemyDiscoveredPayload = {
   enemyTypeId: EnemyTypeId;
 };
 
+export type PlayerDashedPayload = {
+  /** Dashes so far this run. The HUD restarts its cooldown bar on each change. */
+  useCount: number;
+  cooldownMs: number;
+};
+
 export type ComboChangedPayload = {
   count: number;
   best: number;
@@ -136,6 +143,7 @@ export type GameplayEventPayloads = {
   [GAMEPLAY_EVENTS.SKILL_ACQUIRED]: SkillAcquiredPayload;
   [GAMEPLAY_EVENTS.ENEMY_DISCOVERED]: EnemyDiscoveredPayload;
   [GAMEPLAY_EVENTS.COMBO_CHANGED]: ComboChangedPayload;
+  [GAMEPLAY_EVENTS.PLAYER_DASHED]: PlayerDashedPayload;
 };
 
 type GameplayEventListener<EventName extends GameplayEventName> = (

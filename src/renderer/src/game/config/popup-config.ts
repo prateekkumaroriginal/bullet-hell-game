@@ -117,7 +117,7 @@ export const POPUP_DEFINITIONS = {
     mode: POPUP_MODES.MODAL,
     eyebrow: "Pilot Briefing",
     title: "Keep moving",
-    body: "Move with WASD or arrow keys. Aim with the cursor. Your weapon fires toward your aim automatically.",
+    body: "Move with WASD or arrow keys. Aim with the cursor. Your weapon fires toward your aim automatically. Press Space or Shift to dash: nothing can hit you mid-dash.",
     presentation: {
       visual: POPUP_VISUALS.CONTROLS
     }
