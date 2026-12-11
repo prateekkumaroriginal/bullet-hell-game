@@ -55,7 +55,9 @@ export const SKILL_ACCENT_BY_ID = {
   [SKILL_IDS.MAGNET_CORE]: "violet",
   [SKILL_IDS.REINFORCED_HULL]: "lime",
   [SKILL_IDS.SPREAD_SHOT]: "amber",
-  [SKILL_IDS.PIERCING_ROUNDS]: "violet"
+  [SKILL_IDS.PIERCING_ROUNDS]: "violet",
+  [SKILL_IDS.ORBIT_DRONES]: "lime",
+  [SKILL_IDS.ARC_ROUNDS]: "cyan"
 } as const satisfies Record<SkillId, SkillAccent>;
 
 const getRankPipState = (

@@ -81,6 +81,9 @@ export const combatAudio: CombatFeedback & {
   experienceCollected: () => {
     audioEngine.playSfx(SFX_IDS.EXPERIENCE_COLLECTED);
   },
+  chainArced: () => {
+    audioEngine.playSfx(SFX_IDS.CHAIN_ARC);
+  },
   healthCollected: () => {
     audioEngine.playSfx(SFX_IDS.HEALTH_COLLECTED);
   },

@@ -21,6 +21,8 @@ export type CombatFeedback = {
   weaponFired(x: number, y: number, directionX: number, directionY: number): void;
   experienceCollected(x: number, y: number): void;
   healthCollected(x: number, y: number): void;
+  /** A bullet hit jumped from one enemy to another. */
+  chainArced(fromX: number, fromY: number, toX: number, toY: number): void;
 };
 
 const noop = (): void => {};
@@ -35,5 +37,6 @@ export const NO_COMBAT_FEEDBACK: CombatFeedback = {
   playerDashed: noop,
   weaponFired: noop,
   experienceCollected: noop,
-  healthCollected: noop
+  healthCollected: noop,
+  chainArced: noop
 };

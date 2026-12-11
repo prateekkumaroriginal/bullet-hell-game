@@ -150,6 +150,63 @@ const SKILL_ART_BY_ID = {
         strokeWidth="4"
       />
     </g>
+  ),
+  // A ship core with three drones on a tilted orbit.
+  [SKILL_IDS.ORBIT_DRONES]: (
+    <>
+      <ellipse
+        cx="60"
+        cy="60"
+        fill="none"
+        opacity="0.6"
+        rx="52"
+        ry="26"
+        stroke="currentColor"
+        strokeDasharray="6 7"
+        strokeWidth="4"
+        transform="rotate(-24 60 60)"
+      />
+      <path d="M60 30 80 78 60 68 40 78z" fill={LIGHT} />
+      <path d="M60 30v38" stroke={INK} strokeWidth="3" />
+      <circle cx="14" cy="80" fill="currentColor" r="11" />
+      <circle cx="14" cy="80" fill={LIGHT} r="4" />
+      <circle cx="106" cy="40" fill="currentColor" r="11" />
+      <circle cx="106" cy="40" fill={LIGHT} r="4" />
+      <circle cx="84" cy="96" fill="currentColor" r="8" />
+    </>
+  ),
+  // A jagged arc jumping across three targets.
+  [SKILL_IDS.ARC_ROUNDS]: (
+    <>
+      <path
+        d="M16 96 40 66 32 58 62 44 54 34 100 16"
+        fill="none"
+        stroke={LIGHT}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="7"
+      />
+      <path
+        d="M16 96 40 66 32 58 62 44 54 34 100 16"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="3"
+      />
+      <circle cx="16" cy="96" fill="currentColor" r="12" />
+      <circle cx="16" cy="96" fill={INK} r="5" />
+      <circle cx="58" cy="40" fill="currentColor" r="10" />
+      <circle cx="58" cy="40" fill={INK} r="4" />
+      <circle cx="100" cy="16" fill="currentColor" r="12" />
+      <circle cx="100" cy="16" fill={INK} r="5" />
+      <path
+        d="M78 70l10 4M84 56l12-2M26 34l-8-8"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="4"
+      />
+    </>
   )
 } as const satisfies Record<SkillId, ReactNode>;
 
