@@ -20,6 +20,16 @@ export { ENEMY_TYPE_IDS, type EnemyTypeId };
 export const ENEMY_POOL_SIZE = 48;
 export const ENEMY_INTRO_DELAY_MS = 1000;
 
+/**
+ * How long an enemy is announced before it can act. During this time it is
+ * a harmless, half-faded shape inside a closing ring: it cannot move, shoot,
+ * hurt the player or be shot. This is what stops an enemy from appearing on
+ * top of the ship with no warning.
+ */
+export const ENEMY_SPAWN_TELEGRAPH_MS = 700;
+/** Opacity the fading-in enemy reaches just before it becomes solid. */
+export const ENEMY_SPAWN_TELEGRAPH_MAX_ALPHA = 0.55;
+
 export const ENEMY_SEPARATION_RADIUS_MULTIPLIER = 1.175;
 export const ENEMY_SEPARATION_STRENGTH = 0.5;
 export const ENEMY_OVERLAP_FALLBACK_DISTANCE = 1;
@@ -53,6 +63,11 @@ export type EnemyAttackDefinition = {
   firstVolleyDelayMs: number;
   /** Random extra wait on the first volley, so a group does not fire as one. */
   firstVolleyJitterMs: number;
+  /**
+   * Charge-up shown before every volley. The enemy glows at its muzzle for
+   * this long, then fires. This is the player's cue to start moving.
+   */
+  windupMs: number;
   /** Volleys cycle through this list in order. */
   patterns: readonly BulletPatternDefinition[];
 };
@@ -168,6 +183,7 @@ export const ENEMY_DEFINITIONS = {
       cooldownMs: 2200,
       firstVolleyDelayMs: 1200,
       firstVolleyJitterMs: 800,
+      windupMs: 450,
       patterns: [{ kind: BULLET_PATTERN_KINDS.AIMED, bulletSpeed: 250 }]
     }
   }

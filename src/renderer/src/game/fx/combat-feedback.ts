@@ -9,7 +9,10 @@ import { type EnemyTypeId } from "../config/enemy-config";
  * (bullet hits, firing) never allocate.
  */
 export type CombatFeedback = {
-  enemySpawned(x: number, y: number, typeId: EnemyTypeId): void;
+  /** An enemy has been announced at this spot and will appear shortly. */
+  enemySpawnWarned(x: number, y: number, typeId: EnemyTypeId, radius: number): void;
+  /** The announced enemy is now solid and dangerous. */
+  enemySpawned(x: number, y: number, typeId: EnemyTypeId, radius: number): void;
   enemyHit(x: number, y: number, typeId: EnemyTypeId): void;
   enemyKilled(x: number, y: number, typeId: EnemyTypeId, radius: number): void;
   enemyFired(x: number, y: number, typeId: EnemyTypeId): void;
@@ -21,6 +24,7 @@ export type CombatFeedback = {
 const noop = (): void => {};
 
 export const NO_COMBAT_FEEDBACK: CombatFeedback = {
+  enemySpawnWarned: noop,
   enemySpawned: noop,
   enemyHit: noop,
   enemyKilled: noop,

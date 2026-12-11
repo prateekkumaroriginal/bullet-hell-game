@@ -299,8 +299,29 @@ export class CombatFxController implements CombatFeedback {
     this.thrusterTarget = null;
   }
 
-  enemySpawned(x: number, y: number, typeId: EnemyTypeId): void {
-    this.playRing(x, y, ENEMY_FX_PALETTES[typeId].primary, RING_FX_PRESETS.ENEMY_SPAWN);
+  enemySpawnWarned(
+    x: number,
+    y: number,
+    typeId: EnemyTypeId,
+    radius: number
+  ): void {
+    this.playRing(
+      x,
+      y,
+      ENEMY_FX_PALETTES[typeId].primary,
+      RING_FX_PRESETS.ENEMY_SPAWN_WARNING,
+      radius / FX_REFERENCE_ENEMY_RADIUS
+    );
+  }
+
+  enemySpawned(x: number, y: number, typeId: EnemyTypeId, radius: number): void {
+    this.playRing(
+      x,
+      y,
+      ENEMY_FX_PALETTES[typeId].primary,
+      RING_FX_PRESETS.ENEMY_SPAWN,
+      radius / FX_REFERENCE_ENEMY_RADIUS
+    );
   }
 
   enemyHit(x: number, y: number, _typeId: EnemyTypeId): void {
@@ -467,7 +488,9 @@ export class CombatFxController implements CombatFeedback {
         Phaser.Math.Linear(ring.preset.startScale, ring.preset.endScale, eased) *
           ring.sizeScale
       );
-      ring.image.setAlpha(ring.preset.startAlpha * (1 - progress));
+      ring.image.setAlpha(
+        Phaser.Math.Linear(ring.preset.startAlpha, ring.preset.endAlpha, progress)
+      );
     }
   }
 

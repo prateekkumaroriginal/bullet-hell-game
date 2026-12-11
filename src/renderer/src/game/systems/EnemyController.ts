@@ -75,6 +75,11 @@ export class EnemyController implements GameplayController {
     const enemies = this.enemyPool.active;
     for (let enemyIndex = enemies.length - 1; enemyIndex >= 0; enemyIndex -= 1) {
       const enemy = enemies[enemyIndex];
+
+      if (enemy.isSpawning) {
+        continue;
+      }
+
       const hitDistance = enemy.radius + BULLET_HIT_RADIUS;
       const hitDistanceSquared = hitDistance * hitDistance;
 
@@ -117,7 +122,10 @@ export class EnemyController implements GameplayController {
 
     const player = playerController.gameObject;
     for (const enemy of this.enemyPool.active) {
-      if (!canCollide(enemy.collisionCategory, COLLISION_CATEGORIES.PLAYER)) {
+      if (
+        enemy.isSpawning ||
+        !canCollide(enemy.collisionCategory, COLLISION_CATEGORIES.PLAYER)
+      ) {
         continue;
       }
 
