@@ -377,6 +377,10 @@ export function publishGameDebugStats(input: PublishGameDebugStatsInput): void {
         },
         { prop: "enemyPoolSize", value: String(getEnemyPoolSize(input.enemyController)) },
         {
+          prop: "activeEnemyBullets",
+          value: String(input.enemyController?.activeEnemyBullets.length ?? 0)
+        },
+        {
           prop: "waveComplete",
           value: formatBoolean(waveStats.isCurrentWaveComplete),
         },

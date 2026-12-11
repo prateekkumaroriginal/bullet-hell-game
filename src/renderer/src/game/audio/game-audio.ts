@@ -65,6 +65,9 @@ export const combatAudio: CombatFeedback & {
       radius >= LARGE_ENEMY_RADIUS ? LARGE_ENEMY_KILL_RATE : 1
     );
   },
+  enemyFired: () => {
+    audioEngine.playSfx(SFX_IDS.ENEMY_FIRE);
+  },
   playerDamaged: () => {
     audioEngine.playSfx(SFX_IDS.PLAYER_DAMAGED);
   },

@@ -4,6 +4,7 @@ import {
   STAR_TILE_SIZE,
   type StarLayerDefinition
 } from "../config/arena-config";
+import { ENEMY_BULLET_VISUAL } from "../config/enemy-bullet-config";
 import { FX_TEXTURE_KEYS, FX_TEXTURE_SIZES } from "../config/fx-config";
 
 const FULL_CIRCLE_RADIANS = Math.PI * 2;
@@ -20,6 +21,9 @@ const GEM_WIDTH_RATIO = 0.62;
 const GEM_OUTLINE_WIDTH = 2;
 const GEM_MID_COLOR = "#c4c4c4";
 const GEM_SHADE_COLOR = "#8a8a8a";
+const COLOR_BYTE_MAX = 255;
+const HEX_RADIX = 16;
+const HEX_BYTE_LENGTH = 2;
 
 /**
  * Textures are generated once at runtime from canvas drawing instead of being
@@ -34,6 +38,21 @@ export function ensureFxTextures(scene: Phaser.Scene): void {
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.GLOW, FX_TEXTURE_SIZES.GLOW, drawGlow);
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.RING, FX_TEXTURE_SIZES.RING, drawRing);
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.GEM, FX_TEXTURE_SIZES.GEM, drawGem);
+}
+
+/**
+ * Unlike the neutral textures above, the enemy bullet has its colours baked
+ * in: a white-hot core inside a coloured body. Tinting a white texture could
+ * only give one flat colour, and the bright core is what makes a bullet easy
+ * to spot against explosions.
+ */
+export function ensureEnemyBulletTexture(scene: Phaser.Scene): void {
+  ensureCanvasTexture(
+    scene,
+    ENEMY_BULLET_VISUAL.TEXTURE_KEY,
+    ENEMY_BULLET_VISUAL.TEXTURE_SIZE,
+    drawEnemyBullet
+  );
 }
 
 export function ensureStarTexture(
@@ -114,6 +133,43 @@ function drawRing(context: CanvasRenderingContext2D, size: number): void {
   context.beginPath();
   context.arc(center, center, radius, 0, FULL_CIRCLE_RADIANS);
   context.stroke();
+}
+
+function drawEnemyBullet(context: CanvasRenderingContext2D, size: number): void {
+  const center = size * HALF;
+  const gradient = context.createRadialGradient(
+    center,
+    center,
+    0,
+    center,
+    center,
+    center
+  );
+  const visual = ENEMY_BULLET_VISUAL;
+
+  gradient.addColorStop(GRADIENT_START, visual.CORE_COLOR);
+  gradient.addColorStop(visual.CORE_STOP, visual.CORE_COLOR);
+  gradient.addColorStop(visual.BODY_STOP, visual.BODY_COLOR);
+  gradient.addColorStop(
+    visual.EDGE_STOP,
+    withAlpha(visual.BODY_COLOR, visual.EDGE_ALPHA)
+  );
+  gradient.addColorStop(
+    visual.GLOW_STOP,
+    withAlpha(visual.BODY_COLOR, visual.GLOW_ALPHA)
+  );
+  gradient.addColorStop(GRADIENT_END, withAlpha(visual.BODY_COLOR, 0));
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+}
+
+/** "#rrggbb" plus an alpha from 0 to 1, as a CSS "#rrggbbaa" colour. */
+function withAlpha(hexColor: string, alpha: number): string {
+  const alphaByte = Math.round(alpha * COLOR_BYTE_MAX)
+    .toString(HEX_RADIX)
+    .padStart(HEX_BYTE_LENGTH, "0");
+
+  return `${hexColor}${alphaByte}`;
 }
 
 /**

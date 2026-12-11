@@ -1,8 +1,10 @@
 import Phaser from "phaser";
+import { ENEMY_BULLET_FX_COLOR } from "../config/enemy-bullet-config";
 import { ENEMY_TYPE_IDS, type EnemyTypeId } from "../config/enemy-config";
 import {
   BLOOM_FX,
   CAMERA_SHAKE,
+  ENEMY_FIRE_FX,
   ENEMY_FX_PALETTES,
   ENEMY_HIT_SPARK_COUNT,
   EXPERIENCE_FX,
@@ -61,6 +63,7 @@ export class CombatFxController implements CombatFeedback {
   >;
   private readonly killFlashEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly impactEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly enemyFireEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly playerDamageEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly muzzleEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly experienceEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -81,11 +84,13 @@ export class CombatFxController implements CombatFeedback {
   constructor(private readonly scene: Phaser.Scene) {
     ensureFxTextures(scene);
 
-    this.explosionEmitters = {
-      [ENEMY_TYPE_IDS.CHASER]: this.createExplosionEmitter(ENEMY_TYPE_IDS.CHASER),
-      [ENEMY_TYPE_IDS.RUSHER]: this.createExplosionEmitter(ENEMY_TYPE_IDS.RUSHER),
-      [ENEMY_TYPE_IDS.TANK]: this.createExplosionEmitter(ENEMY_TYPE_IDS.TANK)
-    };
+    // One emitter per enemy type, because each has its own colour ramp.
+    this.explosionEmitters = Object.fromEntries(
+      Object.values(ENEMY_TYPE_IDS).map((typeId) => [
+        typeId,
+        this.createExplosionEmitter(typeId)
+      ])
+    ) as Record<EnemyTypeId, Phaser.GameObjects.Particles.ParticleEmitter>;
     this.killFlashEmitter = this.createBurstEmitter(
       {
         speed: 0,
@@ -104,6 +109,15 @@ export class CombatFxController implements CombatFeedback {
         color: [WHITE, PLAYER_FX.ACCENT_COLOR, PLAYER_FX.COLOR]
       },
       SPARK_FX.MAX_ALIVE_PARTICLES
+    );
+    this.enemyFireEmitter = this.createBurstEmitter(
+      {
+        speed: { min: ENEMY_FIRE_FX.SPEED_MIN, max: ENEMY_FIRE_FX.SPEED_MAX },
+        lifespan: ENEMY_FIRE_FX.LIFESPAN_MS,
+        scale: { start: ENEMY_FIRE_FX.SCALE_START, end: 0 },
+        color: [WHITE, ENEMY_BULLET_FX_COLOR]
+      },
+      ENEMY_FIRE_FX.MAX_ALIVE_PARTICLES
     );
     this.playerDamageEmitter = this.createBurstEmitter(
       {
@@ -204,6 +218,7 @@ export class CombatFxController implements CombatFeedback {
       ...Object.values(this.explosionEmitters),
       this.killFlashEmitter,
       this.impactEmitter,
+      this.enemyFireEmitter,
       this.playerDamageEmitter,
       this.muzzleEmitter,
       this.experienceEmitter,
@@ -318,6 +333,10 @@ export class CombatFxController implements CombatFeedback {
         ? CAMERA_SHAKE.LARGE_ENEMY_DEATH_INTENSITY
         : CAMERA_SHAKE.ENEMY_DEATH_INTENSITY
     );
+  }
+
+  enemyFired(x: number, y: number, _typeId: EnemyTypeId): void {
+    this.enemyFireEmitter.explode(ENEMY_FIRE_FX.PARTICLE_COUNT, x, y);
   }
 
   playerDamaged(x: number, y: number): void {

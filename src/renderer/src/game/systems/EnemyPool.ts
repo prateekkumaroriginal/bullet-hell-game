@@ -1,13 +1,16 @@
 import Phaser from "phaser";
 import {
   ENEMY_DEFINITIONS,
+  ENEMY_MOVEMENT_KINDS,
   ENEMY_OVERLAP_FALLBACK_DISTANCE,
   ENEMY_POOL_SIZE,
   ENEMY_SEPARATION_RADIUS_MULTIPLIER,
   ENEMY_SEPARATION_STRENGTH,
   ENEMY_SPRITE_DEFINITIONS,
   ENEMY_TYPE_IDS,
+  type EnemyAttackDefinition,
   type EnemyDefinition,
+  type EnemyMovementDefinition,
   type EnemySpriteDefinition,
   type EnemyTypeId
 } from "../config/enemy-config";
@@ -43,6 +46,14 @@ export type Enemy = {
   experienceValuePerOrb: number;
   collisionCategory: CollisionCategory;
   hitFlashRemainingMs: number;
+  movement: EnemyMovementDefinition;
+  /** Which way a ranged enemy circles the player: 1 or -1. */
+  strafeDirection: number;
+  /** Null for enemies that only deal contact damage. */
+  attack: EnemyAttackDefinition | null;
+  attackCooldownRemainingMs: number;
+  /** Counts volleys fired, to step through the attack's pattern list. */
+  attackVolleyIndex: number;
 };
 
 export type EnemySpawnToken = {
@@ -62,7 +73,6 @@ export class EnemyPool {
   private readonly enemies: Enemy[];
   private readonly activeEnemies: Enemy[] = [];
   private readonly freeEnemyIndexes: number[] = [];
-  private readonly movementDirection = new Phaser.Math.Vector2();
   private readonly spawnPosition = new Phaser.Math.Vector2();
   private readonly separatedPosition = { x: 0, y: 0 };
   private nextSpawnId = 1;
@@ -125,15 +135,7 @@ export class EnemyPool {
     const deltaSeconds = delta / MILLISECONDS_PER_SECOND;
 
     for (const enemy of this.activeEnemies) {
-      this.movementDirection.set(player.x - enemy.x, player.y - enemy.y);
-
-      if (this.movementDirection.lengthSq() === 0) {
-        continue;
-      }
-
-      this.movementDirection.normalize();
-      enemy.x += this.movementDirection.x * enemy.moveSpeed * deltaSeconds;
-      enemy.y += this.movementDirection.y * enemy.moveSpeed * deltaSeconds;
+      this.moveEnemy(enemy, player, deltaSeconds);
     }
 
     this.separateEnemies();
@@ -213,7 +215,12 @@ export class EnemyPool {
       experienceOrbCount: enemyDefinition.experienceOrbCount,
       experienceValuePerOrb: enemyDefinition.experienceValuePerOrb,
       collisionCategory: COLLISION_CATEGORIES.ENEMY,
-      hitFlashRemainingMs: 0
+      hitFlashRemainingMs: 0,
+      movement: enemyDefinition.movement,
+      strafeDirection: 1,
+      attack: null,
+      attackCooldownRemainingMs: 0,
+      attackVolleyIndex: 0
     };
   }
 
@@ -228,6 +235,18 @@ export class EnemyPool {
     enemy.moveSpeed = enemyDefinition.moveSpeed;
     enemy.experienceOrbCount = enemyDefinition.experienceOrbCount;
     enemy.experienceValuePerOrb = enemyDefinition.experienceValuePerOrb;
+    enemy.movement = enemyDefinition.movement;
+    enemy.strafeDirection = Phaser.Math.RND.sign();
+
+    const attack = enemyDefinition.attack ?? null;
+
+    enemy.attack = attack;
+    enemy.attackVolleyIndex = 0;
+    enemy.attackCooldownRemainingMs = attack
+      ? attack.firstVolleyDelayMs +
+        Phaser.Math.Between(0, attack.firstVolleyJitterMs)
+      : 0;
+
     const enemySpriteDefinition = ENEMY_SPRITE_DEFINITIONS[enemyDefinition.id];
 
     enemy.spriteDefinition = enemySpriteDefinition;
@@ -237,6 +256,78 @@ export class EnemyPool {
       enemySpriteDefinition.displaySize
     );
     enemy.spriteView.play(enemySpriteDefinition.animationKey, true);
+  }
+
+  private moveEnemy(
+    enemy: Enemy,
+    player: PlayerGameObject,
+    deltaSeconds: number
+  ): void {
+    const toPlayerX = player.x - enemy.x;
+    const toPlayerY = player.y - enemy.y;
+    const distance = Math.hypot(toPlayerX, toPlayerY);
+
+    if (distance === 0) {
+      return;
+    }
+
+    const directionX = toPlayerX / distance;
+    const directionY = toPlayerY / distance;
+    const step = enemy.moveSpeed * deltaSeconds;
+    const movement = enemy.movement;
+
+    switch (movement.kind) {
+      case ENEMY_MOVEMENT_KINDS.CHASE:
+        enemy.x += directionX * step;
+        enemy.y += directionY * step;
+        return;
+      case ENEMY_MOVEMENT_KINDS.KEEP_RANGE: {
+        const isTooFar =
+          distance > movement.preferredRange + movement.rangeTolerance;
+        const isTooClose =
+          distance < movement.preferredRange - movement.rangeTolerance;
+
+        if (isTooFar) {
+          this.moveEnemyClamped(
+            enemy,
+            enemy.x + directionX * step,
+            enemy.y + directionY * step
+          );
+          return;
+        }
+
+        // The perpendicular of (x, y) is (-y, x): moving along it circles the
+        // player. While too close the enemy also backs straight away.
+        const strafeStep =
+          step * movement.strafeSpeedRatio * enemy.strafeDirection;
+        const retreatStep = isTooClose ? step : 0;
+        const wasBlocked = this.moveEnemyClamped(
+          enemy,
+          enemy.x - directionY * strafeStep - directionX * retreatStep,
+          enemy.y + directionX * strafeStep - directionY * retreatStep
+        );
+
+        // Circling into a wall would pin the enemy there, so turn around.
+        if (wasBlocked) {
+          enemy.strafeDirection = -enemy.strafeDirection;
+        }
+
+        return;
+      }
+      default:
+        assertNever(movement);
+    }
+  }
+
+  /** Moves an enemy, keeping it inside the arena. True if a wall stopped it. */
+  private moveEnemyClamped(enemy: Enemy, x: number, y: number): boolean {
+    const clampedPosition = this.arenaBounds.clampCircle(x, y, enemy.radius);
+    const wasBlocked = clampedPosition.x !== x || clampedPosition.y !== y;
+
+    enemy.x = clampedPosition.x;
+    enemy.y = clampedPosition.y;
+
+    return wasBlocked;
   }
 
   private deactivateActiveEnemy(activeEnemyIndex: number): void {
@@ -402,5 +493,5 @@ export class EnemyPool {
 }
 
 function assertNever(value: never): never {
-  throw new Error(`Unhandled enemy spawn edge: ${value}`);
+  throw new Error(`Unhandled enemy case: ${JSON.stringify(value)}`);
 }

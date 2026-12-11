@@ -2,13 +2,16 @@ import Phaser from "phaser";
 import { BULLET_HIT_RADIUS } from "../config/bullet-config";
 import { type EnemyTypeId } from "../config/enemy-config";
 import {
+  PLAYER_BULLET_HURT_RADIUS,
   PLAYER_ENEMY_CONTACT_DAMAGE,
-  PLAYER_RADIUS,
+  PLAYER_RADIUS
 } from "../config/player-config";
 import { COLLISION_CATEGORIES, canCollide } from "../config/collision-config";
 import { type CombatFeedback } from "../fx/combat-feedback";
 import { ArenaBounds } from "./ArenaBounds";
 import { type BulletPool } from "./BulletPool";
+import { EnemyAttackController } from "./EnemyAttackController";
+import { EnemyBulletPool, type EnemyBullet } from "./EnemyBulletPool";
 import {
   EnemyPool,
   type EnemyDeathDrop,
@@ -20,6 +23,8 @@ import { PlayerController, type PlayerGameObject } from "./PlayerController";
 
 export class EnemyController implements GameplayController {
   private readonly enemyPool: EnemyPool;
+  private readonly enemyBulletPool: EnemyBulletPool;
+  private readonly attackController: EnemyAttackController;
 
   constructor(
     scene: Phaser.Scene,
@@ -28,6 +33,12 @@ export class EnemyController implements GameplayController {
     feedback: CombatFeedback
   ) {
     this.enemyPool = new EnemyPool(scene, arenaBounds, getPlayer, feedback);
+    this.enemyBulletPool = new EnemyBulletPool(scene, arenaBounds);
+    this.attackController = new EnemyAttackController(
+      this.enemyBulletPool,
+      getPlayer,
+      feedback
+    );
   }
 
   get activeEnemyCount(): number {
@@ -36,6 +47,10 @@ export class EnemyController implements GameplayController {
 
   get activeEnemies(): readonly Enemy[] {
     return this.enemyPool.active;
+  }
+
+  get activeEnemyBullets(): readonly EnemyBullet[] {
+    return this.enemyBulletPool.active;
   }
 
   spawnEnemy(enemyTypeId: EnemyTypeId): EnemySpawnToken | null {
@@ -47,7 +62,11 @@ export class EnemyController implements GameplayController {
   }
 
   update(delta: number): void {
+    // Order matters: enemies move, then fire from their new position, then
+    // every bullet (including ones fired this frame) advances.
     this.enemyPool.update(delta);
+    this.attackController.update(delta, this.enemyPool.active);
+    this.enemyBulletPool.update(delta);
   }
 
   resolveBulletHits(bulletPool: BulletPool): EnemyDeathDrop[] {
@@ -120,7 +139,35 @@ export class EnemyController implements GameplayController {
     }
   }
 
+  /**
+   * Enemy bullets test against a smaller circle than enemy bodies do. That
+   * is the bullet hell convention: the ship looks big, but only its core can
+   * be shot, which is what makes weaving through dense patterns possible.
+   */
+  resolveEnemyBulletHits(playerController: PlayerController): void {
+    if (!playerController.canTakeDamage) {
+      return;
+    }
+
+    const player = playerController.gameObject;
+    const damage = this.enemyBulletPool.resolveCircleHit(
+      player.x,
+      player.y,
+      PLAYER_BULLET_HURT_RADIUS,
+      COLLISION_CATEGORIES.PLAYER
+    );
+
+    if (damage > 0) {
+      playerController.takeDamage(damage);
+    }
+  }
+
+  clearEnemyBullets(): void {
+    this.enemyBulletPool.clear();
+  }
+
   destroy(): void {
+    this.enemyBulletPool.destroy();
     this.enemyPool.destroy();
   }
 }

@@ -3,11 +3,17 @@ import {
   type EnemyTypeId
 } from "../../../../shared/game-ids";
 import chaserTextureUrl from "../../../../../assets/enemies/chaser.png?url";
+import gunnerTextureUrl from "../../../../../assets/enemies/gunner.png?url";
 import chaserPreviewUrl from "../../../../../assets/enemies/previews/chaser-preview.png?url";
+import gunnerPreviewUrl from "../../../../../assets/enemies/previews/gunner-preview.png?url";
 import rusherPreviewUrl from "../../../../../assets/enemies/previews/rusher-preview.png?url";
 import rusherTextureUrl from "../../../../../assets/enemies/rusher.png?url";
 import tankPreviewUrl from "../../../../../assets/enemies/previews/tank-preview.png?url";
 import tankTextureUrl from "../../../../../assets/enemies/tank.png?url";
+import {
+  BULLET_PATTERN_KINDS,
+  type BulletPatternDefinition
+} from "./bullet-pattern-config";
 
 export { ENEMY_TYPE_IDS, type EnemyTypeId };
 
@@ -17,6 +23,39 @@ export const ENEMY_INTRO_DELAY_MS = 1000;
 export const ENEMY_SEPARATION_RADIUS_MULTIPLIER = 1.175;
 export const ENEMY_SEPARATION_STRENGTH = 0.5;
 export const ENEMY_OVERLAP_FALLBACK_DISTANCE = 1;
+
+export const ENEMY_MOVEMENT_KINDS = {
+  CHASE: "chase",
+  KEEP_RANGE: "keepRange"
+} as const;
+
+/** How an enemy moves. Each kind is handled in `EnemyPool`. */
+export type EnemyMovementDefinition =
+  | {
+      /** Fly straight at the player. */
+      kind: typeof ENEMY_MOVEMENT_KINDS.CHASE;
+    }
+  | {
+      /** Hold a firing distance: close in, back off, or circle the player. */
+      kind: typeof ENEMY_MOVEMENT_KINDS.KEEP_RANGE;
+      /** Distance from the player the enemy tries to hold. */
+      preferredRange: number;
+      /** How far from `preferredRange` it may be before it corrects. */
+      rangeTolerance: number;
+      /** Sideways speed while in range, as a fraction of `moveSpeed`. */
+      strafeSpeedRatio: number;
+    };
+
+export type EnemyAttackDefinition = {
+  /** Time between volleys. */
+  cooldownMs: number;
+  /** Wait after spawning before the first volley. */
+  firstVolleyDelayMs: number;
+  /** Random extra wait on the first volley, so a group does not fire as one. */
+  firstVolleyJitterMs: number;
+  /** Volleys cycle through this list in order. */
+  patterns: readonly BulletPatternDefinition[];
+};
 
 export type EnemyDefinition = {
   id: EnemyTypeId;
@@ -32,7 +71,14 @@ export type EnemyDefinition = {
   maxHealth: number;
   experienceOrbCount: number;
   experienceValuePerOrb: number;
+  movement: EnemyMovementDefinition;
+  /** Present only on enemies that shoot. */
+  attack?: EnemyAttackDefinition;
 };
+
+const CHASE_MOVEMENT = {
+  kind: ENEMY_MOVEMENT_KINDS.CHASE
+} as const satisfies EnemyMovementDefinition;
 
 export type EnemySpriteDefinition = {
   textureKey: string;
@@ -63,7 +109,8 @@ export const ENEMY_DEFINITIONS = {
     moveSpeed: 95,
     maxHealth: 2,
     experienceOrbCount: 1,
-    experienceValuePerOrb: 1
+    experienceValuePerOrb: 1,
+    movement: CHASE_MOVEMENT
   },
   [ENEMY_TYPE_IDS.RUSHER]: {
     id: ENEMY_TYPE_IDS.RUSHER,
@@ -78,7 +125,8 @@ export const ENEMY_DEFINITIONS = {
     moveSpeed: 150,
     maxHealth: 1,
     experienceOrbCount: 1,
-    experienceValuePerOrb: 1
+    experienceValuePerOrb: 1,
+    movement: CHASE_MOVEMENT
   },
   [ENEMY_TYPE_IDS.TANK]: {
     id: ENEMY_TYPE_IDS.TANK,
@@ -93,7 +141,35 @@ export const ENEMY_DEFINITIONS = {
     moveSpeed: 58,
     maxHealth: 6,
     experienceOrbCount: 3,
-    experienceValuePerOrb: 1
+    experienceValuePerOrb: 1,
+    movement: CHASE_MOVEMENT
+  },
+  [ENEMY_TYPE_IDS.GUNNER]: {
+    id: ENEMY_TYPE_IDS.GUNNER,
+    name: "Gunner",
+    intel: {
+      description: "Holds its distance and fires aimed shots. Keep moving sideways, then close in to finish it.",
+      speed: "Slow",
+      behavior: "Keeps range, fires",
+      threat: "High"
+    },
+    radius: 20,
+    moveSpeed: 80,
+    maxHealth: 3,
+    experienceOrbCount: 2,
+    experienceValuePerOrb: 1,
+    movement: {
+      kind: ENEMY_MOVEMENT_KINDS.KEEP_RANGE,
+      preferredRange: 320,
+      rangeTolerance: 50,
+      strafeSpeedRatio: 0.55
+    },
+    attack: {
+      cooldownMs: 2200,
+      firstVolleyDelayMs: 1200,
+      firstVolleyJitterMs: 800,
+      patterns: [{ kind: BULLET_PATTERN_KINDS.AIMED, bulletSpeed: 250 }]
+    }
   }
 } as const satisfies Record<EnemyTypeId, EnemyDefinition>;
 
@@ -138,6 +214,20 @@ export const ENEMY_SPRITE_DEFINITIONS = {
     frameRate: 8,
     repeat: -1,
     displaySize: 84,
+    forwardRotationOffsetRadians: Math.PI / 2
+  },
+  [ENEMY_TYPE_IDS.GUNNER]: {
+    textureKey: "gunner",
+    textureUrl: gunnerTextureUrl,
+    previewUrl: gunnerPreviewUrl,
+    animationKey: "gunner-move",
+    frameWidth: 54,
+    frameHeight: 54,
+    frameStart: 0,
+    frameEnd: 7,
+    frameRate: 8,
+    repeat: -1,
+    displaySize: 54,
     forwardRotationOffsetRadians: Math.PI / 2
   }
 } as const satisfies Record<EnemyTypeId, EnemySpriteDefinition>;
