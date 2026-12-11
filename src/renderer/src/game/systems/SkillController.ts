@@ -1,10 +1,8 @@
 import Phaser from "phaser";
 import {
-  DEFAULT_SKILL_MODIFIERS,
   getSkillRuntimeModifiers,
   SKILL_CHOICE_COUNT,
   SKILL_DEFINITIONS,
-  SKILL_DEFINITION_BY_ID,
   SKILL_MAX_STACK_COUNT,
   type SkillDefinition,
   type SkillId,
@@ -32,7 +30,11 @@ export type LearnedSkill = {
 
 export class SkillController implements GameplayController {
   private readonly stackCounts = new Map<SkillId, number>();
-  private readonly modifiers = { ...DEFAULT_SKILL_MODIFIERS };
+  /**
+   * One object for the whole run. Systems read it every frame through a
+   * getter, so learning a skill refills it in place instead of replacing it.
+   */
+  private readonly modifiers: SkillRuntimeModifiers;
 
   constructor(
     private readonly playerController: PlayerController,
@@ -42,7 +44,7 @@ export class SkillController implements GameplayController {
       this.stackCounts.set(skillStack.skillId, skillStack.stackCount);
     }
 
-    Object.assign(this.modifiers, getSkillRuntimeModifiers(initialSkillStacks));
+    this.modifiers = getSkillRuntimeModifiers(initialSkillStacks);
   }
 
   get runtimeModifiers(): SkillRuntimeModifiers {
@@ -100,27 +102,25 @@ export class SkillController implements GameplayController {
   }
 
   applySkill(skillId: SkillId): void {
-    const skill = SKILL_DEFINITION_BY_ID[skillId];
     const previousStackCount = this.stackCounts.get(skillId) ?? 0;
 
     if (previousStackCount >= SKILL_MAX_STACK_COUNT) {
       return;
     }
 
-    this.stackCounts.set(skillId, previousStackCount + 1);
-    this.modifiers.fireCooldownMultiplier +=
-      skill.modifierDelta.fireCooldownMultiplierDelta;
-    this.modifiers.bulletDamageBonus += skill.modifierDelta.bulletDamageBonus;
-    this.modifiers.moveSpeedMultiplier +=
-      skill.modifierDelta.moveSpeedMultiplierDelta;
-    this.modifiers.experienceCollectRadiusBonus +=
-      skill.modifierDelta.experienceCollectRadiusBonus;
-    this.modifiers.experienceAttractRadiusBonus +=
-      skill.modifierDelta.experienceAttractRadiusBonus;
-    this.modifiers.maxHealthBonus += skill.modifierDelta.maxHealthBonus;
+    const previousMaxHealthBonus = this.modifiers.maxHealthBonus;
 
-    if (skill.modifierDelta.maxHealthBonus > 0) {
-      this.playerController.increaseMaxHealth(skill.modifierDelta.maxHealthBonus);
+    this.stackCounts.set(skillId, previousStackCount + 1);
+    // Recomputing from the stacks keeps this free of per-stat code, and a
+    // skill pick happens a handful of times per run, so the cost is nothing.
+    getSkillRuntimeModifiers(this.skillStacks, this.modifiers);
+
+    // Most stats are read live each frame. Max health is the exception: the
+    // ship stores its own health, so it has to be told when the cap rises.
+    const maxHealthGain = this.modifiers.maxHealthBonus - previousMaxHealthBonus;
+
+    if (maxHealthGain > 0) {
+      this.playerController.increaseMaxHealth(maxHealthGain);
     }
   }
 
