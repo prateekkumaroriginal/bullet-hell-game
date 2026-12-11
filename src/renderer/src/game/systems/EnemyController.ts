@@ -101,7 +101,19 @@ export class EnemyController implements GameplayController {
           continue;
         }
 
-        bulletPool.deactivate(bullet);
+        if (bullet.hitEnemySpawnIds.includes(enemy.spawnId)) {
+          continue;
+        }
+
+        // A piercing bullet spends one charge and flies on; a bullet with no
+        // charges left stops here.
+        if (bullet.pierceRemaining > 0) {
+          bullet.pierceRemaining -= 1;
+          bullet.hitEnemySpawnIds.push(enemy.spawnId);
+        } else {
+          bulletPool.deactivate(bullet);
+        }
+
         const deathDrop = this.enemyPool.damageActive(enemyIndex, bullet.damage);
 
         if (deathDrop) {

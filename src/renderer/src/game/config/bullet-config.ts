@@ -6,6 +6,8 @@ export const BULLET_DESPAWN_PADDING = 32;
 export const BULLET_DEFAULT_DIRECTION_X = 0;
 export const BULLET_DEFAULT_DIRECTION_Y = -1;
 export const BULLET_HIT_RADIUS = 5;
+/** Angle between neighbouring bullets when one shot fires several. */
+export const BULLET_SPREAD_STEP_RADIANS = 0.15;
 
 export const BULLET_PROJECTILE_DESIGN = {
   textures: {
