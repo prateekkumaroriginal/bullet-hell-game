@@ -56,7 +56,8 @@ export const ENEMY_FX_PALETTES = {
   [ENEMY_TYPE_IDS.TANK]: { primary: 0x9b5cff, secondary: 0x6ff3ff },
   [ENEMY_TYPE_IDS.GUNNER]: { primary: 0xff3fa4, secondary: 0xffc1e3 },
   [ENEMY_TYPE_IDS.PULSAR]: { primary: 0x3d6bff, secondary: 0xa9c0ff },
-  [ENEMY_TYPE_IDS.WARDEN]: { primary: 0xff2d3d, secondary: 0xffb0a8 }
+  [ENEMY_TYPE_IDS.WARDEN]: { primary: 0xff2d3d, secondary: 0xffb0a8 },
+  [ENEMY_TYPE_IDS.BASTION]: { primary: 0xa24dff, secondary: 0xe0c2ff }
 } as const satisfies Record<EnemyTypeId, EnemyFxPalette>;
 
 /** Larger enemies get bigger explosions; scale is relative to this radius. */

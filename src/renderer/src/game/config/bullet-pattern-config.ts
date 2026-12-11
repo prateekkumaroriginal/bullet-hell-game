@@ -121,6 +121,25 @@ export const ring = (options: {
 });
 
 /**
+ * Several rings in a row, each turned by half a step from the last, so the
+ * gaps of one ring are covered by the bullets of the next. The player has to
+ * weave: stand in a gap, then step into the next one.
+ */
+export const ringVolley = (options: {
+  bulletCount: number;
+  ringCount: number;
+  ringIntervalMs: number;
+  bulletSpeed: number;
+}): BulletPatternDefinition => ({
+  shape: { kind: BULLET_SHAPE_KINDS.RING, bulletCount: options.bulletCount },
+  bulletSpeed: options.bulletSpeed,
+  angleOffsetRadians: 0,
+  shotCount: options.ringCount,
+  shotIntervalMs: options.ringIntervalMs,
+  turnRadiansPerShot: (FULL_CIRCLE_RADIANS / options.bulletCount) * HALF
+});
+
+/**
  * Spiral arms: a small ring (`armCount` bullets) fired again and again while
  * turning. A negative `turnRadiansPerShot` spins it the other way.
  */

@@ -8,6 +8,7 @@ import {
   BOSS_SPAWN_TELEGRAPH_MS,
   BOSS_SPAWN_TOP_MARGIN,
   ENEMY_DEFINITIONS,
+  ENEMY_HOLD_ARRIVAL_DISTANCE,
   ENEMY_MOVEMENT_KINDS,
   ENEMY_OVERLAP_FALLBACK_DISTANCE,
   ENEMY_POOL_SIZE,
@@ -79,6 +80,9 @@ export type Enemy = {
   movement: EnemyMovementDefinition;
   /** Which way a ranged enemy circles the player: 1 or -1. */
   strafeDirection: number;
+  /** Sprite turn rate for hulls that spin instead of facing the player. */
+  spinRadiansPerMs: number;
+  spinAngle: number;
   /** Where a wandering enemy is currently heading. */
   wanderTargetX: number;
   wanderTargetY: number;
@@ -391,6 +395,8 @@ export class EnemyPool {
       hitFlashRemainingMs: 0,
       movement: enemyDefinition.movement,
       strafeDirection: 1,
+      spinRadiansPerMs: 0,
+      spinAngle: 0,
       wanderTargetX: 0,
       wanderTargetY: 0,
       attack: null,
@@ -421,6 +427,9 @@ export class EnemyPool {
     enemy.strafeDirection = Phaser.Math.RND.sign();
     enemy.bossPhases = enemyDefinition.boss?.phases ?? null;
     enemy.bossPhaseIndex = 0;
+    enemy.spinRadiansPerMs =
+      (enemyDefinition.spinRadiansPerSecond ?? 0) / MILLISECONDS_PER_SECOND;
+    enemy.spinAngle = 0;
 
     const attack = enemyDefinition.attack ?? null;
 
@@ -479,6 +488,17 @@ export class EnemyPool {
       return;
     }
 
+    if (movement.kind === ENEMY_MOVEMENT_KINDS.HOLD) {
+      this.moveToward(
+        enemy,
+        this.arenaBounds.width * movement.xRatio,
+        this.arenaBounds.height * movement.yRatio,
+        step,
+        ENEMY_HOLD_ARRIVAL_DISTANCE
+      );
+      return;
+    }
+
     const toPlayerX = player.x - enemy.x;
     const toPlayerY = player.y - enemy.y;
     const distance = Math.hypot(toPlayerX, toPlayerY);
@@ -534,17 +554,45 @@ export class EnemyPool {
   }
 
   private moveWanderer(enemy: Enemy, step: number): void {
-    const toTargetX = enemy.wanderTargetX - enemy.x;
-    const toTargetY = enemy.wanderTargetY - enemy.y;
+    const hasArrived = this.moveToward(
+      enemy,
+      enemy.wanderTargetX,
+      enemy.wanderTargetY,
+      step,
+      ENEMY_WANDER_ARRIVAL_DISTANCE
+    );
+
+    if (hasArrived) {
+      this.pickWanderTarget(enemy);
+    }
+  }
+
+  /**
+   * Steps an enemy toward a point. Returns true once it is within
+   * `arrivalDistance`, in which case it does not move this frame.
+   */
+  private moveToward(
+    enemy: Enemy,
+    targetX: number,
+    targetY: number,
+    step: number,
+    arrivalDistance: number
+  ): boolean {
+    const toTargetX = targetX - enemy.x;
+    const toTargetY = targetY - enemy.y;
     const distance = Math.hypot(toTargetX, toTargetY);
 
-    if (distance <= ENEMY_WANDER_ARRIVAL_DISTANCE) {
-      this.pickWanderTarget(enemy);
-      return;
+    if (distance <= arrivalDistance) {
+      return true;
     }
 
-    enemy.x += (toTargetX / distance) * step;
-    enemy.y += (toTargetY / distance) * step;
+    // Never overshoot: a fast enemy would otherwise jitter around its target.
+    const travel = Math.min(step, distance);
+
+    enemy.x += (toTargetX / distance) * travel;
+    enemy.y += (toTargetY / distance) * travel;
+
+    return false;
   }
 
   private pickWanderTarget(enemy: Enemy): void {
@@ -688,9 +736,16 @@ export class EnemyPool {
       );
 
       this.setEnemySpritePosition(enemy);
-      enemy.spriteView.setRotation(
-        facingAngle + enemy.spriteDefinition.forwardRotationOffsetRadians
-      );
+
+      if (enemy.spinRadiansPerMs !== 0) {
+        enemy.spinAngle += enemy.spinRadiansPerMs * delta;
+        enemy.spriteView.setRotation(enemy.spinAngle);
+      } else {
+        enemy.spriteView.setRotation(
+          facingAngle + enemy.spriteDefinition.forwardRotationOffsetRadians
+        );
+      }
+
       this.syncChargeView(enemy, facingAngle);
     }
   }

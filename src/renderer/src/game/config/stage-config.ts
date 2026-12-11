@@ -142,6 +142,26 @@ export const STAGE_DEFINITIONS = [
         ],
         spawnCooldownMs: 520,
       },
+      // Boss wave: the Bastion sits in the middle; Chasers and a pair of
+      // Tanks push the player around its rings.
+      {
+        spawns: [
+          { enemyTypeId: ENEMY_TYPE_IDS.BASTION, count: 1 },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.CHASER,
+            count: 6,
+            delayMs: 8000,
+            spawnCooldownMs: 5000
+          },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.TANK,
+            count: 2,
+            delayMs: 16000,
+            spawnCooldownMs: 14000
+          }
+        ],
+        spawnCooldownMs: 1000
+      }
     ],
   },
   {
