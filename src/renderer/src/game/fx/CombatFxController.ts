@@ -2,9 +2,14 @@ import Phaser from "phaser";
 import { HEALTH_PICKUP_VISUAL } from "../config/health-pickup-config";
 import { CHAIN_ARC_FX } from "../config/orbital-config";
 import { ENEMY_BULLET_FX_COLOR } from "../config/enemy-bullet-config";
-import { ENEMY_TYPE_IDS, type EnemyTypeId } from "../config/enemy-config";
+import {
+  ENEMY_TYPE_IDS,
+  isBossEnemyType,
+  type EnemyTypeId
+} from "../config/enemy-config";
 import {
   BLOOM_FX,
+  BOSS_FX,
   CAMERA_SHAKE,
   ENEMY_FIRE_FX,
   ENEMY_FX_PALETTES,
@@ -347,7 +352,9 @@ export class CombatFxController implements CombatFeedback {
       x,
       y,
       ENEMY_FX_PALETTES[typeId].primary,
-      RING_FX_PRESETS.ENEMY_SPAWN_WARNING,
+      isBossEnemyType(typeId)
+        ? RING_FX_PRESETS.BOSS_SPAWN_WARNING
+        : RING_FX_PRESETS.ENEMY_SPAWN_WARNING,
       radius / FX_REFERENCE_ENEMY_RADIUS
     );
   }
@@ -391,6 +398,61 @@ export class CombatFxController implements CombatFeedback {
       isLarge
         ? CAMERA_SHAKE.LARGE_ENEMY_DEATH_INTENSITY
         : CAMERA_SHAKE.ENEMY_DEATH_INTENSITY
+    );
+  }
+
+  bossPhaseChanged(
+    x: number,
+    y: number,
+    typeId: EnemyTypeId,
+    radius: number
+  ): void {
+    const sizeScale = radius / FX_REFERENCE_ENEMY_RADIUS;
+
+    this.playRing(
+      x,
+      y,
+      ENEMY_FX_PALETTES[typeId].primary,
+      RING_FX_PRESETS.BOSS_PHASE_CHANGE,
+      sizeScale
+    );
+    this.playBloom(x, y, ENEMY_FX_PALETTES[typeId].secondary);
+    this.scene.cameras.main.shake(
+      CAMERA_SHAKE.BOSS_PHASE_MS,
+      CAMERA_SHAKE.BOSS_PHASE_INTENSITY,
+      true
+    );
+  }
+
+  bossDefeated(x: number, y: number, typeId: EnemyTypeId, radius: number): void {
+    const sizeScale = radius / FX_REFERENCE_ENEMY_RADIUS;
+    const palette = ENEMY_FX_PALETTES[typeId];
+
+    // Shockwaves of growing size, alternating the boss's two colours.
+    for (let ringIndex = 0; ringIndex < BOSS_FX.DEATH_RING_COUNT; ringIndex += 1) {
+      this.playRing(
+        x,
+        y,
+        ringIndex % 2 === 0 ? palette.primary : palette.secondary,
+        RING_FX_PRESETS.BOSS_DEATH,
+        sizeScale * (1 + ringIndex * BOSS_FX.DEATH_RING_SCALE_STEP)
+      );
+    }
+
+    // Extra explosions scattered across the hull, so it breaks up all over.
+    for (let burstIndex = 0; burstIndex < BOSS_FX.DEATH_BURST_COUNT; burstIndex += 1) {
+      this.explosionEmitters[typeId].explode(
+        EXPLOSION_FX.BASE_PARTICLE_COUNT,
+        x + Phaser.Math.Between(-radius, radius),
+        y + Phaser.Math.Between(-radius, radius)
+      );
+    }
+
+    this.playBloom(x, y, BOSS_FX.DEATH_FLASH_COLOR);
+    this.scene.cameras.main.shake(
+      CAMERA_SHAKE.BOSS_DEATH_MS,
+      CAMERA_SHAKE.BOSS_DEATH_INTENSITY,
+      true
     );
   }
 

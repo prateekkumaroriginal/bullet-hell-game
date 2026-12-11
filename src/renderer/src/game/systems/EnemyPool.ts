@@ -4,6 +4,9 @@ import {
   type BulletPatternDefinition
 } from "../config/bullet-pattern-config";
 import {
+  BOSS_PHASE_CHANGE_PAUSE_MS,
+  BOSS_SPAWN_TELEGRAPH_MS,
+  BOSS_SPAWN_TOP_MARGIN,
   ENEMY_DEFINITIONS,
   ENEMY_MOVEMENT_KINDS,
   ENEMY_OVERLAP_FALLBACK_DISTANCE,
@@ -16,6 +19,7 @@ import {
   ENEMY_TYPE_IDS,
   ENEMY_WANDER_ARRIVAL_DISTANCE,
   ENEMY_WANDER_MARGIN,
+  type BossPhaseDefinition,
   type EnemyAttackDefinition,
   type EnemyDefinition,
   type EnemyMovementDefinition,
@@ -53,6 +57,11 @@ export type Enemy = {
    */
   isSpawning: boolean;
   spawnRemainingMs: number;
+  /** Full length of this enemy's announcement; bosses get a longer one. */
+  spawnDurationMs: number;
+  /** A boss's phases, or null for an ordinary enemy. */
+  bossPhases: readonly BossPhaseDefinition[] | null;
+  bossPhaseIndex: number;
   poolIndex: number;
   spawnId: number;
   typeId: EnemyTypeId;
@@ -102,6 +111,8 @@ export type EnemyDeathDrop = {
   experienceOrbCount: number;
   experienceValuePerOrb: number;
   healthDropChance: number;
+  /** True when the enemy that died was a boss, which ends its wave. */
+  wasBoss: boolean;
 };
 
 export class EnemyPool {
@@ -111,12 +122,15 @@ export class EnemyPool {
   private readonly spawnPosition = new Phaser.Math.Vector2();
   private readonly separatedPosition = { x: 0, y: 0 };
   private nextSpawnId = 1;
+  private activeBossEnemy: Enemy | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly arenaBounds: ArenaBounds,
     private readonly getPlayer: () => PlayerGameObject,
-    private readonly feedback: CombatFeedback
+    private readonly feedback: CombatFeedback,
+    /** Called once each time a boss moves on to its next phase. */
+    private readonly onBossPhaseChanged: (boss: Enemy) => void
   ) {
     ensureFxTextures(scene);
     this.enemies = Array.from({ length: ENEMY_POOL_SIZE }, (_, index) =>
@@ -132,6 +146,11 @@ export class EnemyPool {
     return this.activeEnemies;
   }
 
+  /** The boss currently in the arena, if any. */
+  get activeBoss(): Enemy | null {
+    return this.activeBossEnemy;
+  }
+
   spawn(enemyTypeId: EnemyTypeId): EnemySpawnToken | null {
     const enemyIndex = this.freeEnemyIndexes.pop();
 
@@ -140,8 +159,16 @@ export class EnemyPool {
     }
 
     const enemy = this.enemies[enemyIndex];
-    const enemyDefinition = ENEMY_DEFINITIONS[enemyTypeId];
-    const spawnPosition = this.getRandomEdgeSpawnPosition(enemyDefinition.radius);
+    const enemyDefinition: EnemyDefinition = ENEMY_DEFINITIONS[enemyTypeId];
+    const isBoss = enemyDefinition.boss !== undefined;
+    // A boss always arrives at the top centre, so the fight opens the same
+    // way every time; everything else comes in from a random edge.
+    const spawnPosition = isBoss
+      ? this.spawnPosition.set(
+          this.arenaBounds.width / 2,
+          BOSS_SPAWN_TOP_MARGIN + enemyDefinition.radius
+        )
+      : this.getRandomEdgeSpawnPosition(enemyDefinition.radius);
 
     this.applyEnemyDefinition(enemy, enemyDefinition);
     enemy.spawnId = this.nextSpawnId;
@@ -150,7 +177,15 @@ export class EnemyPool {
     enemy.y = spawnPosition.y;
     enemy.isActive = true;
     enemy.isSpawning = true;
-    enemy.spawnRemainingMs = ENEMY_SPAWN_TELEGRAPH_MS;
+    enemy.spawnDurationMs = isBoss
+      ? BOSS_SPAWN_TELEGRAPH_MS
+      : ENEMY_SPAWN_TELEGRAPH_MS;
+    enemy.spawnRemainingMs = enemy.spawnDurationMs;
+
+    if (isBoss) {
+      this.activeBossEnemy = enemy;
+    }
+
     this.pickWanderTarget(enemy);
     enemy.spriteView.setAlpha(0);
     this.setEnemySpritePosition(enemy);
@@ -210,23 +245,89 @@ export class EnemyPool {
     enemy.health -= damageAmount;
 
     if (enemy.health <= 0) {
-      this.feedback.enemyKilled(enemy.x, enemy.y, enemy.typeId, enemy.radius);
-
-      const deathDrop: EnemyDeathDrop = {
-        x: enemy.x,
-        y: enemy.y,
-        experienceOrbCount: enemy.experienceOrbCount,
-        experienceValuePerOrb: enemy.experienceValuePerOrb,
-        healthDropChance: enemy.healthDropChance
-      };
-
-      this.deactivateActiveEnemy(activeEnemyIndex);
-      return deathDrop;
+      return this.killActive(activeEnemyIndex);
     }
 
     this.feedback.enemyHit(enemy.x, enemy.y, enemy.typeId);
     this.setEnemyHitFlash(enemy, ENEMY_HIT_FLASH_MS);
+    this.updateBossPhase(enemy);
     return undefined;
+  }
+
+  /** Destroys every enemy still in the arena, e.g. when their boss falls. */
+  killAllActive(deathDrops: EnemyDeathDrop[]): void {
+    for (
+      let enemyIndex = this.activeEnemies.length - 1;
+      enemyIndex >= 0;
+      enemyIndex -= 1
+    ) {
+      deathDrops.push(this.killActive(enemyIndex));
+    }
+  }
+
+  private killActive(activeEnemyIndex: number): EnemyDeathDrop {
+    const enemy = this.activeEnemies[activeEnemyIndex];
+    const wasBoss = enemy.bossPhases !== null;
+
+    this.feedback.enemyKilled(enemy.x, enemy.y, enemy.typeId, enemy.radius);
+
+    if (wasBoss) {
+      this.feedback.bossDefeated(enemy.x, enemy.y, enemy.typeId, enemy.radius);
+    }
+
+    const deathDrop: EnemyDeathDrop = {
+      x: enemy.x,
+      y: enemy.y,
+      experienceOrbCount: enemy.experienceOrbCount,
+      experienceValuePerOrb: enemy.experienceValuePerOrb,
+      healthDropChance: enemy.healthDropChance,
+      wasBoss
+    };
+
+    this.deactivateActiveEnemy(activeEnemyIndex);
+    return deathDrop;
+  }
+
+  /**
+   * Moves a boss on to its next phase once its health has fallen far enough.
+   * The `while` handles one huge hit that crosses two thresholds at once.
+   */
+  private updateBossPhase(enemy: Enemy): void {
+    const phases = enemy.bossPhases;
+
+    if (!phases) {
+      return;
+    }
+
+    const healthRatio = enemy.health / enemy.maxHealth;
+    let phaseIndex = enemy.bossPhaseIndex;
+
+    while (
+      phaseIndex + 1 < phases.length &&
+      healthRatio <= phases[phaseIndex + 1].healthRatio
+    ) {
+      phaseIndex += 1;
+    }
+
+    if (phaseIndex === enemy.bossPhaseIndex) {
+      return;
+    }
+
+    const phase = phases[phaseIndex];
+
+    enemy.bossPhaseIndex = phaseIndex;
+    enemy.moveSpeed = phase.moveSpeed;
+    enemy.movement = phase.movement;
+    enemy.attack = phase.attack;
+    // Whatever the old phase was doing is dropped, and the new attacks wait
+    // a moment: the pause is the player's cue that the fight has changed.
+    enemy.attackVolleyIndex = 0;
+    enemy.attackWindupRemainingMs = 0;
+    enemy.volleyPattern = null;
+    enemy.volleyShotsRemaining = 0;
+    enemy.attackCooldownRemainingMs = BOSS_PHASE_CHANGE_PAUSE_MS;
+    this.pickWanderTarget(enemy);
+    this.onBossPhaseChanged(enemy);
   }
 
   destroy(): void {
@@ -271,6 +372,9 @@ export class EnemyPool {
       isActive: false,
       isSpawning: false,
       spawnRemainingMs: 0,
+      spawnDurationMs: ENEMY_SPAWN_TELEGRAPH_MS,
+      bossPhases: null,
+      bossPhaseIndex: 0,
       poolIndex,
       spawnId: 0,
       typeId: enemyDefinition.id,
@@ -315,6 +419,8 @@ export class EnemyPool {
     enemy.healthDropChance = enemyDefinition.healthDropChance;
     enemy.movement = enemyDefinition.movement;
     enemy.strafeDirection = Phaser.Math.RND.sign();
+    enemy.bossPhases = enemyDefinition.boss?.phases ?? null;
+    enemy.bossPhaseIndex = 0;
 
     const attack = enemyDefinition.attack ?? null;
 
@@ -349,7 +455,7 @@ export class EnemyPool {
 
     if (enemy.spawnRemainingMs > 0) {
       enemy.spriteView.setAlpha(
-        (1 - enemy.spawnRemainingMs / ENEMY_SPAWN_TELEGRAPH_MS) *
+        (1 - enemy.spawnRemainingMs / enemy.spawnDurationMs) *
           ENEMY_SPAWN_TELEGRAPH_MAX_ALPHA
       );
       return;
@@ -478,6 +584,13 @@ export class EnemyPool {
     enemy.isActive = false;
     enemy.isSpawning = false;
     enemy.spawnRemainingMs = 0;
+    enemy.bossPhases = null;
+    enemy.bossPhaseIndex = 0;
+
+    if (this.activeBossEnemy === enemy) {
+      this.activeBossEnemy = null;
+    }
+
     enemy.attackWindupRemainingMs = 0;
     enemy.volleyPattern = null;
     enemy.volleyShotsRemaining = 0;
@@ -538,9 +651,22 @@ export class EnemyPool {
         const pushDistance = overlap * ENEMY_SEPARATION_STRENGTH;
         const pushX = (deltaX / distance) * pushDistance;
         const pushY = (deltaY / distance) * pushDistance;
+        // A boss holds its ground: the smaller ship takes the whole push.
+        const isFirstBoss = firstEnemy.bossPhases !== null;
+        const isSecondBoss = secondEnemy.bossPhases !== null;
+        const firstShare = isFirstBoss ? 0 : isSecondBoss ? 2 : 1;
+        const secondShare = isSecondBoss ? 0 : isFirstBoss ? 2 : 1;
 
-        this.setEnemyPosition(firstEnemy, firstEnemy.x - pushX, firstEnemy.y - pushY);
-        this.setEnemyPosition(secondEnemy, secondEnemy.x + pushX, secondEnemy.y + pushY);
+        this.setEnemyPosition(
+          firstEnemy,
+          firstEnemy.x - pushX * firstShare,
+          firstEnemy.y - pushY * firstShare
+        );
+        this.setEnemyPosition(
+          secondEnemy,
+          secondEnemy.x + pushX * secondShare,
+          secondEnemy.y + pushY * secondShare
+        );
       }
     }
   }

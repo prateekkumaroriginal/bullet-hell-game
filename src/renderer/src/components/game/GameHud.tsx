@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect } from "react";
-import { ComboMeter, DamageVignette, DashMeter } from "./HudEffects";
+import { BossBar, ComboMeter, DamageVignette, DashMeter } from "./HudEffects";
 import { HudPlate } from "./HudPlate";
 import { PLAYER_TEXTURE_URL } from "@/game/config/player-config";
 import { HUD_TOGGLE_KEY_CODE } from "@/game/config/settings-config";
@@ -106,6 +106,7 @@ export const GameHud = () => {
         </section>
 
         <ComboMeter />
+        <BossBar />
 
         <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/24 to-transparent" />
       </div>
@@ -149,19 +150,28 @@ export const GameHud = () => {
               className="relative text-3xl font-black uppercase italic tracking-[0.34em] text-white max-md:text-xl"
               style={{ textShadow: WAVE_ANNOUNCEMENT_TEXT_SHADOW }}
             >
-              Wave
+              {waveAnnouncement.bossName === null ? "Wave" : "Warning"}
             </div>
-            <div
-              className="relative mt-2 font-mono text-[8.5rem] font-black italic leading-[0.78] text-white max-md:text-[5.75rem]"
-              style={{ textShadow: WAVE_ANNOUNCEMENT_TEXT_SHADOW }}
-            >
-              {waveAnnouncement.waveNumber}
-            </div>
+            {waveAnnouncement.bossName === null ? (
+              <div
+                className="relative mt-2 font-mono text-[8.5rem] font-black italic leading-[0.78] text-white max-md:text-[5.75rem]"
+                style={{ textShadow: WAVE_ANNOUNCEMENT_TEXT_SHADOW }}
+              >
+                {waveAnnouncement.waveNumber}
+              </div>
+            ) : (
+              <div
+                className="relative flex h-[6.6rem] items-center whitespace-nowrap text-6xl font-black uppercase italic tracking-[0.08em] text-white max-md:h-[4.5rem] max-md:text-4xl"
+                style={{ textShadow: WAVE_ANNOUNCEMENT_TEXT_SHADOW }}
+              >
+                {waveAnnouncement.bossName}
+              </div>
+            )}
             <div
               className="relative mt-6 whitespace-nowrap text-5xl font-black uppercase italic tracking-[0.14em] text-white max-md:text-3xl"
               style={{ textShadow: WAVE_ANNOUNCEMENT_TEXT_SHADOW }}
             >
-              Incoming !!!
+              {waveAnnouncement.bossName === null ? "Incoming !!!" : "Boss !!!"}
             </div>
           </div>
         </section>

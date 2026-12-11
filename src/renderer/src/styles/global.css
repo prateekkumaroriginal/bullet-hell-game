@@ -602,6 +602,10 @@ html {
   --enemy-glow: rgb(61 107 255 / 0.55);
 }
 
+.archive-enemy[data-enemy="warden"] {
+  --enemy-glow: rgb(255 45 61 / 0.55);
+}
+
 /* Short and never fully invisible, so the new entry reads on the first frame. */
 .archive-detail {
   animation: archive-detail-in 120ms ease-out both;
@@ -670,6 +674,13 @@ html {
 
 .hud-plate[data-tone="wave"] {
   --hud-plate-accent: var(--game-danger);
+}
+
+.hud-plate[data-tone="boss"] {
+  --hud-plate-accent: var(--game-danger);
+  --hud-plate-width: min(28rem, 34vw);
+  --hud-plate-height: 1.9rem;
+  font-size: 0.8rem;
 }
 
 .hud-plate[data-tone="dash"] {
