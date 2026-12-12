@@ -26,11 +26,7 @@ export const PLAYER_DASH = {
   DURATION_MS: 150,
   COOLDOWN_MS: 1500,
   /** Outlasts the dash itself so its last few frames are forgiving. */
-  INVULNERABILITY_MS: 250,
-  AFTERIMAGE_COUNT: 6,
-  AFTERIMAGE_INTERVAL_MS: 28,
-  AFTERIMAGE_FADE_MS: 200,
-  AFTERIMAGE_START_ALPHA: 0.5
+  INVULNERABILITY_MS: 250
 } as const;
 
 export const PLAYER_DASH_KEY_LABEL = "Space";
