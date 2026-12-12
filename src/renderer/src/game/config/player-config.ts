@@ -22,11 +22,11 @@ export const PLAYER_DAMAGE_INVULNERABILITY_MS = 900;
  * Distance and duration together set the dash speed.
  */
 export const PLAYER_DASH = {
-  DISTANCE: 190,
+  DISTANCE: 200,
   DURATION_MS: 150,
   COOLDOWN_MS: 1500,
   /** Outlasts the dash itself so its last few frames are forgiving. */
-  INVULNERABILITY_MS: 240,
+  INVULNERABILITY_MS: 250,
   AFTERIMAGE_COUNT: 6,
   AFTERIMAGE_INTERVAL_MS: 28,
   AFTERIMAGE_FADE_MS: 200,
