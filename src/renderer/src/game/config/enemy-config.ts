@@ -14,7 +14,9 @@ import gunnerPreviewUrl from "../../../../../assets/enemies/previews/gunner-prev
 import pulsarPreviewUrl from "../../../../../assets/enemies/previews/pulsar-preview.png?url";
 import rusherPreviewUrl from "../../../../../assets/enemies/previews/rusher-preview.png?url";
 import rusherTextureUrl from "../../../../../assets/enemies/rusher.png?url";
+import voidHeartPreviewUrl from "../../../../../assets/enemies/previews/voidheart-preview.png?url";
 import tankPreviewUrl from "../../../../../assets/enemies/previews/tank-preview.png?url";
+import voidHeartTextureUrl from "../../../../../assets/enemies/voidheart.png?url";
 import tankTextureUrl from "../../../../../assets/enemies/tank.png?url";
 import wardenPreviewUrl from "../../../../../assets/enemies/previews/warden-preview.png?url";
 import wardenTextureUrl from "../../../../../assets/enemies/warden.png?url";
@@ -22,6 +24,7 @@ import {
   aimedShot,
   burst,
   fan,
+  gapSweep,
   ring,
   ringVolley,
   spiral,
@@ -74,6 +77,14 @@ export const ENEMY_LUNGE_PHASES = {
 
 export type EnemyLungePhase =
   (typeof ENEMY_LUNGE_PHASES)[keyof typeof ENEMY_LUNGE_PHASES];
+
+/**
+ * A boss's pull stops this far short of its hull, so being dragged in can
+ * never cause a collision on its own.
+ */
+export const BOSS_PULL_SAFE_GAP = 48;
+/** How often a pulling boss shows a ring closing in on it. */
+export const BOSS_PULL_RING_INTERVAL_MS = 850;
 
 /** Within this distance of its post a holding enemy counts as arrived. */
 export const ENEMY_HOLD_ARRIVAL_DISTANCE = 4;
@@ -156,6 +167,11 @@ export type BossPhaseDefinition = {
   moveSpeed: number;
   movement: EnemyMovementDefinition;
   attack: EnemyAttackDefinition;
+  /**
+   * Pixels per second the player is dragged toward the boss during this
+   * phase. Leave it out for no pull.
+   */
+  pullSpeed?: number;
 };
 
 export type BossDefinition = {
@@ -242,6 +258,13 @@ const BASTION_POST = {
   kind: ENEMY_MOVEMENT_KINDS.HOLD,
   xRatio: 0.5,
   yRatio: 0.42
+} as const satisfies EnemyMovementDefinition;
+
+/** Where the Void Heart sits: the exact centre, so its pull has no safe side. */
+const VOID_HEART_POST = {
+  kind: ENEMY_MOVEMENT_KINDS.HOLD,
+  xRatio: 0.5,
+  yRatio: 0.5
 } as const satisfies EnemyMovementDefinition;
 
 /** Shared by Cinder's phases; each phase overrides the timings it changes. */
@@ -619,6 +642,140 @@ export const ENEMY_DEFINITIONS = {
         }
       }
     ]
+  }),
+  // Stage 4 boss, the last fight. From its second phase it drags the player
+  // inward, toward the place where its bullets are closest together.
+  [ENEMY_TYPE_IDS.VOID_HEART]: defineBoss({
+    id: ENEMY_TYPE_IDS.VOID_HEART,
+    name: "Void Heart",
+    intel: {
+      description: "It sits at the centre of the arena and fires in every direction. Its rings have one opening that sweeps around it: travel with the opening. Once wounded it starts to pull you in, and it does not stop.",
+      speed: "Stationary",
+      behavior: "Holds the centre, pulls you in; three phases",
+      threat: "Boss"
+    },
+    radius: 78,
+    maxHealth: 220,
+    experienceOrbCount: 24,
+    experienceValuePerOrb: 1,
+    healthDropChance: 0,
+    spinRadiansPerSecond: 0.6,
+    phases: [
+      {
+        healthRatio: 1,
+        moveSpeed: 80,
+        movement: VOID_HEART_POST,
+        attack: {
+          cooldownMs: 2300,
+          firstVolleyDelayMs: 2400,
+          firstVolleyJitterMs: 0,
+          windupMs: 650,
+          patterns: [
+            spiral({
+              armCount: 4,
+              shotCount: 18,
+              shotIntervalMs: 110,
+              turnRadiansPerShot: 0.2,
+              bulletSpeed: 150
+            }),
+            gapSweep({
+              bulletCount: 13,
+              gapRadians: 1.1,
+              shotCount: 8,
+              shotIntervalMs: 170,
+              turnRadiansPerShot: 0.09,
+              bulletSpeed: 150
+            }),
+            ringVolley({
+              bulletCount: 16,
+              ringCount: 3,
+              ringIntervalMs: 400,
+              bulletSpeed: 140
+            })
+          ]
+        }
+      },
+      {
+        healthRatio: 0.6,
+        moveSpeed: 80,
+        movement: VOID_HEART_POST,
+        pullSpeed: 55,
+        attack: {
+          cooldownMs: 2100,
+          firstVolleyDelayMs: 0,
+          firstVolleyJitterMs: 0,
+          windupMs: 550,
+          patterns: [
+            spiral({
+              armCount: 6,
+              shotCount: 18,
+              shotIntervalMs: 100,
+              turnRadiansPerShot: 0.15,
+              bulletSpeed: 160
+            }),
+            gapSweep({
+              bulletCount: 14,
+              gapRadians: 1,
+              shotCount: 10,
+              shotIntervalMs: 160,
+              turnRadiansPerShot: -0.1,
+              bulletSpeed: 160
+            }),
+            spiral({
+              armCount: 6,
+              shotCount: 18,
+              shotIntervalMs: 100,
+              turnRadiansPerShot: -0.15,
+              bulletSpeed: 160
+            }),
+            fan({ bulletCount: 11, spreadRadians: 2.2, bulletSpeed: 230 })
+          ]
+        }
+      },
+      {
+        healthRatio: 0.25,
+        moveSpeed: 80,
+        movement: VOID_HEART_POST,
+        pullSpeed: 85,
+        attack: {
+          cooldownMs: 1800,
+          firstVolleyDelayMs: 0,
+          firstVolleyJitterMs: 0,
+          windupMs: 450,
+          patterns: [
+            ringVolley({
+              bulletCount: 18,
+              ringCount: 4,
+              ringIntervalMs: 300,
+              bulletSpeed: 170
+            }),
+            gapSweep({
+              bulletCount: 15,
+              gapRadians: 0.9,
+              shotCount: 12,
+              shotIntervalMs: 140,
+              turnRadiansPerShot: 0.1,
+              bulletSpeed: 175
+            }),
+            spiral({
+              armCount: 7,
+              shotCount: 20,
+              shotIntervalMs: 90,
+              turnRadiansPerShot: 0.13,
+              bulletSpeed: 175
+            }),
+            gapSweep({
+              bulletCount: 15,
+              gapRadians: 0.9,
+              shotCount: 12,
+              shotIntervalMs: 140,
+              turnRadiansPerShot: -0.1,
+              bulletSpeed: 175
+            })
+          ]
+        }
+      }
+    ]
   })
 } as const satisfies Record<EnemyTypeId, EnemyDefinition>;
 
@@ -740,6 +897,20 @@ export const ENEMY_SPRITE_DEFINITIONS = {
     frameRate: 10,
     repeat: -1,
     displaySize: 150,
+    forwardRotationOffsetRadians: Math.PI / 2
+  },
+  [ENEMY_TYPE_IDS.VOID_HEART]: {
+    textureKey: "voidheart",
+    textureUrl: voidHeartTextureUrl,
+    previewUrl: voidHeartPreviewUrl,
+    animationKey: "voidheart-move",
+    frameWidth: 224,
+    frameHeight: 224,
+    frameStart: 0,
+    frameEnd: 7,
+    frameRate: 8,
+    repeat: -1,
+    displaySize: 224,
     forwardRotationOffsetRadians: Math.PI / 2
   }
 } as const satisfies Record<EnemyTypeId, EnemySpriteDefinition>;

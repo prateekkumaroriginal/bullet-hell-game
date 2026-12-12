@@ -175,6 +175,24 @@ export class PlayerController implements GameplayController {
     this.player.setPosition(clampedPosition.x, clampedPosition.y);
   }
 
+  /**
+   * Moves the player by an outside force, such as a boss's pull. A dash
+   * ignores it, so dashing is always a way out.
+   */
+  push(offsetX: number, offsetY: number): void {
+    if (this.dashRemainingMs > 0 || this.currentHealth <= 0) {
+      return;
+    }
+
+    const clampedPosition = this.arenaBounds.clampCircle(
+      this.player.x + offsetX,
+      this.player.y + offsetY,
+      PLAYER_RADIUS
+    );
+
+    this.player.setPosition(clampedPosition.x, clampedPosition.y);
+  }
+
   takeDamage(damageAmount: number): void {
     if (!this.canTakeDamage) {
       return;

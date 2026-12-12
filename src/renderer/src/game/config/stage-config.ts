@@ -340,6 +340,26 @@ export const STAGE_DEFINITIONS = [
         ],
         spawnCooldownMs: 480,
       },
+      // Final boss wave: the Void Heart holds the centre and pulls the
+      // player in, while Chasers and Tanks close from the edges.
+      {
+        spawns: [
+          { enemyTypeId: ENEMY_TYPE_IDS.VOID_HEART, count: 1 },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.CHASER,
+            count: 8,
+            delayMs: 9000,
+            spawnCooldownMs: 4500
+          },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.TANK,
+            count: 3,
+            delayMs: 18000,
+            spawnCooldownMs: 12000
+          }
+        ],
+        spawnCooldownMs: 1000
+      }
     ],
   },
 ] as const satisfies readonly StageDefinition[];

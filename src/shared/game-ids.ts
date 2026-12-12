@@ -6,7 +6,8 @@ export const ENEMY_TYPE_IDS = {
   PULSAR: "pulsar",
   WARDEN: "warden",
   BASTION: "bastion",
-  CINDER: "cinder"
+  CINDER: "cinder",
+  VOID_HEART: "voidheart"
 } as const;
 
 export type EnemyTypeId = (typeof ENEMY_TYPE_IDS)[keyof typeof ENEMY_TYPE_IDS];

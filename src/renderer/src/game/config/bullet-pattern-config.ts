@@ -140,6 +140,34 @@ export const ringVolley = (options: {
 });
 
 /**
+ * A ring with one wide opening, fired again and again while turning, so the
+ * opening sweeps around the enemy. It starts on the target; from then on the
+ * player has to travel with it.
+ *
+ * It is built from a fan: a fan that covers everything except `gapRadians`,
+ * pointed directly away from the target, leaves the gap facing the target.
+ */
+export const gapSweep = (options: {
+  bulletCount: number;
+  gapRadians: number;
+  shotCount: number;
+  shotIntervalMs: number;
+  turnRadiansPerShot: number;
+  bulletSpeed: number;
+}): BulletPatternDefinition => ({
+  shape: {
+    kind: BULLET_SHAPE_KINDS.FAN,
+    bulletCount: options.bulletCount,
+    spreadRadians: FULL_CIRCLE_RADIANS - options.gapRadians
+  },
+  bulletSpeed: options.bulletSpeed,
+  angleOffsetRadians: FULL_CIRCLE_RADIANS * HALF,
+  shotCount: options.shotCount,
+  shotIntervalMs: options.shotIntervalMs,
+  turnRadiansPerShot: options.turnRadiansPerShot
+});
+
+/**
  * Spiral arms: a small ring (`armCount` bullets) fired again and again while
  * turning. A negative `turnRadiansPerShot` spins it the other way.
  */

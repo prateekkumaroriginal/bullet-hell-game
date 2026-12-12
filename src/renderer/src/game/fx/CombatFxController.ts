@@ -434,6 +434,16 @@ export class CombatFxController implements CombatFeedback {
     );
   }
 
+  bossPulled(x: number, y: number, typeId: EnemyTypeId, radius: number): void {
+    this.playRing(
+      x,
+      y,
+      ENEMY_FX_PALETTES[typeId].primary,
+      RING_FX_PRESETS.BOSS_PULL,
+      radius / FX_REFERENCE_ENEMY_RADIUS
+    );
+  }
+
   bossDefeated(x: number, y: number, typeId: EnemyTypeId, radius: number): void {
     const sizeScale = radius / FX_REFERENCE_ENEMY_RADIUS;
     const palette = ENEMY_FX_PALETTES[typeId];

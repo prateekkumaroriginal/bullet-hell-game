@@ -1,9 +1,12 @@
 import Phaser from "phaser";
 import { BULLET_HIT_RADIUS } from "../config/bullet-config";
 import {
+  BOSS_PULL_RING_INTERVAL_MS,
+  BOSS_PULL_SAFE_GAP,
   getEnemyDefinition,
   type EnemyTypeId
 } from "../config/enemy-config";
+import { MILLISECONDS_PER_SECOND } from "../config/time-config";
 import { emitGameplayEvent, GAMEPLAY_EVENTS } from "../events/gameplay-events";
 import {
   PLAYER_BULLET_HURT_RADIUS,
@@ -36,6 +39,10 @@ export class EnemyController implements GameplayController {
   private readonly chainOriginY: number[] = [];
   private readonly chainOriginSpawnIds: number[] = [];
   private readonly chainVisitedSpawnIds: number[] = [];
+  private readonly getPlayer: () => PlayerGameObject;
+  /** How far the boss drags the player this frame; (0, 0) when it does not. */
+  private readonly playerPullStep = { x: 0, y: 0 };
+  private pullRingTimerMs = 0;
   private isBossDefeatPending = false;
   /** What the HUD boss bar last showed, so it is only told about changes. */
   private publishedBossSpawnId = 0;
@@ -49,6 +56,7 @@ export class EnemyController implements GameplayController {
     feedback: CombatFeedback
   ) {
     this.feedback = feedback;
+    this.getPlayer = getPlayer;
     this.enemyPool = new EnemyPool(
       scene,
       arenaBounds,
@@ -67,6 +75,14 @@ export class EnemyController implements GameplayController {
       getPlayer,
       feedback
     );
+  }
+
+  /**
+   * This frame's pull on the player, in pixels. The scene applies it, because
+   * moving the player is `PlayerController`'s job, not this class's.
+   */
+  get playerPull(): Readonly<{ x: number; y: number }> {
+    return this.playerPullStep;
   }
 
   get activeEnemyCount(): number {
@@ -95,7 +111,46 @@ export class EnemyController implements GameplayController {
     this.enemyPool.update(delta);
     this.attackController.update(delta, this.enemyPool.active);
     this.enemyBulletPool.update(delta);
+    this.updateBossPull(delta);
     this.publishBossState();
+  }
+
+  private updateBossPull(delta: number): void {
+    const boss = this.enemyPool.activeBoss;
+
+    this.playerPullStep.x = 0;
+    this.playerPullStep.y = 0;
+
+    if (!boss || boss.isSpawning || boss.pullSpeed <= 0) {
+      this.pullRingTimerMs = 0;
+      return;
+    }
+
+    this.pullRingTimerMs -= delta;
+
+    if (this.pullRingTimerMs <= 0) {
+      this.pullRingTimerMs += BOSS_PULL_RING_INTERVAL_MS;
+      this.feedback.bossPulled(boss.x, boss.y, boss.typeId, boss.radius);
+    }
+
+    const player = this.getPlayer();
+    const toBossX = boss.x - player.x;
+    const toBossY = boss.y - player.y;
+    const distance = Math.hypot(toBossX, toBossY);
+    const stopDistance = boss.radius + PLAYER_RADIUS + BOSS_PULL_SAFE_GAP;
+
+    if (distance <= stopDistance) {
+      return;
+    }
+
+    // Never drag the player past the stop distance in one frame.
+    const step = Math.min(
+      (boss.pullSpeed * delta) / MILLISECONDS_PER_SECOND,
+      distance - stopDistance
+    );
+
+    this.playerPullStep.x = (toBossX / distance) * step;
+    this.playerPullStep.y = (toBossY / distance) * step;
   }
 
   /**
