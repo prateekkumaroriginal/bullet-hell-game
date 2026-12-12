@@ -123,7 +123,8 @@ export class EnemyAttackController {
         enemy.y,
         enemy.radius,
         enemy.volleyAngle,
-        pattern.bulletSpeed
+        pattern.bulletSpeed,
+        enemy.z
       );
       this.feedback.enemyFired(
         enemy.x + Math.cos(enemy.volleyAngle) * enemy.radius,
@@ -164,14 +165,16 @@ export class EnemyAttackController {
         enemy.y + sideY * enemy.radius,
         sideX,
         sideY,
-        movement.trailBulletSpeed
+        movement.trailBulletSpeed,
+        enemy.z
       );
       this.bulletPool.spawn(
         enemy.x - sideX * enemy.radius,
         enemy.y - sideY * enemy.radius,
         -sideX,
         -sideY,
-        movement.trailBulletSpeed
+        movement.trailBulletSpeed,
+        enemy.z
       );
       enemy.lungeTrailTimerMs += movement.trailIntervalMs;
     }

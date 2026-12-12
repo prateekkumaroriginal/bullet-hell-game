@@ -13,6 +13,7 @@ import {
 import { type CombatFeedback } from "../fx/combat-feedback";
 import { ArenaBounds } from "./ArenaBounds";
 import { BulletPool } from "./BulletPool";
+import type { Enemy } from "./EnemyPool";
 import { type GameplayController } from "./GameplayController";
 import { type PlayerGameObject } from "./PlayerController";
 
@@ -33,7 +34,7 @@ export class WeaponController implements GameplayController {
     this.bulletPool = new BulletPool(scene, arenaBounds, getSkillModifiers);
   }
 
-  update(delta: number): void {
+  update(delta: number, enemies: readonly Enemy[] = []): void {
     this.fireCooldownRemainingMs -= delta;
 
     while (this.fireCooldownRemainingMs <= 0) {
@@ -47,7 +48,7 @@ export class WeaponController implements GameplayController {
       this.fireCooldownRemainingMs += fireCooldownMs;
     }
 
-    this.bulletPool.update(delta);
+    this.bulletPool.update(delta, enemies);
   }
 
   get bullets(): BulletPool {
@@ -92,6 +93,7 @@ export class WeaponController implements GameplayController {
       const angle = firstAngle + projectileIndex * BULLET_SPREAD_STEP_RADIANS;
 
       this.bulletPool.spawn({
+        z: player.z,
         x: muzzleX,
         y: muzzleY,
         directionX: Math.cos(angle),

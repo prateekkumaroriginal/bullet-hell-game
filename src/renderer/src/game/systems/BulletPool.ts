@@ -1,5 +1,9 @@
 import Phaser from "phaser";
+import { aimAltitude, approachAltitude, type Position3 } from "./flight";
+import type { Enemy } from "./EnemyPool";
+import { FLIGHT } from "../config/flight-config";
 import {
+  BULLET_HIT_RADIUS,
   BULLET_DEFAULT_DAMAGE,
   BULLET_DESPAWN_PADDING,
   BULLET_POOL_SIZE,
@@ -39,8 +43,10 @@ export type Bullet = {
   bodyView: Phaser.GameObjects.Image;
   tailView: Phaser.GameObjects.Image;
   poolIndex: number;
+  previous: Position3;
   x: number;
   y: number;
+  z: number;
   spawnX: number;
   spawnY: number;
   directionX: number;
@@ -62,6 +68,7 @@ export type Bullet = {
 type SpawnBulletInput = {
   x: number;
   y: number;
+  z: number;
   directionX: number;
   directionY: number;
 };
@@ -107,6 +114,10 @@ export class BulletPool {
     }
 
     this.spawnDirection.normalize();
+    bullet.previous.x = input.x;
+    bullet.previous.y = input.y;
+    bullet.previous.z = input.z;
+    bullet.z = input.z;
     bullet.x = input.x;
     bullet.y = input.y;
     bullet.spawnX = input.x;
@@ -130,12 +141,20 @@ export class BulletPool {
     this.activeBullets.push(bullet);
   }
 
-  update(delta: number): void {
+  update(delta: number, enemies: readonly Enemy[] = []): void {
     const deltaSeconds = delta / MILLISECONDS_PER_SECOND;
 
     for (let index = this.activeBullets.length - 1; index >= 0; index -= 1) {
       const bullet = this.activeBullets[index];
 
+      bullet.previous.x = bullet.x;
+      bullet.previous.y = bullet.y;
+      bullet.previous.z = bullet.z;
+      bullet.z = approachAltitude(
+        bullet.z,
+        aimAltitude(bullet, enemies, BULLET_HIT_RADIUS),
+        FLIGHT.playerShotClimbSpeed * deltaSeconds
+      );
       bullet.x += bullet.velocityX * deltaSeconds;
       bullet.y += bullet.velocityY * deltaSeconds;
       bullet.ageMs += delta;
@@ -199,8 +218,10 @@ export class BulletPool {
       bodyView,
       tailView,
       poolIndex,
+      previous: { x: 0, y: 0, z: 0 },
       x: 0,
       y: 0,
+      z: 0,
       spawnX: 0,
       spawnY: 0,
       directionX: 0,

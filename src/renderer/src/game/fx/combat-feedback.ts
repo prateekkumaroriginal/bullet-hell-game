@@ -13,8 +13,8 @@ export type CombatFeedback = {
   enemySpawnWarned(x: number, y: number, typeId: EnemyTypeId, radius: number): void;
   /** The announced enemy is now solid and dangerous. */
   enemySpawned(x: number, y: number, typeId: EnemyTypeId, radius: number): void;
-  enemyHit(x: number, y: number, typeId: EnemyTypeId): void;
-  enemyKilled(x: number, y: number, typeId: EnemyTypeId, radius: number): void;
+  enemyHit(x: number, y: number, typeId: EnemyTypeId, z: number): void;
+  enemyKilled(x: number, y: number, typeId: EnemyTypeId, radius: number, z: number): void;
   enemyFired(x: number, y: number, typeId: EnemyTypeId): void;
   /** An enemy has finished aiming and is launching its lunge. */
   enemyLunged(x: number, y: number, typeId: EnemyTypeId, radius: number): void;
@@ -29,7 +29,7 @@ export type CombatFeedback = {
   experienceCollected(x: number, y: number): void;
   healthCollected(x: number, y: number): void;
   /** A bullet hit jumped from one enemy to another. */
-  chainArced(fromX: number, fromY: number, toX: number, toY: number): void;
+  chainArced(fromX: number, fromY: number, toX: number, toY: number, fromZ: number, toZ: number): void;
 };
 
 const noop = (): void => {};

@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { distanceSquared as spatialDistanceSquared, segmentHitsSphere } from "./flight";
 import { BULLET_HIT_RADIUS } from "../config/bullet-config";
 import {
   BOSS_PULL_RING_INTERVAL_MS,
@@ -37,6 +38,7 @@ export class EnemyController implements GameplayController {
   /** Scratch lists reused every frame so chaining never allocates. */
   private readonly chainOriginX: number[] = [];
   private readonly chainOriginY: number[] = [];
+  private readonly chainOriginZ: number[] = [];
   private readonly chainOriginSpawnIds: number[] = [];
   private readonly chainVisitedSpawnIds: number[] = [];
   private readonly getPlayer: () => PlayerGameObject;
@@ -69,7 +71,7 @@ export class EnemyController implements GameplayController {
         feedback.bossPhaseChanged(boss.x, boss.y, boss.typeId, boss.radius);
       }
     );
-    this.enemyBulletPool = new EnemyBulletPool(scene, arenaBounds);
+    this.enemyBulletPool = new EnemyBulletPool(scene, arenaBounds, getPlayer);
     this.attackController = new EnemyAttackController(
       this.enemyBulletPool,
       getPlayer,
@@ -164,6 +166,7 @@ export class EnemyController implements GameplayController {
 
     this.chainOriginX.length = 0;
     this.chainOriginY.length = 0;
+    this.chainOriginZ.length = 0;
     this.chainOriginSpawnIds.length = 0;
 
     const bullets = bulletPool.active;
@@ -176,7 +179,6 @@ export class EnemyController implements GameplayController {
       }
 
       const hitDistance = enemy.radius + BULLET_HIT_RADIUS;
-      const hitDistanceSquared = hitDistance * hitDistance;
 
       for (let bulletIndex = bullets.length - 1; bulletIndex >= 0; bulletIndex -= 1) {
         const bullet = bullets[bulletIndex];
@@ -185,14 +187,7 @@ export class EnemyController implements GameplayController {
           continue;
         }
 
-        const distanceSquared = Phaser.Math.Distance.Squared(
-          bullet.x,
-          bullet.y,
-          enemy.x,
-          enemy.y,
-        );
-
-        if (distanceSquared > hitDistanceSquared) {
+        if (!segmentHitsSphere(bullet.previous, bullet, enemy, hitDistance)) {
           continue;
         }
 
@@ -214,6 +209,7 @@ export class EnemyController implements GameplayController {
         if (chainCount > 0) {
           this.chainOriginX.push(enemy.x);
           this.chainOriginY.push(enemy.y);
+          this.chainOriginZ.push(enemy.z);
           this.chainOriginSpawnIds.push(enemy.spawnId);
         }
 
@@ -239,6 +235,7 @@ export class EnemyController implements GameplayController {
       this.resolveChain(
         this.chainOriginX[originIndex],
         this.chainOriginY[originIndex],
+        this.chainOriginZ[originIndex],
         this.chainOriginSpawnIds[originIndex],
         chainCount,
         deathDrops
@@ -249,7 +246,7 @@ export class EnemyController implements GameplayController {
   }
 
   /**
-   * Damages every solid enemy touching the circle, at most once per
+   * Damages every solid enemy touching the drone sphere, at most once per
    * `hitCooldownMs` for each enemy. Used by hazards that linger, such as orbit
    * drones, which would otherwise hit on every frame of contact.
    */
@@ -262,6 +259,7 @@ export class EnemyController implements GameplayController {
     deathDrops: EnemyDeathDrop[]
   ): void {
     const enemies = this.enemyPool.active;
+    const altitude = this.getPlayer().z;
 
     for (let enemyIndex = enemies.length - 1; enemyIndex >= 0; enemyIndex -= 1) {
       const enemy = enemies[enemyIndex];
@@ -273,7 +271,8 @@ export class EnemyController implements GameplayController {
       const hitDistance = enemy.radius + radius;
 
       if (
-        Phaser.Math.Distance.Squared(x, y, enemy.x, enemy.y) >
+        Phaser.Math.Distance.Squared(x, y, enemy.x, enemy.y) +
+          (enemy.z - altitude) ** 2 >
         hitDistance * hitDistance
       ) {
         continue;
@@ -361,6 +360,7 @@ export class EnemyController implements GameplayController {
   private resolveChain(
     originX: number,
     originY: number,
+    originZ: number,
     originSpawnId: number,
     chainCount: number,
     deathDrops: EnemyDeathDrop[]
@@ -369,6 +369,7 @@ export class EnemyController implements GameplayController {
     const rangeSquared = CHAIN_ARC_RANGE * CHAIN_ARC_RANGE;
     let fromX = originX;
     let fromY = originY;
+    let fromZ = originZ;
 
     this.chainVisitedSpawnIds.length = 0;
     this.chainVisitedSpawnIds.push(originSpawnId);
@@ -392,7 +393,7 @@ export class EnemyController implements GameplayController {
           fromY,
           enemy.x,
           enemy.y
-        );
+        ) + (fromZ - enemy.z) ** 2;
 
         if (distanceSquared <= nearestDistanceSquared) {
           nearestDistanceSquared = distanceSquared;
@@ -408,9 +409,10 @@ export class EnemyController implements GameplayController {
       // Read the position now: a kill resets the pooled enemy's coordinates.
       const targetX = target.x;
       const targetY = target.y;
+      const targetZ = target.z;
 
       this.chainVisitedSpawnIds.push(target.spawnId);
-      this.feedback.chainArced(fromX, fromY, targetX, targetY);
+      this.feedback.chainArced(fromX, fromY, targetX, targetY, fromZ, targetZ);
 
       this.collectDeathDrop(
         this.enemyPool.damageActive(nearestIndex, CHAIN_ARC_DAMAGE),
@@ -419,6 +421,7 @@ export class EnemyController implements GameplayController {
 
       fromX = targetX;
       fromY = targetY;
+      fromZ = targetZ;
     }
   }
 
@@ -438,12 +441,7 @@ export class EnemyController implements GameplayController {
 
       const hitDistance = enemy.radius + PLAYER_RADIUS;
       const hitDistanceSquared = hitDistance * hitDistance;
-      const distanceSquared = Phaser.Math.Distance.Squared(
-        enemy.x,
-        enemy.y,
-        player.x,
-        player.y,
-      );
+      const distanceSquared = spatialDistanceSquared(enemy, player);
 
       if (distanceSquared > hitDistanceSquared) {
         continue;
@@ -455,7 +453,7 @@ export class EnemyController implements GameplayController {
   }
 
   /**
-   * Enemy bullets test against a smaller circle than enemy bodies do. That
+   * Enemy bullets test against a smaller sphere than enemy bodies do. That
    * is the bullet hell convention: the ship looks big, but only its core can
    * be shot, which is what makes weaving through dense patterns possible.
    */
@@ -465,9 +463,8 @@ export class EnemyController implements GameplayController {
     }
 
     const player = playerController.gameObject;
-    const damage = this.enemyBulletPool.resolveCircleHit(
-      player.x,
-      player.y,
+    const damage = this.enemyBulletPool.resolveSphereHit(
+      player,
       PLAYER_BULLET_HURT_RADIUS,
       COLLISION_CATEGORIES.PLAYER
     );

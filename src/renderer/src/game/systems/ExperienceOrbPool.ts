@@ -66,6 +66,10 @@ export class ExperienceOrbPool implements GameplayController {
     }
   }
 
+  get active(): readonly ExperienceOrb[] {
+    return this.activeOrbs;
+  }
+
   update(delta: number): void {
     const deltaSeconds = delta / MILLISECONDS_PER_SECOND;
 

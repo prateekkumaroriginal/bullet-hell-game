@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { FLIGHT } from "../config/flight-config";
 import {
   PLAYER_DAMAGE_INVULNERABILITY_MS,
   PLAYER_DASH,
@@ -22,6 +23,8 @@ import { type GameplayController } from "./GameplayController";
 import { type SkillRuntimeModifiers } from "../config/skill-config";
 
 type MovementKeys = {
+  dive: Phaser.Input.Keyboard.Key;
+  climb: Phaser.Input.Keyboard.Key;
   up: Phaser.Input.Keyboard.Key;
   down: Phaser.Input.Keyboard.Key;
   left: Phaser.Input.Keyboard.Key;
@@ -37,6 +40,7 @@ type Afterimage = {
 };
 
 export class PlayerController implements GameplayController {
+  heading = 0;
   private readonly movement = new Phaser.Math.Vector2();
   private readonly player: PlayerGameObject;
   private readonly cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -91,6 +95,8 @@ export class PlayerController implements GameplayController {
     }
 
     const keys = scene.input.keyboard?.addKeys({
+      dive: Phaser.Input.Keyboard.KeyCodes.Q,
+      climb: Phaser.Input.Keyboard.KeyCodes.E,
       up: Phaser.Input.Keyboard.KeyCodes.W,
       down: Phaser.Input.Keyboard.KeyCodes.S,
       left: Phaser.Input.Keyboard.KeyCodes.A,
@@ -136,6 +142,15 @@ export class PlayerController implements GameplayController {
     );
   }
 
+  get lateralMovement(): number {
+    return this.movement.x * Math.cos(this.player.rotation) +
+      this.movement.y * Math.sin(this.player.rotation);
+  }
+
+  get dashProgress(): number {
+    return this.isDashing ? 1 - this.dashRemainingMs / PLAYER_DASH.DURATION_MS : 0;
+  }
+
   get isDashing(): boolean {
     return this.dashRemainingMs > 0;
   }
@@ -145,6 +160,14 @@ export class PlayerController implements GameplayController {
     this.updateDashTimers(delta);
     this.updateAfterimages(delta);
     this.updateMovementVector();
+    this.movement.rotate(this.heading);
+    const vertical = Number(this.movementKeys?.climb.isDown ?? false) -
+      Number(this.movementKeys?.dive.isDown ?? false);
+    this.player.z = Phaser.Math.Clamp(
+      this.player.z + vertical * FLIGHT.climbSpeed * delta / MILLISECONDS_PER_SECOND,
+      -FLIGHT.ceiling,
+      FLIGHT.ceiling
+    );
 
     if (this.dashRemainingMs <= 0 && this.isDashRequested()) {
       this.startDash();
@@ -172,7 +195,7 @@ export class PlayerController implements GameplayController {
       PLAYER_RADIUS,
     );
 
-    this.player.setPosition(clampedPosition.x, clampedPosition.y);
+    this.player.setPosition(clampedPosition.x, clampedPosition.y, this.player.z);
   }
 
   /**
@@ -190,7 +213,7 @@ export class PlayerController implements GameplayController {
       PLAYER_RADIUS
     );
 
-    this.player.setPosition(clampedPosition.x, clampedPosition.y);
+    this.player.setPosition(clampedPosition.x, clampedPosition.y, this.player.z);
   }
 
   takeDamage(damageAmount: number): void {
@@ -297,15 +320,7 @@ export class PlayerController implements GameplayController {
     if (this.movement.lengthSq() > 0) {
       this.dashDirection.copy(this.movement).normalize();
     } else {
-      const pointer = this.scene.input.activePointer;
-
-      this.dashDirection.set(pointer.x - this.player.x, pointer.y - this.player.y);
-
-      if (this.dashDirection.lengthSq() === 0) {
-        this.dashDirection.set(0, -1);
-      } else {
-        this.dashDirection.normalize();
-      }
+      this.dashDirection.set(Math.sin(this.player.rotation), -Math.cos(this.player.rotation));
     }
 
     this.dashRemainingMs = PLAYER_DASH.DURATION_MS;
@@ -338,7 +353,7 @@ export class PlayerController implements GameplayController {
       this.spawnAfterimage();
     }
 
-    this.player.setPosition(clampedPosition.x, clampedPosition.y);
+    this.player.setPosition(clampedPosition.x, clampedPosition.y, this.player.z);
     this.dashRemainingMs -= stepMs;
   }
 

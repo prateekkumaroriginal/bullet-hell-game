@@ -1,4 +1,6 @@
 import Phaser from "phaser";
+import { approachAltitude } from "./flight";
+import { FLIGHT } from "../config/flight-config";
 import {
   BULLET_SHAPE_KINDS,
   type BulletPatternDefinition
@@ -86,6 +88,7 @@ export type Enemy = {
   typeId: EnemyTypeId;
   x: number;
   y: number;
+  z: number;
   radius: number;
   health: number;
   maxHealth: number;
@@ -206,6 +209,7 @@ export class EnemyPool {
     this.applyEnemyDefinition(enemy, enemyDefinition);
     enemy.spawnId = this.nextSpawnId;
     this.nextSpawnId += 1;
+    enemy.z = this.getPlayer().z;
     enemy.x = spawnPosition.x;
     enemy.y = spawnPosition.y;
     enemy.isActive = true;
@@ -258,6 +262,10 @@ export class EnemyPool {
         continue;
       }
 
+      // A committed lunge stays at the altitude shown during its warning.
+      if (enemy.lungePhase === ENEMY_LUNGE_PHASES.CRUISING) {
+        enemy.z = approachAltitude(enemy.z, player.z, FLIGHT.pursuitSpeed * deltaSeconds);
+      }
       this.moveEnemy(enemy, player, delta, deltaSeconds);
     }
 
@@ -281,7 +289,7 @@ export class EnemyPool {
       return this.killActive(activeEnemyIndex);
     }
 
-    this.feedback.enemyHit(enemy.x, enemy.y, enemy.typeId);
+    this.feedback.enemyHit(enemy.x, enemy.y, enemy.typeId, enemy.z);
     this.setEnemyHitFlash(enemy, ENEMY_HIT_FLASH_MS);
     this.updateBossPhase(enemy);
     return undefined;
@@ -309,7 +317,7 @@ export class EnemyPool {
     const enemy = this.activeEnemies[activeEnemyIndex];
     const wasBoss = enemy.bossPhases !== null;
 
-    this.feedback.enemyKilled(enemy.x, enemy.y, enemy.typeId, enemy.radius);
+    this.feedback.enemyKilled(enemy.x, enemy.y, enemy.typeId, enemy.radius, enemy.z);
 
     if (wasBoss) {
       this.feedback.bossDefeated(enemy.x, enemy.y, enemy.typeId, enemy.radius);
@@ -424,6 +432,7 @@ export class EnemyPool {
       typeId: enemyDefinition.id,
       x: 0,
       y: 0,
+      z: 0,
       radius: enemyDefinition.radius,
       health: enemyDefinition.maxHealth,
       maxHealth: enemyDefinition.maxHealth,
@@ -829,10 +838,10 @@ export class EnemyPool {
         let deltaX = secondEnemy.x - firstEnemy.x;
         let deltaY = secondEnemy.y - firstEnemy.y;
         const distanceSquared = deltaX * deltaX + deltaY * deltaY;
-        const minimumDistance =
-          (firstEnemy.radius + secondEnemy.radius) *
-          ENEMY_SEPARATION_RADIUS_MULTIPLIER;
-        const minimumDistanceSquared = minimumDistance * minimumDistance;
+        const separation =
+          (firstEnemy.radius + secondEnemy.radius) * ENEMY_SEPARATION_RADIUS_MULTIPLIER;
+        const dz = firstEnemy.z - secondEnemy.z;
+        const minimumDistanceSquared = separation * separation - dz * dz;
 
         if (distanceSquared >= minimumDistanceSquared) {
           continue;
@@ -847,7 +856,7 @@ export class EnemyPool {
           Math.sqrt(distanceSquared),
           ENEMY_OVERLAP_FALLBACK_DISTANCE,
         );
-        const overlap = minimumDistance - distance;
+        const overlap = Math.max(0, Math.sqrt(minimumDistanceSquared) - distance);
         const pushDistance = overlap * ENEMY_SEPARATION_STRENGTH;
         const pushX = (deltaX / distance) * pushDistance;
         const pushY = (deltaY / distance) * pushDistance;

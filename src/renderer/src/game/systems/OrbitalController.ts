@@ -52,6 +52,10 @@ export class OrbitalController implements GameplayController {
     }
   }
 
+  get views(): readonly Orbital[] {
+    return this.orbitals;
+  }
+
   update(delta: number): void {
     const player = this.getPlayer();
     const count = Math.min(

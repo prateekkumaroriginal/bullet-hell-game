@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { FLIGHT } from "../config/flight-config";
 import {
   AIM_GUIDE_ALPHA,
   AIM_GUIDE_COLOR,
@@ -13,6 +14,7 @@ import { type GameplayController } from "./GameplayController";
 import { type PlayerGameObject } from "./PlayerController";
 
 export class AimController implements GameplayController {
+  flightAim?: Readonly<{ x: number; y: number }>;
   private readonly aimDirection = new Phaser.Math.Vector2();
   private readonly aimGuide: Phaser.GameObjects.Graphics;
 
@@ -33,7 +35,10 @@ export class AimController implements GameplayController {
 
     this.aimGuide.clear();
     this.updateAimDirection();
-    this.drawReticle();
+    if (!this.flightAim) {
+      this.drawReticle();
+      this.drawAltitude(player);
+    }
 
     if (this.aimDirection.lengthSq() === 0) {
       return;
@@ -43,6 +48,7 @@ export class AimController implements GameplayController {
     player.setRotation(
       this.aimDirection.angle() + PLAYER_SPRITE_FORWARD_ROTATION_OFFSET_RADIANS,
     );
+    if (this.flightAim) return;
     this.aimGuide.fillStyle(AIM_GUIDE_COLOR, AIM_GUIDE_ALPHA);
     this.drawDottedAimGuide(player);
   }
@@ -52,6 +58,10 @@ export class AimController implements GameplayController {
   }
 
   updateAimDirection(): void {
+    if (this.flightAim) {
+      this.aimDirection.set(this.flightAim.x, this.flightAim.y);
+      return;
+    }
     const player = this.getPlayer();
     const pointer = this.scene.input.activePointer;
 
@@ -79,6 +89,22 @@ export class AimController implements GameplayController {
     this.aimGuide.lineBetween(x, y + innerTick, x, y + outerTick);
     this.aimGuide.fillStyle(RETICLE_FX.COLOR, RETICLE_FX.ALPHA);
     this.aimGuide.fillCircle(x, y, RETICLE_FX.CENTER_DOT_RADIUS);
+  }
+
+  private drawAltitude(player: PlayerGameObject): void {
+    const side = player.x + FLIGHT.gaugeOffset + FLIGHT.gaugeTick > this.scene.scale.width ? -1 : 1;
+    const x = player.x + side * FLIGHT.gaugeOffset;
+    const y = Phaser.Math.Clamp(
+      player.y, FLIGHT.gaugeHalfHeight, this.scene.scale.height - FLIGHT.gaugeHalfHeight
+    );
+    const tick = y - player.z / FLIGHT.ceiling * FLIGHT.gaugeHalfHeight;
+    this.aimGuide.lineStyle(FLIGHT.gaugeWidth, FLIGHT.gaugeColor, FLIGHT.gaugeAlpha);
+    this.aimGuide.lineBetween(x, y - FLIGHT.gaugeHalfHeight, x, y + FLIGHT.gaugeHalfHeight);
+    this.aimGuide.lineBetween(x - FLIGHT.gaugeTick, y, x + FLIGHT.gaugeTick, y);
+    this.aimGuide.fillStyle(RETICLE_FX.ACCENT_COLOR);
+    this.aimGuide.fillCircle(x, tick, FLIGHT.gaugeTick);
+    // Keep the damage core visible when flying beneath a larger hull.
+    if (player.visible) this.aimGuide.fillCircle(player.x, player.y, FLIGHT.coreRadius);
   }
 
   private drawDottedAimGuide(player: PlayerGameObject): void {

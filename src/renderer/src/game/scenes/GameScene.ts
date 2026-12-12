@@ -1,4 +1,6 @@
 import Phaser from "phaser";
+import { LIGHTS } from "../config/chase-config";
+import { ENEMY_FX_PALETTES, PLAYER_FX } from "../config/fx-config";
 import { GAME_SCENE_KEY } from "../config/scene-keys";
 import {
   getStageDefinition,
@@ -158,13 +160,17 @@ export class GameScene extends Phaser.Scene {
     enemySpawned: (x, y, typeId, radius) => {
       this.combatFx?.enemySpawned(x, y, typeId, radius);
     },
-    enemyHit: (x, y, typeId) => {
+    enemyHit: (x, y, typeId, z) => {
       this.combatFx?.enemyHit(x, y, typeId);
-      combatAudio.enemyHit(x, y, typeId);
+      this.arenaRenderer?.world?.effects.burst(x, y, z,
+        ENEMY_FX_PALETTES[typeId].primary, LIGHTS.hitCount);
+      combatAudio.enemyHit(x, y, typeId, z);
     },
-    enemyKilled: (x, y, typeId, radius) => {
+    enemyKilled: (x, y, typeId, radius, z) => {
       this.combatFx?.enemyKilled(x, y, typeId, radius);
-      combatAudio.enemyKilled(x, y, typeId, radius);
+      this.arenaRenderer?.world?.effects.burst(x, y, z, ENEMY_FX_PALETTES[typeId].primary);
+      this.arenaRenderer?.world?.effects.shock(x, y, z, ENEMY_FX_PALETTES[typeId].primary);
+      combatAudio.enemyKilled(x, y, typeId, radius, z);
       this.comboController?.registerKill();
       this.enemiesDefeated += 1;
     },
@@ -174,6 +180,8 @@ export class GameScene extends Phaser.Scene {
     },
     bossPhaseChanged: (x, y, typeId, radius) => {
       this.combatFx?.bossPhaseChanged(x, y, typeId, radius);
+      this.arenaRenderer?.world?.effects.shock(x, y, this.playerController?.gameObject.z ?? 0,
+        ENEMY_FX_PALETTES[typeId].primary);
       combatAudio.bossPhaseChanged(x, y, typeId, radius);
     },
     bossDefeated: (x, y, typeId, radius) => {
@@ -190,6 +198,7 @@ export class GameScene extends Phaser.Scene {
     },
     playerDamaged: (x, y) => {
       this.combatFx?.playerDamaged(x, y);
+      this.arenaRenderer?.world?.effects.shock(x, y, this.playerController?.gameObject.z ?? 0, PLAYER_FX.DAMAGE_COLOR);
       combatAudio.playerDamaged(x, y);
       this.comboController?.breakCombo();
     },
@@ -199,6 +208,8 @@ export class GameScene extends Phaser.Scene {
     },
     weaponFired: (x, y, directionX, directionY) => {
       this.combatFx?.weaponFired(x, y, directionX, directionY);
+      this.arenaRenderer?.world?.effects.burst(x, y, this.playerController?.gameObject.z ?? 0,
+        LIGHTS.boltColor, LIGHTS.muzzleCount);
       combatAudio.weaponFired(x, y, directionX, directionY);
     },
     experienceCollected: (x, y) => {
@@ -209,9 +220,10 @@ export class GameScene extends Phaser.Scene {
       this.combatFx?.healthCollected(x, y);
       combatAudio.healthCollected(x, y);
     },
-    chainArced: (fromX, fromY, toX, toY) => {
+    chainArced: (fromX, fromY, toX, toY, fromZ, toZ) => {
+      this.arenaRenderer?.world?.effects.arc(fromX, fromY, fromZ, toX, toY, toZ);
       this.combatFx?.chainArced(fromX, fromY, toX, toY);
-      combatAudio.chainArced(fromX, fromY, toX, toY);
+      combatAudio.chainArced(fromX, fromY, toX, toY, fromZ, toZ);
     }
   };
 
@@ -242,6 +254,11 @@ export class GameScene extends Phaser.Scene {
     this.arenaBounds = new ArenaBounds(this);
     this.arenaRenderer = new ArenaRenderer(this, this.arenaBounds);
     this.combatFx = new CombatFxController(this);
+    const world = this.arenaRenderer.world;
+    if (world) {
+      this.events.on(Phaser.Scenes.Events.PRE_RENDER, world.render);
+      this.registerCleanup(() => this.events.off(Phaser.Scenes.Events.PRE_RENDER, world.render));
+    }
     this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this);
     this.registerCleanup(() => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this);
@@ -324,6 +341,7 @@ export class GameScene extends Phaser.Scene {
 
     this.combatFx?.setFrozen(FX_FROZEN_PHASES.has(this.sessionPhase));
     this.combatFx?.update(delta);
+    this.arenaRenderer?.world?.update(FX_FROZEN_PHASES.has(this.sessionPhase) ? 0 : delta);
 
     if (this.sessionPhase !== GAME_SESSION_PHASES.PLAYING) {
       return;
@@ -464,6 +482,7 @@ export class GameScene extends Phaser.Scene {
     this.clearSkillSelectionState();
     useGameUiStore.getState().resetGameUiState();
     this.combatFx?.clear();
+    this.arenaRenderer?.world?.setDesaturation(0);
     this.time.paused = false;
     this.sessionPhase = GAME_SESSION_PHASES.PLAYING;
     this.selectedStageId = selectedStageId;
@@ -494,6 +513,7 @@ export class GameScene extends Phaser.Scene {
         const player = this.getPlayerControllerOrThrow().gameObject;
 
         this.combatFx?.levelUp(player.x, player.y);
+        this.arenaRenderer?.world?.effects.shock(player.x, player.y, player.z, PLAYER_FX.COLOR);
         combatAudio.levelUp();
         this.queueSkillChoice(level);
       },
@@ -529,6 +549,14 @@ export class GameScene extends Phaser.Scene {
       () => this.getPlayerControllerOrThrow().gameObject,
       () => this.getSkillRuntimeModifiers()
     );
+    this.arenaRenderer?.world?.setFlight({
+      player: this.playerController,
+      enemies: this.enemyController,
+      weapons: this.weaponController,
+      gems: this.experienceOrbPool,
+      repairs: this.healthPickupPool,
+      orbitals: this.orbitalController
+    });
     this.waveController = new WaveController(
       this,
       this.enemyController,
@@ -713,6 +741,7 @@ export class GameScene extends Phaser.Scene {
     this.clearSkillSelectionState();
     // Also removes the grey game-over filter so the menu is in full colour.
     this.combatFx?.clear();
+    this.arenaRenderer?.world?.setDesaturation(0);
     this.sessionOutro = null;
     this.time.paused = false;
     this.sessionPhase = GAME_SESSION_PHASES.IDLE;
@@ -747,12 +776,19 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updatePlayer(delta: number): void {
+    const world = this.arenaRenderer?.world;
+    const chase = world?.isAvailable ? world.chase : undefined;
+    if (this.playerController && this.aimController && this.enemyController) {
+      chase?.steer(this, this.playerController, this.enemyController.activeEnemies, delta);
+      this.playerController.heading = chase?.heading ?? 0;
+      this.aimController.flightAim = chase?.aim;
+    }
     this.playerController?.update(delta);
     this.aimController?.update(delta);
   }
 
   private updateWeapons(delta: number): void {
-    this.weaponController?.update(delta);
+    this.weaponController?.update(delta, this.enemyController?.activeEnemies ?? []);
     this.orbitalController?.update(delta);
   }
 
@@ -855,6 +891,7 @@ export class GameScene extends Phaser.Scene {
       this.orbitalController?.hide();
       this.combatFx?.setThrusterTarget(null);
       this.combatFx?.playerDestroyed(player.x, player.y);
+      this.arenaRenderer?.world?.effects.burst(player.x, player.y, player.z, PLAYER_FX.COLOR);
       combatAudio.playerDestroyed();
       return;
     }
@@ -871,14 +908,14 @@ export class GameScene extends Phaser.Scene {
 
     if (outro.phase === GAME_SESSION_PHASES.GAME_OVER) {
       // Everything else stays frozen where it was: the stop is the effect.
-      this.combatFx?.setDesaturation(
-        Phaser.Math.Clamp(
-          (outro.elapsedMs - GAME_OVER_OUTRO.DESATURATE_DELAY_MS) /
-            (GAME_OVER_OUTRO.DURATION_MS - GAME_OVER_OUTRO.DESATURATE_DELAY_MS),
-          0,
-          1
-        )
+      const amount = Phaser.Math.Clamp(
+        (outro.elapsedMs - GAME_OVER_OUTRO.DESATURATE_DELAY_MS) /
+          (GAME_OVER_OUTRO.DURATION_MS - GAME_OVER_OUTRO.DESATURATE_DELAY_MS),
+        0,
+        1
       );
+      this.combatFx?.setDesaturation(amount);
+      this.arenaRenderer?.world?.setDesaturation(amount);
 
       if (outro.elapsedMs >= GAME_OVER_OUTRO.DURATION_MS) {
         this.finishSessionOutro(outro.phase);
@@ -901,6 +938,7 @@ export class GameScene extends Phaser.Scene {
       if (!outro.hasFlared) {
         outro.hasFlared = true;
         this.combatFx?.stageCleared(player.x, player.y);
+        this.arenaRenderer?.world?.effects.burst(player.x, player.y, player.z, PLAYER_FX.COLOR);
         combatAudio.stageCleared();
       }
 
@@ -1000,6 +1038,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private destroyGameplayControllers(): void {
+    this.arenaRenderer?.world?.setFlight();
     for (
       let controllerIndex = this.gameplayControllers.length - 1;
       controllerIndex >= 0;
