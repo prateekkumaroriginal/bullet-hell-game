@@ -32,15 +32,7 @@ export const STAGE_DEFINITIONS = [
         spawnCooldownMs: 800,
       },
       {
-        spawns: [
-          { enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 8 },
-          {
-            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
-            count: 2,
-            delayMs: 2400,
-            spawnCooldownMs: 1800
-          }
-        ],
+        spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 10 }],
         spawnCooldownMs: 700,
       },
       // Boss wave: the Warden, with a thin trickle of Chasers to keep the
@@ -65,15 +57,7 @@ export const STAGE_DEFINITIONS = [
     order: 2,
     waves: [
       {
-        spawns: [
-          { enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 6 },
-          {
-            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
-            count: 1,
-            delayMs: 1800,
-            spawnCooldownMs: 1600
-          }
-        ],
+        spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 6 }],
         spawnCooldownMs: 780,
       },
       {
@@ -85,12 +69,6 @@ export const STAGE_DEFINITIONS = [
             delayMs: 1400,
             spawnCooldownMs: 1200,
           },
-          {
-            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
-            count: 2,
-            delayMs: 2200,
-            spawnCooldownMs: 1600
-          }
         ],
         spawnCooldownMs: 680,
       },
@@ -102,12 +80,6 @@ export const STAGE_DEFINITIONS = [
             count: 2,
             delayMs: 1200,
             spawnCooldownMs: 1150,
-          },
-          {
-            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
-            count: 2,
-            delayMs: 2000,
-            spawnCooldownMs: 1500
           },
           {
             enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
@@ -126,12 +98,6 @@ export const STAGE_DEFINITIONS = [
             count: 3,
             delayMs: 1000,
             spawnCooldownMs: 1050,
-          },
-          {
-            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
-            count: 3,
-            delayMs: 1800,
-            spawnCooldownMs: 1400
           },
           {
             enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
@@ -170,15 +136,7 @@ export const STAGE_DEFINITIONS = [
     order: 3,
     waves: [
       {
-        spawns: [
-          { enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 6 },
-          {
-            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
-            count: 2,
-            delayMs: 1600,
-            spawnCooldownMs: 1500
-          }
-        ],
+        spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 6 }],
         spawnCooldownMs: 760,
       },
       {

@@ -196,17 +196,17 @@ export const ArchiveScreen = () => {
   const detailKey = isEnemyTab ? selectedEnemyId : selectedSkillId;
 
   return (
-    <section className="relative z-10 flex h-full flex-col gap-6 px-[6vw] py-8 max-md:px-4 max-md:py-4">
+    <section className="archive-screen relative z-10 flex h-full flex-col">
       <header className="flex items-end justify-between gap-6">
         <ScreenTitle className="items-start text-left">ARCHIVE</ScreenTitle>
-        <span className="text-sm font-bold uppercase italic tracking-[0.2em] text-zinc-400">
+        <span className="text-sm font-bold uppercase tracking-[0.2em] text-slate-200">
           {isEnemyTab
             ? `${discoveredEnemyIds.length} / ${ENEMY_DEFINITION_LIST.length} discovered`
             : `${unlockedSkillIds.length} / ${SKILL_DEFINITIONS.length} unlocked`}
         </span>
       </header>
 
-      <div className="flex min-h-0 flex-1 gap-6 max-lg:flex-col">
+      <div className="flex min-h-0 flex-1 gap-6">
         <div className="flex min-h-0 flex-[0.9] flex-col gap-4">
           <div className="grid grid-cols-2 gap-2">
             <ScreenButton
@@ -227,7 +227,7 @@ export const ArchiveScreen = () => {
             </ScreenButton>
           </div>
 
-          <div className="grid min-h-0 flex-1 grid-cols-3 content-start gap-3 overflow-y-auto max-xl:grid-cols-2 max-lg:grid-cols-5 max-md:grid-cols-3">
+          <div className="grid min-h-0 flex-1 grid-cols-3 content-start gap-3 overflow-y-auto">
             {isEnemyTab
               ? ENEMY_DEFINITION_LIST.map((enemy) => {
                   const isLocked = !discoveredEnemyIds.includes(enemy.id);
@@ -275,7 +275,7 @@ export const ArchiveScreen = () => {
           </div>
         </div>
 
-        <div className="game-panel min-h-0 flex-[1.1] overflow-y-auto p-8 max-md:p-5">
+        <div className="archive-panel game-panel min-h-0 flex-[1.1] overflow-y-auto">
           <div className="archive-detail h-full" key={`${activeTab}-${detailKey}`}>
             {isEnemyTab ? (
               isSelectedEnemyUnlocked ? (

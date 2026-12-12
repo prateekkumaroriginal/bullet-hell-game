@@ -397,26 +397,6 @@ html {
   transform: skewX(var(--game-skew)) scaleX(1);
 }
 
-/* Outlined first word of the logo. */
-.game-logo__outline {
-  color: transparent;
-  -webkit-text-stroke: 2px var(--game-ink);
-}
-
-.menu-hero-ship {
-  animation: menu-hero-ship-drift 6s ease-in-out infinite;
-}
-
-@keyframes menu-hero-ship-drift {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-24deg);
-  }
-  50% {
-    transform: translateY(-14px) rotate(-22deg);
-  }
-}
-
 /* Panel with two cut corners, used for stat blocks. */
 .game-panel {
   background: var(--game-panel);
@@ -875,8 +855,8 @@ html {
 .skill-slot,
 .skill-chip,
 .popup-toast {
-  --skill-paper: #efe6d2;
-  --skill-ink: #121212;
+  --skill-paper: var(--game-ink);
+  --skill-ink: var(--game-void);
   --skill-art-light: var(--skill-paper);
   --skill-art-ink: var(--skill-ink);
 }
@@ -1083,7 +1063,7 @@ html {
   }
 }
 
-@media (max-width: 48rem) {
+@media (max-width: 48rem), (max-height: 46rem) {
   .result-screen {
     --result-ticker-top: 3.5rem;
     --result-ticker-height: 4.75rem;
@@ -1658,7 +1638,6 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu-hero-ship,
   .combo-meter,
   .low-health-vignette {
     animation: none;
