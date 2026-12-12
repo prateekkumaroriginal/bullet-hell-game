@@ -177,7 +177,7 @@ export const ENEMY_DEFINITIONS = {
       strafeSpeedRatio: 0.55
     },
     attack: {
-      cooldownMs: 2200,
+      cooldownMs: 3000,
       firstVolleyDelayMs: 1200,
       firstVolleyJitterMs: 800,
       windupMs: 0,
