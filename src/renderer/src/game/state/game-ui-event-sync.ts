@@ -160,7 +160,14 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
       useGameUiStore.getState().setCombo(combo);
     }
   );
+  const removeDashListener = onGameplayEvent(
+    GAMEPLAY_EVENTS.PLAYER_DASHED,
+    (dash) => {
+      useGameUiStore.getState().setDash(dash);
+    }
+  );
   return () => {
+    removeDashListener();
     removeComboListener();
     removeGameStartedListener();
     removeGameOverListener();

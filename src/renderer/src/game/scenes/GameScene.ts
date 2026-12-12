@@ -173,6 +173,10 @@ export class GameScene extends Phaser.Scene {
       combatAudio.playerDamaged(x, y);
       this.comboController?.breakCombo();
     },
+    playerDashed: (x, y) => {
+      this.combatFx?.playerDashed(x, y);
+      combatAudio.playerDashed(x, y);
+    },
     weaponFired: (x, y, directionX, directionY) => {
       this.combatFx?.weaponFired(x, y, directionX, directionY);
       combatAudio.weaponFired(x, y, directionX, directionY);
@@ -784,6 +788,7 @@ export class GameScene extends Phaser.Scene {
 
     if (phase === GAME_SESSION_PHASES.GAME_OVER) {
       player.setVisible(false);
+      this.playerController.clearDashTrail();
       this.combatFx?.setThrusterTarget(null);
       this.combatFx?.playerDestroyed(player.x, player.y);
       combatAudio.playerDestroyed();

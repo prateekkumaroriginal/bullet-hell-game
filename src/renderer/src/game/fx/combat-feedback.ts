@@ -17,6 +17,7 @@ export type CombatFeedback = {
   enemyKilled(x: number, y: number, typeId: EnemyTypeId, radius: number): void;
   enemyFired(x: number, y: number, typeId: EnemyTypeId): void;
   playerDamaged(x: number, y: number): void;
+  playerDashed(x: number, y: number): void;
   weaponFired(x: number, y: number, directionX: number, directionY: number): void;
   experienceCollected(x: number, y: number): void;
 };
@@ -30,6 +31,7 @@ export const NO_COMBAT_FEEDBACK: CombatFeedback = {
   enemyKilled: noop,
   enemyFired: noop,
   playerDamaged: noop,
+  playerDashed: noop,
   weaponFired: noop,
   experienceCollected: noop
 };

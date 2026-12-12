@@ -27,8 +27,10 @@ import {
   type PopupState,
 } from "../config/popup-config";
 import { COMBO_TIMEOUT_MS } from "../config/combo-config";
+import { PLAYER_DASH } from "../config/player-config";
 import {
   type ComboChangedPayload,
+  type PlayerDashedPayload,
   type RunStats,
   type SkillSelectionStartedPayload,
   type SkillsChangedPayload,
@@ -43,6 +45,7 @@ export type PlayerProgressionState = PlayerProgressionChangedPayload;
 export type WaveState = WaveChangedPayload;
 export type WaveAnnouncementState = WaveAnnouncementChangedPayload;
 export type ComboState = ComboChangedPayload;
+export type DashState = PlayerDashedPayload;
 export type SkillSelectionState = SkillSelectionStartedPayload | null;
 export type LearnedSkillsState = SkillsChangedPayload["learnedSkills"];
 export type PopupUiState = {
@@ -60,6 +63,7 @@ export type GameUiState = {
   wave: WaveState;
   waveAnnouncement: WaveAnnouncementState;
   combo: ComboState;
+  dash: DashState;
   runStats: RunStats;
   popups: PopupUiState;
   isOptionsOpen: boolean;
@@ -75,6 +79,7 @@ export type GameUiState = {
   setWave: (wave: WaveState) => void;
   setWaveAnnouncement: (waveAnnouncement: WaveAnnouncementState) => void;
   setCombo: (combo: ComboState) => void;
+  setDash: (dash: DashState) => void;
   setRunStats: (runStats: RunStats) => void;
   showPopup: (popup: PopupState) => void;
   dismissPopup: (popupId: string) => void;
@@ -122,6 +127,11 @@ const INITIAL_COMBO_STATE: ComboState = {
   timeoutMs: COMBO_TIMEOUT_MS
 };
 
+const INITIAL_DASH_STATE: DashState = {
+  useCount: 0,
+  cooldownMs: PLAYER_DASH.COOLDOWN_MS
+};
+
 const INITIAL_RUN_STATS: RunStats = {
   enemiesDefeated: 0,
   elapsedMs: 0
@@ -142,6 +152,7 @@ export const useGameUiStore = create<GameUiState>((set) => ({
   wave: INITIAL_WAVE_STATE,
   waveAnnouncement: INITIAL_WAVE_ANNOUNCEMENT_STATE,
   combo: INITIAL_COMBO_STATE,
+  dash: INITIAL_DASH_STATE,
   runStats: INITIAL_RUN_STATS,
   popups: INITIAL_POPUP_STATE,
   isOptionsOpen: false,
@@ -207,6 +218,9 @@ export const useGameUiStore = create<GameUiState>((set) => ({
   },
   setCombo: (combo) => {
     set({ combo });
+  },
+  setDash: (dash) => {
+    set({ dash });
   },
   setRunStats: (runStats) => {
     set({ runStats });
@@ -276,6 +290,7 @@ export const useGameUiStore = create<GameUiState>((set) => ({
       wave: INITIAL_WAVE_STATE,
       waveAnnouncement: INITIAL_WAVE_ANNOUNCEMENT_STATE,
       combo: INITIAL_COMBO_STATE,
+      dash: INITIAL_DASH_STATE,
       runStats: INITIAL_RUN_STATS,
       popups: INITIAL_POPUP_STATE,
       isOptionsOpen: false
