@@ -58,15 +58,15 @@ export const IntelBlock = ({
   visual
 }: IntelBlockProps) => (
   <div className={cn("@container w-full", className)}>
-    <div className="flex min-h-full flex-col justify-center gap-9 @lg:flex-row @lg:items-center @lg:justify-start">
-      <div className="grid w-40 shrink-0 place-items-center @lg:w-auto @lg:flex-[0.8]">
+    <div className="intel-layout flex min-h-full flex-col justify-center gap-9 @lg:flex-row @lg:items-center @lg:justify-start">
+      <div className="intel-art grid w-40 shrink-0 place-items-center @lg:w-auto @lg:flex-[0.8]">
         {visual}
       </div>
-      <div className="flex min-w-0 flex-col gap-5 @lg:flex-[1.1]">
+      <div className="intel-copy flex min-w-0 flex-col gap-5 @lg:flex-[1.1]">
         <span className="text-xs font-bold uppercase tracking-[0.3em] text-[var(--game-accent)]">
           {eyebrow}
         </span>
-        <Title className="flex flex-col gap-4 text-4xl font-bold uppercase italic leading-[0.9] tracking-[0.02em] text-[var(--game-ink)] after:h-1.5 after:w-20 after:-skew-x-12 after:bg-[var(--game-accent)] after:content-[''] @2xl:text-5xl @4xl:text-6xl">
+        <Title className="intel-name text-4xl uppercase italic leading-none tracking-[0.02em] text-[var(--game-ink)] @2xl:text-5xl @4xl:text-6xl">
           {name}
         </Title>
         {summary && (
@@ -78,7 +78,7 @@ export const IntelBlock = ({
           {description}
         </Description>
         {rows.length > 0 && (
-          <div className="flex flex-col">
+          <div className="intel-stats flex flex-col">
             {rows.map((row) => (
               <div
                 className="flex items-center justify-between gap-8 border-b border-white/5 py-3 last:border-b-0"
