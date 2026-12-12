@@ -29,8 +29,7 @@ export type EnemyBullet = {
   collisionCategory: CollisionCategory;
 };
 
-const FULL_SCALE =
-  ENEMY_BULLET_VISUAL.DISPLAY_SIZE / ENEMY_BULLET_VISUAL.TEXTURE_SIZE;
+const FULL_SCALE = ENEMY_BULLET_VISUAL.DISPLAY_SCALE;
 
 /**
  * Every enemy bullet in the arena lives here.
@@ -92,6 +91,8 @@ export class EnemyBulletPool {
     bullet.velocityY = directionY * speed;
     bullet.ageMs = 0;
     bullet.view.setPosition(x, y);
+    // Bullets fly straight, so facing the path once at spawn is enough.
+    bullet.view.setRotation(Math.atan2(directionY, directionX));
     bullet.view.setScale(FULL_SCALE * ENEMY_BULLET_VISUAL.SPAWN_SCALE_RATIO);
     bullet.view.setActive(true);
     bullet.view.setVisible(true);
@@ -189,6 +190,12 @@ export class EnemyBulletPool {
   private createBullet(poolIndex: number): EnemyBullet {
     const view = this.scene.add.image(0, 0, ENEMY_BULLET_VISUAL.TEXTURE_KEY);
 
+    // The origin is the point that sits at x/y and that rotation turns around.
+    // Placing it on the shell, not mid-texture, keeps the hitbox on the shell.
+    view.setOrigin(
+      ENEMY_BULLET_VISUAL.CENTER_X / ENEMY_BULLET_VISUAL.TEXTURE_WIDTH,
+      ENEMY_BULLET_VISUAL.CENTER_Y / ENEMY_BULLET_VISUAL.TEXTURE_HEIGHT
+    );
     view.setScale(FULL_SCALE);
     view.setDepth(FX_DEPTHS.ENEMY_BULLETS);
     view.setActive(false);
