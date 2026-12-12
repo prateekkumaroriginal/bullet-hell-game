@@ -1,3 +1,4 @@
+import lighting from "./orbit-lighting.glsl?raw";
 import { GAME_DESIGN_WIDTH, GAME_DESIGN_HEIGHT } from "@/game/config/game-window-config";
 import planetFragment from "./planet.frag?raw";
 import rockVertex from "./asteroid.vert?raw";
@@ -32,7 +33,7 @@ export function createOrbitRenderer(gl: WebGL2RenderingContext) {
     ] as const) {
       const shader = gl.createShader(type);
       if (!shader) throw new Error("WebGL shader unavailable");
-      gl.shaderSource(shader, source);
+      gl.shaderSource(shader, source.replace('#include "orbit-lighting.glsl"', lighting));
       gl.compileShader(shader);
       gl.attachShader(handle, shader);
       gl.deleteShader(shader);
@@ -84,7 +85,8 @@ export function createOrbitRenderer(gl: WebGL2RenderingContext) {
       gl.UNSIGNED_BYTE,
       noise
     );
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.uniform1i(gl.getUniformLocation(planet.handle, "grain"), 0);
     texture(1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sky);

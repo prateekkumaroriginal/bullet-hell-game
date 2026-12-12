@@ -1,5 +1,5 @@
-.main-menu {
-  container-type: size;
+[data-screen-root],
+.orbit-dialog {
   --game-skew: -9deg;
   --orbit-silver: #e5ebf5;
   --orbit-entry: 900ms cubic-bezier(0.14, 0.79, 0.24, 1);
@@ -12,10 +12,29 @@
   --orbit-label-indent: 2.2;
   --orbit-item-gap: 0.33;
   --orbit-active-offset: 0.8;
+  --game-accent: var(--orbit-silver);
+  --panel-ink: #c6d0df;
+  --silver-fill: linear-gradient(110deg, white, var(--orbit-silver) 75%, #aebdce);
+  --row-glass: linear-gradient(100deg, #25334999, #101829d9);
+  --secondary-title: min(7.3vw, 12vh);
+  --row-height: min(5.1vw, 8.3vh);
+  --row-type: min(1.75vw, 3vh);
+  --row-gap: min(0.6vw, 1vh);
+  --page-gap: min(3vw, 4.4vh);
+  --menu-width: min(42vw, 78vh);
+  --side-inset: 7.3vw;
+  --row-padding: 2vw;
+  --panel-padding: min(2vw, 3vh);
+  --panel-fill: linear-gradient(135deg, #152031ef, #060b16df);
+  --screen-shade: linear-gradient(90deg, #01040aee, #050b1940);
 }
 
-.main-menu canvas,
-.main-menu::after {
+[data-screen-root] {
+  container-type: size;
+}
+
+[data-screen-root] > canvas,
+[data-screen-root]:has(> canvas)::after {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -23,7 +42,7 @@
   pointer-events: none;
 }
 
-.main-menu::after {
+[data-screen-root]:has(> canvas)::after {
   content: "";
   background:
     linear-gradient(90deg, #010409cd, #01040977 30%, transparent 44%),
@@ -52,7 +71,8 @@
   letter-spacing: normal;
 }
 
-.main-menu__title span {
+.main-menu__title span,
+.orbit-title span {
   background: linear-gradient(168deg, white 13%, #eef2f8 39%, #a9b5c6 68%, #f7fbff 88%);
   background-clip: text;
   color: transparent;
@@ -83,8 +103,9 @@
   background: linear-gradient(90deg, #2631464a, transparent);
 }
 
-.main-menu .screen-button::after {
-  background: linear-gradient(110deg, white, var(--orbit-silver) 75%, #aebdce);
+.orbit-dialog .screen-button::after,
+[data-screen-root] .screen-button::after {
+  background: var(--silver-fill);
 }
 
 .main-menu .screen-button:is(:hover, :focus-within),
@@ -115,4 +136,196 @@
 .main-menu__buttons:not(:focus-within):not(:has(button:hover))
   .screen-button:first-child::after {
   transform: skewX(var(--game-skew)) scaleX(1);
+}
+
+[data-screen-root]:not([data-screen="main"]) .screen-button {
+  font-style: normal;
+  color: var(--panel-ink);
+  letter-spacing: 0.12em;
+}
+[data-screen-root]:not([data-screen="main"]) .screen-button::before {
+  background: var(--row-glass);
+}
+[data-screen-root]
+  .screen-button:is(:hover, :focus-within, [data-active="true"]):not(:disabled) {
+  color: var(--game-void);
+}
+[data-screen-root] .screen-button:focus-within::after {
+  transform: skewX(var(--game-skew)) scaleX(1);
+}
+
+.orbit-title {
+  font:
+    400 var(--secondary-title) / 1.1 Anton,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: normal;
+}
+.orbit-title span {
+  display: inline-block;
+  transform: skewX(var(--game-skew));
+  padding-inline: 0.045em;
+}
+.orbit-menu {
+  display: flex;
+  align-items: center;
+  gap: var(--page-gap);
+  padding-inline: var(--side-inset);
+  background: linear-gradient(90deg, #01040a85, transparent 66%);
+}
+.orbit-menu__stack,
+.orbit-menu .orbit-menu__rows {
+  display: flex;
+  flex-direction: column;
+  width: var(--menu-width);
+}
+.orbit-menu__stack {
+  gap: var(--page-gap);
+}
+.orbit-menu .orbit-menu__rows {
+  gap: var(--row-gap);
+}
+.orbit-menu .screen-button {
+  padding-inline: var(--row-padding);
+  height: var(--row-height);
+  font-size: var(--row-type);
+}
+.orbit-menu .orbit-menu__back {
+  width: calc(var(--menu-width) * 0.54);
+  height: calc(var(--row-height) * 0.82);
+  font-size: calc(var(--row-type) * 0.85);
+  justify-content: flex-start;
+}
+.stage-select .screen-button:disabled {
+  opacity: 0.77;
+}
+.stage-select__number {
+  font-size: 1.2em;
+  opacity: 0.67;
+}
+.stage-select__status {
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  font-size: 0.69em;
+  letter-spacing: 0.13em;
+}
+.stage-select__status svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+[data-screen-root]:not(:has(> canvas)) .options-menu {
+  background: var(--screen-shade);
+}
+.pause-menu {
+  gap: min(1.75rem, 3vh);
+}
+.pause-menu__heading {
+  gap: min(1.25rem, 1.5vh);
+}
+.pause-menu .screen-button {
+  height: min(3rem, 7.8vh);
+  font-size: min(1.25rem, 3vh);
+}
+.pause-menu .skill-chip {
+  --skill-paper: #efe6d2;
+  --skill-ink: #121212;
+}
+.archive-screen {
+  padding: var(--page-gap) var(--side-inset);
+  gap: var(--panel-padding);
+  background: #03091266;
+}
+.archive-screen .orbit-title {
+  font-size: calc(var(--secondary-title) * 0.79);
+}
+.archive-screen .game-panel {
+  background: var(--panel-fill);
+}
+.archive-panel {
+  padding: var(--panel-padding);
+}
+.archive-screen .archive-tile {
+  height: min(23vh, 12rem);
+  padding: var(--row-gap);
+  gap: var(--row-gap);
+}
+.archive-screen .archive-tile > :first-child {
+  max-height: 65%;
+  max-width: 82%;
+  object-fit: contain;
+}
+.archive-panel .text-zinc-500 {
+  color: #aab6ca;
+}
+
+[data-screen-root] .result-screen:not([data-tone="danger"]) .result-ticker {
+  background: var(--silver-fill);
+}
+[data-screen-root] .result-hero__value {
+  background: var(--silver-fill);
+  background-clip: text;
+  color: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-menu__stack,
+  .archive-screen > header {
+    animation: orbit-enter var(--game-sweep-duration) var(--game-sweep-ease);
+  }
+}
+
+.orbit-dialog.game-panel {
+  background: var(--panel-fill);
+}
+.orbit-dialog .screen-button {
+  font-style: normal;
+  letter-spacing: 0.12em;
+}
+.orbit-dialog .screen-button::before {
+  background: var(--row-glass);
+}
+.intel-copy .intel-name {
+  font-family: Anton, sans-serif;
+  font-weight: 400;
+}
+.archive-screen .archive-tile__name {
+  font-style: normal;
+  font-size: clamp(0.68rem, 1.18vw, 1rem);
+  padding-inline: 0.48em;
+}
+
+/* On compact panels put the illustration beside the heading and let stats span both columns. */
+@container (width < 32rem) {
+  .archive-panel .intel-layout {
+    display: grid;
+    grid-template-columns: 1fr 25%;
+    gap: var(--row-gap) var(--panel-padding);
+    align-content: center;
+  }
+  .archive-panel .intel-art {
+    grid-area: 1/2/3/3;
+    width: 100%;
+  }
+  .archive-panel .intel-copy {
+    display: contents;
+  }
+  .archive-panel .intel-copy > :nth-child(n + 3) {
+    grid-column: 1/-1;
+  }
+  .archive-panel .intel-name {
+    font-size: min(6vh, 2rem);
+  }
+  .archive-panel .intel-stats > div {
+    padding-block: var(--row-gap);
+    gap: var(--row-gap);
+  }
+  .archive-panel .intel-stats span {
+    font-size: 0.88rem;
+  }
+}
+
+
+.result-actions .screen-button {
+  font-size: min(1.65vw, 1.25rem);
+  padding-inline: var(--row-padding);
 }

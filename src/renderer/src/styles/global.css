@@ -799,8 +799,8 @@ html {
 .skill-slot,
 .skill-chip,
 .popup-toast {
-  --skill-paper: #efe6d2;
-  --skill-ink: #121212;
+  --skill-paper: var(--game-ink);
+  --skill-ink: var(--game-void);
   --skill-art-light: var(--skill-paper);
   --skill-art-ink: var(--skill-ink);
 }
@@ -1007,7 +1007,7 @@ html {
   }
 }
 
-@media (max-width: 48rem) {
+@media (max-width: 48rem), (max-height: 46rem) {
   .result-screen {
     --result-ticker-top: 3.5rem;
     --result-ticker-height: 4.75rem;

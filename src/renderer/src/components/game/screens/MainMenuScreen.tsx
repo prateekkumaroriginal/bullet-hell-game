@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import { SilverOrbit } from "./orbit/SilverOrbit";
-import "./orbit/main-menu.css";
 import { GAME_TITLE, SAVE_ERROR_DIALOG } from "@/game/config/screen-ui-config";
 import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
@@ -65,7 +63,6 @@ export const MainMenuScreen = () => {
 
   return (
     <ScreenFrame className="main-menu overflow-hidden">
-      <SilverOrbit />
       <div className="main-menu__content">
         <h1 className="main-menu__title" aria-label={GAME_TITLE}>
           <span>{TITLE_FIRST_WORD}</span>
