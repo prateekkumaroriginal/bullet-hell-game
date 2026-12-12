@@ -166,7 +166,14 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
       useGameUiStore.getState().setDash(dash);
     }
   );
+  const removeBossListener = onGameplayEvent(
+    GAMEPLAY_EVENTS.BOSS_CHANGED,
+    (boss) => {
+      useGameUiStore.getState().setBoss(boss);
+    }
+  );
   return () => {
+    removeBossListener();
     removeDashListener();
     removeComboListener();
     removeGameStartedListener();

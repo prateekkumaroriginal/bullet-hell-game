@@ -35,6 +35,20 @@ export const STAGE_DEFINITIONS = [
         spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 10 }],
         spawnCooldownMs: 700,
       },
+      // Boss wave: the Warden, with a thin trickle of Chasers to keep the
+      // experience (and repair drops) coming during the fight.
+      {
+        spawns: [
+          { enemyTypeId: ENEMY_TYPE_IDS.WARDEN, count: 1 },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.CHASER,
+            count: 4,
+            delayMs: 7000,
+            spawnCooldownMs: 5000
+          }
+        ],
+        spawnCooldownMs: 1000
+      }
     ],
   },
   {

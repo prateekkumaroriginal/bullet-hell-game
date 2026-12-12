@@ -12,6 +12,9 @@ export const SFX_IDS = {
   ENEMY_HIT: "enemyHit",
   ENEMY_KILLED: "enemyKilled",
   ENEMY_FIRE: "enemyFire",
+  BOSS_WARNING: "bossWarning",
+  BOSS_PHASE: "bossPhase",
+  BOSS_DEFEATED: "bossDefeated",
   PLAYER_DAMAGED: "playerDamaged",
   PLAYER_DASH: "playerDash",
   PLAYER_DESTROYED: "playerDestroyed",
@@ -570,6 +573,91 @@ export const SFX_DEFINITIONS = {
       },
       chime(NOTE_HZ.E5, 0, 0.4, 0.6),
       chime(NOTE_HZ.A5, 0.03, 0.45, 0.6)
+    ]
+  },
+  // A two-tone siren: the same pair of low notes, three times.
+  [SFX_IDS.BOSS_WARNING]: {
+    durationS: 1.5,
+    volume: 0.5,
+    minIntervalMs: 1000,
+    rateJitter: 0,
+    layers: [
+      chime(NOTE_HZ.A3, 0, 0.22, 0.9),
+      chime(NOTE_HZ.E4, 0.24, 0.22, 0.9),
+      chime(NOTE_HZ.A3, 0.5, 0.22, 0.9),
+      chime(NOTE_HZ.E4, 0.74, 0.22, 0.9),
+      chime(NOTE_HZ.A3, 1, 0.22, 0.9),
+      chime(NOTE_HZ.E4, 1.24, 0.24, 0.9)
+    ]
+  },
+  // A power-up growl: a rising saw under a short burst of noise.
+  [SFX_IDS.BOSS_PHASE]: {
+    durationS: 0.7,
+    volume: 0.5,
+    minIntervalMs: 500,
+    rateJitter: 0,
+    layers: [
+      {
+        kind: "tone",
+        wave: "sawtooth",
+        startHz: 70,
+        endHz: 300,
+        startS: 0,
+        durationS: 0.6,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.6
+      },
+      {
+        kind: "noise",
+        filter: "bandpass",
+        startHz: 300,
+        endHz: 1800,
+        q: 0.9,
+        startS: 0,
+        durationS: 0.5,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.5
+      }
+    ]
+  },
+  // A long falling boom with a noisy crack on top.
+  [SFX_IDS.BOSS_DEFEATED]: {
+    durationS: 1.6,
+    volume: 0.7,
+    minIntervalMs: 800,
+    rateJitter: 0,
+    layers: [
+      {
+        kind: "tone",
+        wave: "sine",
+        startHz: 160,
+        endHz: 28,
+        startS: 0,
+        durationS: 1.5,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.9
+      },
+      {
+        kind: "tone",
+        wave: "triangle",
+        startHz: 420,
+        endHz: 50,
+        startS: 0,
+        durationS: 0.9,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.5
+      },
+      {
+        kind: "noise",
+        filter: "lowpass",
+        startHz: 2400,
+        endHz: 120,
+        q: 0.7,
+        startS: 0,
+        durationS: 1.1,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.6
+      }
     ]
   },
   [SFX_IDS.WAVE_START]: {

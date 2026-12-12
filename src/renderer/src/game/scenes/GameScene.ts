@@ -172,6 +172,14 @@ export class GameScene extends Phaser.Scene {
       this.combatFx?.enemyFired(x, y, typeId);
       combatAudio.enemyFired(x, y, typeId);
     },
+    bossPhaseChanged: (x, y, typeId, radius) => {
+      this.combatFx?.bossPhaseChanged(x, y, typeId, radius);
+      combatAudio.bossPhaseChanged(x, y, typeId, radius);
+    },
+    bossDefeated: (x, y, typeId, radius) => {
+      this.combatFx?.bossDefeated(x, y, typeId, radius);
+      combatAudio.bossDefeated(x, y, typeId, radius);
+    },
     playerDamaged: (x, y) => {
       this.combatFx?.playerDamaged(x, y);
       combatAudio.playerDamaged(x, y);
@@ -756,6 +764,7 @@ export class GameScene extends Phaser.Scene {
     );
 
     this.orbitalController?.resolveEnemyHits(this.enemyController, deathDrops);
+    this.enemyController.resolveBossDefeat(deathDrops);
 
     for (const deathDrop of deathDrops) {
       for (

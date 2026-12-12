@@ -12,8 +12,11 @@ import rusherPreviewUrl from "../../../../../assets/enemies/previews/rusher-prev
 import rusherTextureUrl from "../../../../../assets/enemies/rusher.png?url";
 import tankPreviewUrl from "../../../../../assets/enemies/previews/tank-preview.png?url";
 import tankTextureUrl from "../../../../../assets/enemies/tank.png?url";
+import wardenPreviewUrl from "../../../../../assets/enemies/previews/warden-preview.png?url";
+import wardenTextureUrl from "../../../../../assets/enemies/warden.png?url";
 import {
   aimedShot,
+  burst,
   fan,
   ring,
   spiral,
@@ -34,6 +37,13 @@ export const ENEMY_INTRO_DELAY_MS = 1000;
 export const ENEMY_SPAWN_TELEGRAPH_MS = 700;
 /** Opacity the fading-in enemy reaches just before it becomes solid. */
 export const ENEMY_SPAWN_TELEGRAPH_MAX_ALPHA = 0.55;
+
+/** A boss is announced for longer than a normal enemy: it is the main event. */
+export const BOSS_SPAWN_TELEGRAPH_MS = 1800;
+/** Gap between the top wall and a boss when it appears. */
+export const BOSS_SPAWN_TOP_MARGIN = 110;
+/** Breathing room after a boss changes phase, before its new attacks start. */
+export const BOSS_PHASE_CHANGE_PAUSE_MS = 1400;
 
 export const ENEMY_SEPARATION_RADIUS_MULTIPLIER = 1.175;
 export const ENEMY_SEPARATION_STRENGTH = 0.5;
@@ -84,6 +94,23 @@ export type EnemyAttackDefinition = {
   patterns: readonly BulletPatternDefinition[];
 };
 
+/**
+ * One stage of a boss fight. When the boss's health falls to `healthRatio`
+ * of its maximum, it switches to this phase's speed, movement and attacks.
+ */
+export type BossPhaseDefinition = {
+  /** 1 for the opening phase; later phases use smaller values, e.g. 0.5. */
+  healthRatio: number;
+  moveSpeed: number;
+  movement: EnemyMovementDefinition;
+  attack: EnemyAttackDefinition;
+};
+
+export type BossDefinition = {
+  /** In fight order: the first phase starts at full health. */
+  phases: readonly [BossPhaseDefinition, ...BossPhaseDefinition[]];
+};
+
 export type EnemyDefinition = {
   id: EnemyTypeId;
   name: string;
@@ -103,7 +130,36 @@ export type EnemyDefinition = {
   movement: EnemyMovementDefinition;
   /** Present only on enemies that shoot. */
   attack?: EnemyAttackDefinition;
+  /**
+   * Present only on bosses. A boss is an ordinary enemy in the same pool, plus
+   * phases, a health bar on the HUD and a few rules of its own (it appears at
+   * the top of the arena, is not pushed around, and ends its wave when it dies).
+   */
+  boss?: BossDefinition;
 };
+
+type BossOptions<Id extends EnemyTypeId> = Omit<
+  EnemyDefinition,
+  "id" | "moveSpeed" | "movement" | "attack" | "boss"
+> & {
+  id: Id;
+  phases: BossDefinition["phases"];
+};
+
+/**
+ * Builds a boss definition. The opening phase also fills in the ordinary
+ * `moveSpeed`, `movement` and `attack` fields, so a boss is written once.
+ */
+const defineBoss = <Id extends EnemyTypeId>({
+  phases,
+  ...enemy
+}: BossOptions<Id>) => ({
+  ...enemy,
+  moveSpeed: phases[0].moveSpeed,
+  movement: phases[0].movement,
+  attack: phases[0].attack,
+  boss: { phases }
+});
 
 const CHASE_MOVEMENT = {
   kind: ENEMY_MOVEMENT_KINDS.CHASE
@@ -244,8 +300,83 @@ export const ENEMY_DEFINITIONS = {
         })
       ]
     }
-  }
+  },
+  // Stage 1 boss: a gunship that teaches every pattern met so far, one at a
+  // time, then mixes them once it is hurt.
+  [ENEMY_TYPE_IDS.WARDEN]: defineBoss({
+    id: ENEMY_TYPE_IDS.WARDEN,
+    name: "Warden",
+    intel: {
+      description: "The gunship guarding the Outer Rim. It holds its distance and rakes the arena with fans and rings. Below half hull it speeds up and adds spirals.",
+      speed: "Slow",
+      behavior: "Keeps range, two phases",
+      threat: "Boss"
+    },
+    radius: 58,
+    maxHealth: 45,
+    experienceOrbCount: 12,
+    experienceValuePerOrb: 1,
+    healthDropChance: 0,
+    phases: [
+      {
+        healthRatio: 1,
+        moveSpeed: 70,
+        movement: {
+          kind: ENEMY_MOVEMENT_KINDS.KEEP_RANGE,
+          preferredRange: 360,
+          rangeTolerance: 60,
+          strafeSpeedRatio: 0.7
+        },
+        attack: {
+          cooldownMs: 1800,
+          firstVolleyDelayMs: 900,
+          firstVolleyJitterMs: 0,
+          windupMs: 600,
+          patterns: [
+            fan({ bulletCount: 5, spreadRadians: 0.9, bulletSpeed: 210 }),
+            burst({ bulletSpeed: 280, shotCount: 4, shotIntervalMs: 130 }),
+            ring({ bulletCount: 14, bulletSpeed: 150 })
+          ]
+        }
+      },
+      {
+        healthRatio: 0.5,
+        moveSpeed: 100,
+        movement: {
+          kind: ENEMY_MOVEMENT_KINDS.KEEP_RANGE,
+          preferredRange: 330,
+          rangeTolerance: 60,
+          strafeSpeedRatio: 0.9
+        },
+        attack: {
+          cooldownMs: 1350,
+          firstVolleyDelayMs: 0,
+          firstVolleyJitterMs: 0,
+          windupMs: 480,
+          patterns: [
+            fan({ bulletCount: 7, spreadRadians: 1.2, bulletSpeed: 230 }),
+            ring({ bulletCount: 16, bulletSpeed: 155 }),
+            ring({ bulletCount: 16, bulletSpeed: 155, gapAtTarget: true }),
+            spiral({
+              armCount: 4,
+              shotCount: 10,
+              shotIntervalMs: 100,
+              turnRadiansPerShot: 0.18,
+              bulletSpeed: 180
+            })
+          ]
+        }
+      }
+    ]
+  })
 } as const satisfies Record<EnemyTypeId, EnemyDefinition>;
+
+/** Looks an enemy up as the general type, so optional fields can be read. */
+export const getEnemyDefinition = (enemyTypeId: EnemyTypeId): EnemyDefinition =>
+  ENEMY_DEFINITIONS[enemyTypeId];
+
+export const isBossEnemyType = (enemyTypeId: EnemyTypeId): boolean =>
+  getEnemyDefinition(enemyTypeId).boss !== undefined;
 
 export const ENEMY_SPRITE_DEFINITIONS = {
   [ENEMY_TYPE_IDS.CHASER]: {
@@ -316,6 +447,20 @@ export const ENEMY_SPRITE_DEFINITIONS = {
     frameRate: 8,
     repeat: -1,
     displaySize: 64,
+    forwardRotationOffsetRadians: Math.PI / 2
+  },
+  [ENEMY_TYPE_IDS.WARDEN]: {
+    textureKey: "warden",
+    textureUrl: wardenTextureUrl,
+    previewUrl: wardenPreviewUrl,
+    animationKey: "warden-move",
+    frameWidth: 176,
+    frameHeight: 176,
+    frameStart: 0,
+    frameEnd: 7,
+    frameRate: 8,
+    repeat: -1,
+    displaySize: 176,
     forwardRotationOffsetRadians: Math.PI / 2
   }
 } as const satisfies Record<EnemyTypeId, EnemySpriteDefinition>;

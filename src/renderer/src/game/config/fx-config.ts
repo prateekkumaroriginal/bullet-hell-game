@@ -1,5 +1,6 @@
 import { ENEMY_BULLET_FX_COLOR } from "./enemy-bullet-config";
 import {
+  BOSS_SPAWN_TELEGRAPH_MS,
   ENEMY_SPAWN_TELEGRAPH_MS,
   ENEMY_TYPE_IDS,
   type EnemyTypeId
@@ -54,7 +55,8 @@ export const ENEMY_FX_PALETTES = {
   [ENEMY_TYPE_IDS.RUSHER]: { primary: 0xffb020, secondary: 0xfff2b0 },
   [ENEMY_TYPE_IDS.TANK]: { primary: 0x9b5cff, secondary: 0x6ff3ff },
   [ENEMY_TYPE_IDS.GUNNER]: { primary: 0xff3fa4, secondary: 0xffc1e3 },
-  [ENEMY_TYPE_IDS.PULSAR]: { primary: 0x3d6bff, secondary: 0xa9c0ff }
+  [ENEMY_TYPE_IDS.PULSAR]: { primary: 0x3d6bff, secondary: 0xa9c0ff },
+  [ENEMY_TYPE_IDS.WARDEN]: { primary: 0xff2d3d, secondary: 0xffb0a8 }
 } as const satisfies Record<EnemyTypeId, EnemyFxPalette>;
 
 /** Larger enemies get bigger explosions; scale is relative to this radius. */
@@ -123,6 +125,30 @@ export const RING_FX_PRESETS = {
     startAlpha: 0.4,
     endAlpha: 1
   },
+  /** The same closing ring, stretched over a boss's longer announcement. */
+  BOSS_SPAWN_WARNING: {
+    durationMs: BOSS_SPAWN_TELEGRAPH_MS,
+    startScale: 1.1,
+    endScale: 0.3,
+    startAlpha: 0.45,
+    endAlpha: 1
+  },
+  /** Shockwave when a boss changes phase. */
+  BOSS_PHASE_CHANGE: {
+    durationMs: 620,
+    startScale: 0.3,
+    endScale: 2.4,
+    startAlpha: 1,
+    endAlpha: 0
+  },
+  /** The big one: a boss going down. Played several times, staggered by size. */
+  BOSS_DEATH: {
+    durationMs: 900,
+    startScale: 0.2,
+    endScale: 2.1,
+    startAlpha: 1,
+    endAlpha: 0
+  },
   /** A quick outward pop the moment the enemy becomes solid. */
   ENEMY_SPAWN: {
     durationMs: 240,
@@ -168,7 +194,20 @@ export const RING_FX_PRESETS = {
   }
 } as const satisfies Record<string, RingFxPreset>;
 
+export const BOSS_FX = {
+  /** Rings in the death shockwave, each larger than the last. */
+  DEATH_RING_COUNT: 3,
+  DEATH_RING_SCALE_STEP: 0.3,
+  /** Extra explosion bursts scattered over the hull. */
+  DEATH_BURST_COUNT: 5,
+  DEATH_FLASH_COLOR: 0xffffff
+} as const;
+
 export const CAMERA_SHAKE = {
+  BOSS_PHASE_MS: 260,
+  BOSS_PHASE_INTENSITY: 0.008,
+  BOSS_DEATH_MS: 700,
+  BOSS_DEATH_INTENSITY: 0.016,
   ENEMY_DEATH_MS: 90,
   ENEMY_DEATH_INTENSITY: 0.0025,
   LARGE_ENEMY_DEATH_INTENSITY: 0.006,

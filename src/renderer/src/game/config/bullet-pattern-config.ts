@@ -69,6 +69,23 @@ export const aimedShot = (options: {
   ...SINGLE_SHOT
 });
 
+/**
+ * A short stream of single bullets along one line. The angle is locked when
+ * the volley starts, so stepping sideways clears the whole stream.
+ */
+export const burst = (options: {
+  bulletSpeed: number;
+  shotCount: number;
+  shotIntervalMs: number;
+}): BulletPatternDefinition => ({
+  shape: { kind: BULLET_SHAPE_KINDS.SINGLE },
+  bulletSpeed: options.bulletSpeed,
+  angleOffsetRadians: 0,
+  shotCount: options.shotCount,
+  shotIntervalMs: options.shotIntervalMs,
+  turnRadiansPerShot: 0
+});
+
 /** A spread of bullets centred on the target. */
 export const fan = (options: {
   bulletCount: number;
