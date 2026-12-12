@@ -1,3 +1,5 @@
+import { SilverOrbit } from "./screens/orbit/SilverOrbit";
+import "./screens/orbit/main-menu.css";
 import { type CSSProperties, useEffect } from "react";
 import {
   emitGameplayCommand,
@@ -139,12 +141,19 @@ export const GameScreens = () => {
     return null;
   }
 
+  // Keep the same WebGL context while navigating the title menus.
+  // Options opened from Pause should keep the frozen game behind it.
+  const showOrbit =
+    gamePhase === GAME_SESSION_PHASES.IDLE ||
+    gamePhase === GAME_SESSION_PHASES.STAGE_SELECT ||
+    gamePhase === GAME_SESSION_PHASES.ARCHIVE;
   const ActiveScreen = SCREEN_COMPONENTS[activeScreen];
 
   return (
     <div
       className="absolute inset-0 overflow-hidden text-zinc-100"
       data-screen-root="true"
+      data-screen={activeScreen}
       style={{ zIndex: SCREEN_BACKDROP.Z_INDEX }}
     >
       <ScreenBackdrop
@@ -152,6 +161,7 @@ export const GameScreens = () => {
         isBlurred={BLURRED_BACKDROP_SCREENS.has(phaseScreen)}
         key={phaseScreen}
       />
+      {showOrbit && <SilverOrbit />}
       <ActiveScreen />
     </div>
   );

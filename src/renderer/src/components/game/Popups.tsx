@@ -177,7 +177,7 @@ export const Popups = () => {
       }}
     >
       <DialogContent
-        className={`${POPUP_MODAL_ENTRANCE_CLASS} game-panel !left-[50vw] !top-[50vh] !w-[min(60rem,calc(100vw-4rem))] !max-w-none !translate-x-[-50%] !translate-y-[-50%] flex max-h-[calc(100vh-3rem)] overflow-y-auto rounded-none border-0 p-8 text-[var(--game-ink)] shadow-none ring-0 max-md:!w-[min(42rem,calc(100vw-2rem))] max-md:p-5`}
+        className={`${POPUP_MODAL_ENTRANCE_CLASS} orbit-dialog game-panel !left-[50vw] !top-[50vh] !w-[min(60rem,calc(100vw-4rem))] !max-w-none !translate-x-[-50%] !translate-y-[-50%] flex max-h-[calc(100vh-3rem)] overflow-y-auto rounded-none border-0 p-8 text-[var(--game-ink)] shadow-none ring-0 max-md:!w-[min(42rem,calc(100vw-2rem))] max-md:p-5`}
         onAnimationEnd={(event) => {
           if (
             event.target !== event.currentTarget ||
