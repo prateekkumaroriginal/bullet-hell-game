@@ -63,10 +63,7 @@ export type EnemyAttackDefinition = {
   firstVolleyDelayMs: number;
   /** Random extra wait on the first volley, so a group does not fire as one. */
   firstVolleyJitterMs: number;
-  /**
-   * Charge-up shown before every volley. The enemy glows at its muzzle for
-   * this long, then fires. This is the player's cue to start moving.
-   */
+  /** Muzzle glow duration before firing. Zero fires as soon as the cooldown ends. */
   windupMs: number;
   /** Volleys cycle through this list in order. */
   patterns: readonly BulletPatternDefinition[];
@@ -183,7 +180,7 @@ export const ENEMY_DEFINITIONS = {
       cooldownMs: 2200,
       firstVolleyDelayMs: 1200,
       firstVolleyJitterMs: 800,
-      windupMs: 450,
+      windupMs: 0,
       patterns: [{ kind: BULLET_PATTERN_KINDS.AIMED, bulletSpeed: 250 }]
     }
   }
