@@ -12,20 +12,12 @@ import {
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
 import { useSettingsStore } from "@/game/state/use-settings-store";
 import { cn } from "@/lib/utils";
-import {
-  ScreenButton,
-  ScreenCenter,
-  ScreenMenuGrid,
-  ScreenTitle
-} from "./ScreenPrimitives";
+import { ScreenButton, ScreenFrame, ScreenMenuGrid, ScreenTitle } from "./ScreenPrimitives";
 
 const VOLUME_STEP = 1;
 const VOLUME_DECREASE_KEYS = new Set(["ArrowLeft", "a", "A"]);
 const VOLUME_INCREASE_KEYS = new Set(["ArrowRight", "d", "D"]);
-const VOLUME_PIPS = Array.from(
-  { length: VOLUME_STEP_MAX },
-  (_, pipIndex) => pipIndex
-);
+const VOLUME_PIPS = Array.from({ length: VOLUME_STEP_MAX }, (_, pipIndex) => pipIndex);
 
 /**
  * A setting row is a ScreenButton acting as a switch, so it joins the shared
@@ -133,10 +125,10 @@ export const OptionsScreen = () => {
   const closeOptions = useGameUiStore((state) => state.closeOptions);
 
   return (
-    <ScreenCenter>
-      <div className="flex flex-col items-center gap-7">
+    <ScreenFrame className="orbit-menu options-menu">
+      <div className="orbit-menu__stack">
         <ScreenTitle>OPTIONS</ScreenTitle>
-        <ScreenMenuGrid>
+        <ScreenMenuGrid className="orbit-menu__rows">
           {OPTION_ROWS.map((row, rowIndex) =>
             row.kind === OPTION_ROW_KINDS.VOLUME ? (
               <OptionVolume
@@ -154,9 +146,11 @@ export const OptionsScreen = () => {
               />
             )
           )}
-          <ScreenButton onClick={closeOptions}>BACK</ScreenButton>
         </ScreenMenuGrid>
+        <ScreenButton className="orbit-menu__back" onClick={closeOptions}>
+          BACK
+        </ScreenButton>
       </div>
-    </ScreenCenter>
+    </ScreenFrame>
   );
 };
