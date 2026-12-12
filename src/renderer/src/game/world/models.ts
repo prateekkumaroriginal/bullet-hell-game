@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, Color, IcosahedronGeometry,
+  CylinderGeometry, BoxGeometry, BufferAttribute, BufferGeometry, Color, IcosahedronGeometry,
   OctahedronGeometry, TorusGeometry
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -39,14 +39,27 @@ export function fighter(): BufferGeometry {
   const model = new Model();
   const f = FIGHTER;
   model.add(new OctahedronGeometry(), f.silver).scale(...f.hull);
-  model.add(new IcosahedronGeometry(), f.glass).scale(...f.canopy).translate(...f.canopyPosition);
+  model.add(new IcosahedronGeometry(), f.graphite).scale(...f.spine).translate(...f.spinePosition);
+  for (let i = 0; i < f.ventCount; i++) {
+    model.add(new BoxGeometry(...f.ventSize), f.armour)
+      .translate(0, f.ventStart + i * f.ventGap, f.ventHeight);
+  }
+  model.add(new IcosahedronGeometry(1, 1), f.glass).scale(...f.canopy).translate(...f.canopyPosition);
   for (const side of [-1, 1]) {
     const mount = (part: BufferGeometry, [x, y, z]: readonly number[]) =>
       part.translate(side * x, y, z);
     mount(model.add(new OctahedronGeometry(), f.silver)
       .scale(...f.wing).rotateZ(side * f.wingSweep), f.wingPosition);
-    mount(model.add(new IcosahedronGeometry(), f.steel).scale(...f.engine), f.enginePosition);
-    mount(model.add(new OctahedronGeometry(), PLAYER_FX.COLOR).scale(...f.exhaust), f.exhaustPosition);
+    mount(model.add(new OctahedronGeometry(), f.steel)
+      .scale(...f.blade).rotateZ(side * f.bladeSweep), f.bladePosition);
+    mount(model.add(new OctahedronGeometry(), f.silver)
+      .scale(...f.seam).rotateZ(side * f.bladeSweep), f.seamPosition);
+    mount(model.add(new OctahedronGeometry(), f.armour).scale(...f.tip), f.tipPosition);
+    mount(model.add(new OctahedronGeometry(), f.graphite)
+      .scale(...f.fin).rotateX(-f.finSweep).rotateY(side * f.finCant), f.finPosition);
+    mount(model.add(new IcosahedronGeometry(), f.armour).scale(...f.engine), f.enginePosition);
+    mount(model.add(new CylinderGeometry(...f.nozzle), f.graphite), f.nozzlePosition);
+    mount(model.add(new CylinderGeometry(...f.turbine), PLAYER_FX.COLOR), f.nozzlePosition);
     mount(model.add(new OctahedronGeometry(), PLAYER_FX.ACCENT_COLOR).scale(...f.stripe), f.stripePosition);
   }
   return model.build();

@@ -125,7 +125,7 @@ export const POPUP_DEFINITIONS = {
     mode: POPUP_MODES.MODAL,
     eyebrow: "Pilot Briefing",
     title: "Keep moving",
-    body: "Steer with WASD or arrows. Hold Q to dive or E to climb. Dim shots are far from your altitude. Aim with the cursor. Space or Shift dashes through danger.",
+    body: "Steer with WASD or arrows. Q dives and E climbs. Move the cursor over a ship to lock on, or to the screen edges to turn. Space or Shift dashes through danger.",
     presentation: {
       visual: POPUP_VISUALS.CONTROLS
     }

@@ -40,6 +40,7 @@ type Afterimage = {
 };
 
 export class PlayerController implements GameplayController {
+  heading = 0;
   private readonly movement = new Phaser.Math.Vector2();
   private readonly player: PlayerGameObject;
   private readonly cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -159,6 +160,7 @@ export class PlayerController implements GameplayController {
     this.updateDashTimers(delta);
     this.updateAfterimages(delta);
     this.updateMovementVector();
+    this.movement.rotate(this.heading);
     const vertical = Number(this.movementKeys?.climb.isDown ?? false) -
       Number(this.movementKeys?.dive.isDown ?? false);
     this.player.z = Phaser.Math.Clamp(
@@ -193,7 +195,7 @@ export class PlayerController implements GameplayController {
       PLAYER_RADIUS,
     );
 
-    this.player.setPosition(clampedPosition.x, clampedPosition.y);
+    this.player.setPosition(clampedPosition.x, clampedPosition.y, this.player.z);
   }
 
   /**
@@ -211,7 +213,7 @@ export class PlayerController implements GameplayController {
       PLAYER_RADIUS
     );
 
-    this.player.setPosition(clampedPosition.x, clampedPosition.y);
+    this.player.setPosition(clampedPosition.x, clampedPosition.y, this.player.z);
   }
 
   takeDamage(damageAmount: number): void {
@@ -318,15 +320,7 @@ export class PlayerController implements GameplayController {
     if (this.movement.lengthSq() > 0) {
       this.dashDirection.copy(this.movement).normalize();
     } else {
-      const pointer = this.scene.input.activePointer;
-
-      this.dashDirection.set(pointer.x - this.player.x, pointer.y - this.player.y);
-
-      if (this.dashDirection.lengthSq() === 0) {
-        this.dashDirection.set(0, -1);
-      } else {
-        this.dashDirection.normalize();
-      }
+      this.dashDirection.set(Math.sin(this.player.rotation), -Math.cos(this.player.rotation));
     }
 
     this.dashRemainingMs = PLAYER_DASH.DURATION_MS;
@@ -359,7 +353,7 @@ export class PlayerController implements GameplayController {
       this.spawnAfterimage();
     }
 
-    this.player.setPosition(clampedPosition.x, clampedPosition.y);
+    this.player.setPosition(clampedPosition.x, clampedPosition.y, this.player.z);
     this.dashRemainingMs -= stepMs;
   }
 

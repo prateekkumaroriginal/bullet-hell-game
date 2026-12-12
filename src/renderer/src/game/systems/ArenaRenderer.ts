@@ -49,7 +49,7 @@ export class ArenaRenderer implements GameplayController {
     private readonly scene: Phaser.Scene,
     private readonly arenaBounds: ArenaBounds
   ) {
-    this.world = WorldRenderer.create(scene.game.canvas);
+    this.world = WorldRenderer.create(scene);
     ensureFxTextures(scene);
 
     for (const layerDefinition of Object.values(STAR_LAYERS)) {
@@ -101,7 +101,7 @@ export class ArenaRenderer implements GameplayController {
 
     const focusOffsetX = this.focusX - centerX;
     const focusOffsetY = this.focusY - centerY;
-    this.world?.update(deltaSeconds, focusOffsetX, focusOffsetY);
+
 
     for (const layer of this.starLayers) {
       layer.driftX += layer.definition.driftX * deltaSeconds;

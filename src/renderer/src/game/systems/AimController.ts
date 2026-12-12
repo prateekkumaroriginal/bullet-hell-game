@@ -14,6 +14,7 @@ import { type GameplayController } from "./GameplayController";
 import { type PlayerGameObject } from "./PlayerController";
 
 export class AimController implements GameplayController {
+  flightAim?: Readonly<{ x: number; y: number }>;
   private readonly aimDirection = new Phaser.Math.Vector2();
   private readonly aimGuide: Phaser.GameObjects.Graphics;
 
@@ -34,8 +35,10 @@ export class AimController implements GameplayController {
 
     this.aimGuide.clear();
     this.updateAimDirection();
-    this.drawReticle();
-    this.drawAltitude(player);
+    if (!this.flightAim) {
+      this.drawReticle();
+      this.drawAltitude(player);
+    }
 
     if (this.aimDirection.lengthSq() === 0) {
       return;
@@ -45,6 +48,7 @@ export class AimController implements GameplayController {
     player.setRotation(
       this.aimDirection.angle() + PLAYER_SPRITE_FORWARD_ROTATION_OFFSET_RADIANS,
     );
+    if (this.flightAim) return;
     this.aimGuide.fillStyle(AIM_GUIDE_COLOR, AIM_GUIDE_ALPHA);
     this.drawDottedAimGuide(player);
   }
@@ -54,6 +58,10 @@ export class AimController implements GameplayController {
   }
 
   updateAimDirection(): void {
+    if (this.flightAim) {
+      this.aimDirection.set(this.flightAim.x, this.flightAim.y);
+      return;
+    }
     const player = this.getPlayer();
     const pointer = this.scene.input.activePointer;
 

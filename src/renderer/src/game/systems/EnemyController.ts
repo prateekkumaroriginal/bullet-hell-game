@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { distanceSquared as spatialDistanceSquared } from "./flight";
+import { distanceSquared as spatialDistanceSquared, segmentHitsSphere } from "./flight";
 import { BULLET_HIT_RADIUS } from "../config/bullet-config";
 import {
   BOSS_PULL_RING_INTERVAL_MS,
@@ -179,7 +179,6 @@ export class EnemyController implements GameplayController {
       }
 
       const hitDistance = enemy.radius + BULLET_HIT_RADIUS;
-      const hitDistanceSquared = hitDistance * hitDistance;
 
       for (let bulletIndex = bullets.length - 1; bulletIndex >= 0; bulletIndex -= 1) {
         const bullet = bullets[bulletIndex];
@@ -188,9 +187,7 @@ export class EnemyController implements GameplayController {
           continue;
         }
 
-        const distanceSquared = spatialDistanceSquared(bullet, enemy);
-
-        if (distanceSquared > hitDistanceSquared) {
+        if (!segmentHitsSphere(bullet.previous, bullet, enemy, hitDistance)) {
           continue;
         }
 
@@ -415,7 +412,7 @@ export class EnemyController implements GameplayController {
       const targetZ = target.z;
 
       this.chainVisitedSpawnIds.push(target.spawnId);
-      this.feedback.chainArced(fromX, fromY, targetX, targetY);
+      this.feedback.chainArced(fromX, fromY, targetX, targetY, fromZ, targetZ);
 
       this.collectDeathDrop(
         this.enemyPool.damageActive(nearestIndex, CHAIN_ARC_DAMAGE),

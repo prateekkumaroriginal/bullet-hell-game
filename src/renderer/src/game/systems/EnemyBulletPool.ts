@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { approachAltitude, distanceSquared, type Position3 } from "./flight";
+import { approachAltitude, segmentHitsSphere, type Position3 } from "./flight";
 import { FLIGHT } from "../config/flight-config";
 import {
   COLLISION_CATEGORIES,
@@ -21,6 +21,7 @@ import { ArenaBounds } from "./ArenaBounds";
 export type EnemyBullet = {
   view: Phaser.GameObjects.Image;
   poolIndex: number;
+  previous: Position3;
   x: number;
   y: number;
   z: number;
@@ -93,6 +94,9 @@ export class EnemyBulletPool {
 
     // Reused bullets must start with a clean visual state, even before update.
     bullet.view.clearTint().setAlpha(1);
+    bullet.previous.x = x;
+    bullet.previous.y = y;
+    bullet.previous.z = z;
     bullet.z = z;
     bullet.targetZ = this.getPlayer().z;
     bullet.x = x;
@@ -116,6 +120,9 @@ export class EnemyBulletPool {
     for (let index = this.activeBullets.length - 1; index >= 0; index -= 1) {
       const bullet = this.activeBullets[index];
 
+      bullet.previous.x = bullet.x;
+      bullet.previous.y = bullet.y;
+      bullet.previous.z = bullet.z;
       bullet.z = approachAltitude(
         bullet.z, bullet.targetZ, FLIGHT.enemyShotClimbSpeed * deltaSeconds
       );
@@ -177,7 +184,7 @@ export class EnemyBulletPool {
 
       const hitDistance = bullet.radius + radius;
 
-      if (distanceSquared(bullet, target) > hitDistance * hitDistance) {
+      if (!segmentHitsSphere(bullet.previous, bullet, target, hitDistance)) {
         continue;
       }
 
@@ -223,6 +230,7 @@ export class EnemyBulletPool {
     return {
       view,
       poolIndex,
+      previous: { x: 0, y: 0, z: 0 },
       x: 0,
       y: 0,
       z: 0,

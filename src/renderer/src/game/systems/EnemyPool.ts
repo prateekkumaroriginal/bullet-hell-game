@@ -289,7 +289,7 @@ export class EnemyPool {
       return this.killActive(activeEnemyIndex);
     }
 
-    this.feedback.enemyHit(enemy.x, enemy.y, enemy.typeId);
+    this.feedback.enemyHit(enemy.x, enemy.y, enemy.typeId, enemy.z);
     this.setEnemyHitFlash(enemy, ENEMY_HIT_FLASH_MS);
     this.updateBossPhase(enemy);
     return undefined;
@@ -317,7 +317,7 @@ export class EnemyPool {
     const enemy = this.activeEnemies[activeEnemyIndex];
     const wasBoss = enemy.bossPhases !== null;
 
-    this.feedback.enemyKilled(enemy.x, enemy.y, enemy.typeId, enemy.radius);
+    this.feedback.enemyKilled(enemy.x, enemy.y, enemy.typeId, enemy.radius, enemy.z);
 
     if (wasBoss) {
       this.feedback.bossDefeated(enemy.x, enemy.y, enemy.typeId, enemy.radius);

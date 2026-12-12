@@ -3,7 +3,8 @@ import test from "node:test";
 import {
   aimAltitude,
   approachAltitude,
-  distanceSquared
+  distanceSquared,
+  segmentHitsSphere
 } from "../src/renderer/src/game/systems/flight.ts";
 
 const shot = { x: 0, y: 0, z: 0, directionX: 1, directionY: 0 };
@@ -42,4 +43,12 @@ test("a perpendicular shot holds its altitude unless its edge touches a hull", (
   assert.equal(aimAltitude(up, [target], shotRadius), up.z);
   const tangent = { ...target, x: target.radius + shotRadius, y: -10 };
   assert.equal(aimAltitude(up, [tangent], shotRadius), tangent.z);
+});
+
+test("swept hits cross a hull between frames but stop at the end of the shot", () => {
+  const end = { x: 80, y: 0, z: 20 };
+  assert.equal(segmentHitsSphere(shot, end, target, shotRadius), true);
+  assert.equal(segmentHitsSphere(shot, end, { ...target, z: -10 }, shotRadius), false);
+  assert.equal(segmentHitsSphere(shot, end, { x: 120, y: 0, z: 30 }, shotRadius), false);
+  assert.equal(segmentHitsSphere(shot, shot, shot, shotRadius), true);
 });

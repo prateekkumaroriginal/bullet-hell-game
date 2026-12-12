@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { aimAltitude, approachAltitude } from "./flight";
+import { aimAltitude, approachAltitude, type Position3 } from "./flight";
 import type { Enemy } from "./EnemyPool";
 import { FLIGHT } from "../config/flight-config";
 import {
@@ -43,6 +43,7 @@ export type Bullet = {
   bodyView: Phaser.GameObjects.Image;
   tailView: Phaser.GameObjects.Image;
   poolIndex: number;
+  previous: Position3;
   x: number;
   y: number;
   z: number;
@@ -113,6 +114,9 @@ export class BulletPool {
     }
 
     this.spawnDirection.normalize();
+    bullet.previous.x = input.x;
+    bullet.previous.y = input.y;
+    bullet.previous.z = input.z;
     bullet.z = input.z;
     bullet.x = input.x;
     bullet.y = input.y;
@@ -143,6 +147,9 @@ export class BulletPool {
     for (let index = this.activeBullets.length - 1; index >= 0; index -= 1) {
       const bullet = this.activeBullets[index];
 
+      bullet.previous.x = bullet.x;
+      bullet.previous.y = bullet.y;
+      bullet.previous.z = bullet.z;
       bullet.z = approachAltitude(
         bullet.z,
         aimAltitude(bullet, enemies, BULLET_HIT_RADIUS),
@@ -211,6 +218,7 @@ export class BulletPool {
       bodyView,
       tailView,
       poolIndex,
+      previous: { x: 0, y: 0, z: 0 },
       x: 0,
       y: 0,
       z: 0,
