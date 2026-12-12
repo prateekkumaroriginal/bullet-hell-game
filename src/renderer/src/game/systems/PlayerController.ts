@@ -30,12 +30,6 @@ type MovementKeys = {
 
 export type PlayerGameObject = Phaser.GameObjects.Image;
 
-/** One fading copy of the ship left behind by a dash. */
-type Afterimage = {
-  image: Phaser.GameObjects.Image;
-  remainingMs: number;
-};
-
 export class PlayerController implements GameplayController {
   private readonly movement = new Phaser.Math.Vector2();
   private readonly player: PlayerGameObject;
@@ -45,11 +39,9 @@ export class PlayerController implements GameplayController {
   private currentMaxHealth = PLAYER_MAX_HEALTH;
   private invulnerabilityTimerMs = 0;
   private readonly dashDirection = new Phaser.Math.Vector2();
-  private readonly afterimages: Afterimage[] = [];
   private dashRemainingMs = 0;
   private dashCooldownRemainingMs = 0;
   private dashInvulnerabilityRemainingMs = 0;
-  private afterimageTimerMs = 0;
   private dashUseCount = 0;
 
   constructor(
@@ -78,17 +70,6 @@ export class PlayerController implements GameplayController {
     // Phaser concept: `createCursorKeys` returns the arrow keys plus Space and
     // Shift, so the dash needs no extra key registration.
     this.cursors = scene.input.keyboard?.createCursorKeys();
-
-    // The afterimages are made once and reused, like every pooled object here.
-    for (let index = 0; index < PLAYER_DASH.AFTERIMAGE_COUNT; index += 1) {
-      const image = scene.add.image(0, 0, PLAYER_TEXTURE_KEY);
-
-      image.setDisplaySize(PLAYER_DISPLAY_SIZE, PLAYER_DISPLAY_SIZE);
-      image.setDepth(FX_DEPTHS.THRUSTER);
-      image.setTint(PLAYER_FX.COLOR);
-      image.setVisible(false);
-      this.afterimages.push({ image, remainingMs: 0 });
-    }
 
     const keys = scene.input.keyboard?.addKeys({
       up: Phaser.Input.Keyboard.KeyCodes.W,
@@ -143,7 +124,6 @@ export class PlayerController implements GameplayController {
   update(delta: number): void {
     this.updateInvulnerability(delta);
     this.updateDashTimers(delta);
-    this.updateAfterimages(delta);
     this.updateMovementVector();
 
     if (this.dashRemainingMs <= 0 && this.isDashRequested()) {
@@ -197,22 +177,7 @@ export class PlayerController implements GameplayController {
   }
 
   destroy(): void {
-    this.clearDashTrail();
-
-    for (const afterimage of this.afterimages) {
-      afterimage.image.destroy();
-    }
-
-    this.afterimages.length = 0;
     this.player.destroy();
-  }
-
-  /** Hides the dash afterimages at once, for when the world freezes. */
-  clearDashTrail(): void {
-    for (const afterimage of this.afterimages) {
-      afterimage.remainingMs = 0;
-      afterimage.image.setVisible(false);
-    }
   }
 
   /** Restores health, never past the maximum. */
@@ -293,7 +258,6 @@ export class PlayerController implements GameplayController {
     this.dashRemainingMs = PLAYER_DASH.DURATION_MS;
     this.dashCooldownRemainingMs = PLAYER_DASH.COOLDOWN_MS;
     this.dashInvulnerabilityRemainingMs = PLAYER_DASH.INVULNERABILITY_MS;
-    this.afterimageTimerMs = 0;
     this.dashUseCount += 1;
     this.feedback.playerDashed(this.player.x, this.player.y);
     emitGameplayEvent(GAMEPLAY_EVENTS.PLAYER_DASHED, {
@@ -313,13 +277,6 @@ export class PlayerController implements GameplayController {
       PLAYER_RADIUS
     );
 
-    this.afterimageTimerMs -= delta;
-
-    if (this.afterimageTimerMs <= 0) {
-      this.afterimageTimerMs += PLAYER_DASH.AFTERIMAGE_INTERVAL_MS;
-      this.spawnAfterimage();
-    }
-
     this.player.setPosition(clampedPosition.x, clampedPosition.y);
     this.dashRemainingMs -= stepMs;
   }
@@ -333,42 +290,6 @@ export class PlayerController implements GameplayController {
       0,
       this.dashInvulnerabilityRemainingMs - delta
     );
-  }
-
-  private spawnAfterimage(): void {
-    const afterimage = this.afterimages.find(
-      (candidate) => candidate.remainingMs <= 0
-    );
-
-    if (!afterimage) {
-      return;
-    }
-
-    afterimage.remainingMs = PLAYER_DASH.AFTERIMAGE_FADE_MS;
-    afterimage.image.setPosition(this.player.x, this.player.y);
-    afterimage.image.setRotation(this.player.rotation);
-    afterimage.image.setAlpha(PLAYER_DASH.AFTERIMAGE_START_ALPHA);
-    afterimage.image.setVisible(true);
-  }
-
-  private updateAfterimages(delta: number): void {
-    for (const afterimage of this.afterimages) {
-      if (afterimage.remainingMs <= 0) {
-        continue;
-      }
-
-      afterimage.remainingMs -= delta;
-
-      if (afterimage.remainingMs <= 0) {
-        afterimage.image.setVisible(false);
-        continue;
-      }
-
-      afterimage.image.setAlpha(
-        (afterimage.remainingMs / PLAYER_DASH.AFTERIMAGE_FADE_MS) *
-          PLAYER_DASH.AFTERIMAGE_START_ALPHA
-      );
-    }
   }
 
   private publishHealth(): void {
