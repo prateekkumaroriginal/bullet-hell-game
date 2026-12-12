@@ -9,7 +9,8 @@ import {
   type EnemyBulletShellLayer,
   type EnemyBulletTailLayer
 } from "../config/enemy-bullet-config";
-import { FX_TEXTURE_KEYS, FX_TEXTURE_SIZES } from "../config/fx-config";
+import { PLAYER_TEXTURE_KEY } from "../config/player-config";
+import { FX_TEXTURE_KEYS, FX_TEXTURE_SIZES, PHASE_ECHO as ECHO } from "../config/fx-config";
 
 const FULL_CIRCLE_RADIANS = Math.PI * 2;
 const HALF = 0.5;
@@ -38,6 +39,18 @@ const HEX_BYTE_LENGTH = 2;
  * lets one texture serve every color of spark/ring/glow in the game.
  */
 export function ensureFxTextures(scene: Phaser.Scene): void {
+  ensureCanvasTexture(scene, FX_TEXTURE_KEYS.ECHO, ECHO.TEXTURE_SIZE, (context, size) => {
+    const ship = scene.textures.get(PLAYER_TEXTURE_KEY).getSourceImage();
+    if (!(ship instanceof HTMLImageElement || ship instanceof HTMLCanvasElement)) return;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(ship, 0, 0, size, size);
+    // Lighten only the hull. Phaser tints this one texture for all six copies.
+    context.globalCompositeOperation = "source-atop";
+    context.globalAlpha = ECHO.SILHOUETTE_MIX;
+    context.fillStyle = STAR_WHITE;
+    context.fillRect(0, 0, size, size);
+  });
+  ensureCanvasTexture(scene, FX_TEXTURE_KEYS.WAKE, ECHO.TEXTURE_SIZE, drawWake);
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.SPARK, FX_TEXTURE_SIZES.SPARK, drawSpark);
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.GLOW, FX_TEXTURE_SIZES.GLOW, drawGlow);
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.RING, FX_TEXTURE_SIZES.RING, drawRing);
@@ -126,6 +139,21 @@ function drawGlow(context: CanvasRenderingContext2D, size: number): void {
   gradient.addColorStop(GRADIENT_END, "rgba(255,255,255,0)");
   context.fillStyle = gradient;
   context.fillRect(0, 0, size, size);
+}
+
+function drawWake(context: CanvasRenderingContext2D, size: number): void {
+  const center = size * HALF;
+  context.translate(center, center);
+  context.scale(size / ECHO.WAKE_SIZE, size / ECHO.WAKE_SIZE);
+  const radius = ECHO.WAKE_SIZE * HALF;
+  const glow = context.createRadialGradient(0, 0, 0, 0, 0, radius);
+  glow.addColorStop(0, "#ffffff80");
+  glow.addColorStop(1, "#ffffff00");
+  context.fillStyle = glow;
+  context.save();
+  context.scale(1, HALF);
+  context.fillRect(-radius, -radius, ECHO.WAKE_SIZE, ECHO.WAKE_SIZE);
+  context.restore();
 }
 
 function drawRing(context: CanvasRenderingContext2D, size: number): void {

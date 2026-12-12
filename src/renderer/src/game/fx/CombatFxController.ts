@@ -28,6 +28,7 @@ import {
   GAME_OVER_OUTRO,
   STAGE_COMPLETE_OUTRO
 } from "../config/session-outro-config";
+import { PhaseEcho } from "./PhaseEcho";
 import { ensureFxTextures } from "./fx-textures";
 import { type CombatFeedback } from "./combat-feedback";
 
@@ -76,6 +77,7 @@ export class CombatFxController implements CombatFeedback {
   private readonly allEmitters: Phaser.GameObjects.Particles.ParticleEmitter[];
   private readonly rings: Ring[] = [];
   private readonly muzzleAngle = { min: 0, max: 0 };
+  readonly phaseEcho: PhaseEcho;
   private thrusterTarget: Followable | null = null;
   private lastThrusterX = 0;
   private lastThrusterY = 0;
@@ -83,6 +85,7 @@ export class CombatFxController implements CombatFeedback {
 
   constructor(private readonly scene: Phaser.Scene) {
     ensureFxTextures(scene);
+    this.phaseEcho = new PhaseEcho(scene);
 
     // One emitter per enemy type, because each has its own colour ramp.
     this.explosionEmitters = Object.fromEntries(
@@ -273,6 +276,7 @@ export class CombatFxController implements CombatFeedback {
 
   /** Remove everything currently on screen, e.g. when starting a new run. */
   clear(): void {
+    this.phaseEcho.clear();
     for (const emitter of this.allEmitters) {
       emitter.killAll();
     }
@@ -285,6 +289,7 @@ export class CombatFxController implements CombatFeedback {
   }
 
   destroy(): void {
+    this.phaseEcho.destroy();
     for (const emitter of this.allEmitters) {
       emitter.destroy();
     }
@@ -372,7 +377,7 @@ export class CombatFxController implements CombatFeedback {
   }
 
   playerDashed(x: number, y: number): void {
-    this.playRing(x, y, PLAYER_FX.ACCENT_COLOR, RING_FX_PRESETS.PLAYER_DASH);
+    this.phaseEcho.start(x, y);
   }
 
   weaponFired(x: number, y: number, directionX: number, directionY: number): void {
