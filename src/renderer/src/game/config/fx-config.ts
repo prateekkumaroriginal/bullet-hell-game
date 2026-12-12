@@ -10,7 +10,22 @@ import {
  * safe to tweak while play-testing "feel" without touching balance.
  */
 
+export const PHASE_ECHO = {
+  SILVER: [0x546984, 0x7b96b6, 0xacbfd7, 0xd7e6fa, 0xeff8ff, 0xffffff],
+  INTERVAL_MS: 28,
+  MIN_SPACING_PX: 8,
+  FADE_MS: 320,
+  ALPHA: 0.85,
+  SILHOUETTE_MIX: 0.6,
+  TEXTURE_SIZE: 128,
+  WAKE_SIZE: 78,
+  WAKE_ALPHA: 0.6,
+  WAKE_COLOR: 0xacc5e6
+} as const;
+
 export const FX_TEXTURE_KEYS = {
+  ECHO: "fx-silver-echo",
+  WAKE: "fx-silver-wake",
   SPARK: "fx-spark",
   GLOW: "fx-glow",
   RING: "fx-ring",
@@ -136,13 +151,6 @@ export const RING_FX_PRESETS = {
     startScale: 0.3,
     endScale: 1.6,
     startAlpha: 0.9,
-    endAlpha: 0
-  },
-  PLAYER_DASH: {
-    durationMs: 260,
-    startScale: 0.5,
-    endScale: 1.3,
-    startAlpha: 0.7,
     endAlpha: 0
   },
   PLAYER_DAMAGE: {
