@@ -1,4 +1,9 @@
-import { ENEMY_TYPE_IDS, type EnemyTypeId } from "./enemy-config";
+import { ENEMY_BULLET_FX_COLOR } from "./enemy-bullet-config";
+import {
+  ENEMY_SPAWN_TELEGRAPH_MS,
+  ENEMY_TYPE_IDS,
+  type EnemyTypeId
+} from "./enemy-config";
 
 /**
  * Visual-only tuning. Nothing in this file changes gameplay outcomes, so it is
@@ -28,6 +33,7 @@ export const FX_DEPTHS = {
   ORBS: 5,
   ENEMIES: 10,
   RINGS: 15,
+  ENEMY_CHARGE: 16,
   THRUSTER: 18,
   PLAYER: 20,
   BULLETS: 25,
@@ -93,15 +99,56 @@ export type RingFxPreset = {
   startScale: number;
   endScale: number;
   startAlpha: number;
+  /** Most rings fade out (0). A warning ring instead gets stronger as it closes. */
+  endAlpha: number;
 };
 
 /** Ring texture is RING px wide, so scale 1 = 128px diameter. */
 export const RING_FX_PRESETS = {
-  ENEMY_DEATH: { durationMs: 380, startScale: 0.15, endScale: 1.15, startAlpha: 1 },
-  ENEMY_SPAWN: { durationMs: 420, startScale: 1.1, endScale: 0.25, startAlpha: 0.75 },
-  PLAYER_DAMAGE: { durationMs: 420, startScale: 0.3, endScale: 2.2, startAlpha: 0.9 },
-  LEVEL_UP: { durationMs: 700, startScale: 0.4, endScale: 4.2, startAlpha: 1 },
-  LEVEL_UP_CORE: { durationMs: 420, startScale: 0.2, endScale: 2.2, startAlpha: 1 }
+  ENEMY_DEATH: {
+    durationMs: 380,
+    startScale: 0.15,
+    endScale: 1.15,
+    startAlpha: 1,
+    endAlpha: 0
+  },
+  /** Closes in on the spot where an enemy is about to appear. */
+  ENEMY_SPAWN_WARNING: {
+    durationMs: ENEMY_SPAWN_TELEGRAPH_MS,
+    startScale: 0.95,
+    endScale: 0.3,
+    startAlpha: 0.4,
+    endAlpha: 1
+  },
+  /** A quick outward pop the moment the enemy becomes solid. */
+  ENEMY_SPAWN: {
+    durationMs: 240,
+    startScale: 0.3,
+    endScale: 0.7,
+    startAlpha: 0.8,
+    endAlpha: 0
+  },
+  PLAYER_DAMAGE: {
+    durationMs: 420,
+    startScale: 0.3,
+    endScale: 2.2,
+    startAlpha: 0.9,
+    endAlpha: 0
+  },
+  LEVEL_UP: {
+    durationMs: 700,
+    startScale: 0.4,
+    endScale: 4.2,
+    startAlpha: 1,
+    endAlpha: 0
+  },
+  LEVEL_UP_CORE: {
+    durationMs: 420,
+    startScale: 0.2,
+    endScale: 2.2,
+    startAlpha: 1,
+    endAlpha: 0
+  }
 } as const satisfies Record<string, RingFxPreset>;
 
 export const CAMERA_SHAKE = {
@@ -185,6 +232,18 @@ export const MUZZLE_FX = {
   LIFESPAN_MS: 140,
   SCALE_START: 0.5,
   MAX_ALIVE_PARTICLES: 120
+} as const;
+
+/**
+ * The glow that swells at an enemy's muzzle while it charges a volley.
+ * Glow texture is GLOW px wide, so scale 1 = 128px diameter.
+ */
+export const ENEMY_CHARGE_FX = {
+  COLOR: ENEMY_BULLET_FX_COLOR,
+  SCALE_START: 0.06,
+  SCALE_END: 0.36,
+  ALPHA_START: 0.35,
+  ALPHA_END: 1
 } as const;
 
 /** A puff of sparks at an enemy's muzzle when it fires. */

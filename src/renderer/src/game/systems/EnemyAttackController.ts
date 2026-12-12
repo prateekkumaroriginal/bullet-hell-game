@@ -21,7 +21,22 @@ export class EnemyAttackController {
     for (const enemy of enemies) {
       const attack = enemy.attack;
 
-      if (!attack) {
+      if (!attack || enemy.isSpawning) {
+        continue;
+      }
+
+      // An attack is two timers in a row: the cooldown, then the wind-up.
+      // `EnemyPool` draws the charge glow from `attackWindupRemainingMs`.
+      if (enemy.attackWindupRemainingMs > 0) {
+        enemy.attackWindupRemainingMs = Math.max(
+          0,
+          enemy.attackWindupRemainingMs - delta
+        );
+
+        if (enemy.attackWindupRemainingMs === 0) {
+          this.fireVolley(enemy, player);
+        }
+
         continue;
       }
 
@@ -34,7 +49,12 @@ export class EnemyAttackController {
       // Adding the cooldown (not assigning it) keeps the long-run fire rate
       // exact even when a frame overshoots the timer by a few milliseconds.
       enemy.attackCooldownRemainingMs += attack.cooldownMs;
-      this.fireVolley(enemy, player);
+
+      if (attack.windupMs > 0) {
+        enemy.attackWindupRemainingMs = attack.windupMs;
+      } else {
+        this.fireVolley(enemy, player);
+      }
     }
   }
 

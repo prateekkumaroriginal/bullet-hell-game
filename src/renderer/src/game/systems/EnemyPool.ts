@@ -6,6 +6,8 @@ import {
   ENEMY_POOL_SIZE,
   ENEMY_SEPARATION_RADIUS_MULTIPLIER,
   ENEMY_SEPARATION_STRENGTH,
+  ENEMY_SPAWN_TELEGRAPH_MAX_ALPHA,
+  ENEMY_SPAWN_TELEGRAPH_MS,
   ENEMY_SPRITE_DEFINITIONS,
   ENEMY_TYPE_IDS,
   type EnemyAttackDefinition,
@@ -17,11 +19,14 @@ import {
 import { MILLISECONDS_PER_SECOND } from "../config/time-config";
 import { COLLISION_CATEGORIES, type CollisionCategory } from "../config/collision-config";
 import {
+  ENEMY_CHARGE_FX,
   ENEMY_HIT_FLASH_COLOR,
   ENEMY_HIT_FLASH_MS,
-  FX_DEPTHS
+  FX_DEPTHS,
+  FX_TEXTURE_KEYS
 } from "../config/fx-config";
 import { type CombatFeedback } from "../fx/combat-feedback";
+import { ensureFxTextures } from "../fx/fx-textures";
 import { ArenaBounds } from "./ArenaBounds";
 import { type PlayerGameObject } from "./PlayerController";
 
@@ -31,8 +36,16 @@ const ENEMY_SPAWN_EDGES: EnemySpawnEdge[] = ["top", "right", "bottom", "left"];
 
 export type Enemy = {
   spriteView: Phaser.GameObjects.Sprite;
+  /** Muzzle glow shown while the enemy charges a volley. */
+  chargeView: Phaser.GameObjects.Image;
   spriteDefinition: EnemySpriteDefinition;
   isActive: boolean;
+  /**
+   * True while the enemy is still being announced. Every system that lets
+   * enemies act or be hit must skip an enemy in this state.
+   */
+  isSpawning: boolean;
+  spawnRemainingMs: number;
   poolIndex: number;
   spawnId: number;
   typeId: EnemyTypeId;
@@ -52,6 +65,8 @@ export type Enemy = {
   /** Null for enemies that only deal contact damage. */
   attack: EnemyAttackDefinition | null;
   attackCooldownRemainingMs: number;
+  /** Above 0 while charging; the volley fires when it reaches 0. */
+  attackWindupRemainingMs: number;
   /** Counts volleys fired, to step through the attack's pattern list. */
   attackVolleyIndex: number;
 };
@@ -83,6 +98,7 @@ export class EnemyPool {
     private readonly getPlayer: () => PlayerGameObject,
     private readonly feedback: CombatFeedback
   ) {
+    ensureFxTextures(scene);
     this.enemies = Array.from({ length: ENEMY_POOL_SIZE }, (_, index) =>
       this.createEnemy(index),
     );
@@ -113,10 +129,18 @@ export class EnemyPool {
     enemy.x = spawnPosition.x;
     enemy.y = spawnPosition.y;
     enemy.isActive = true;
+    enemy.isSpawning = true;
+    enemy.spawnRemainingMs = ENEMY_SPAWN_TELEGRAPH_MS;
+    enemy.spriteView.setAlpha(0);
     this.setEnemySpritePosition(enemy);
     this.setEnemySpriteActive(enemy, true);
     this.activeEnemies.push(enemy);
-    this.feedback.enemySpawned(enemy.x, enemy.y, enemy.typeId);
+    this.feedback.enemySpawnWarned(
+      enemy.x,
+      enemy.y,
+      enemy.typeId,
+      enemy.radius
+    );
     return {
       poolIndex: enemy.poolIndex,
       spawnId: enemy.spawnId,
@@ -135,6 +159,11 @@ export class EnemyPool {
     const deltaSeconds = delta / MILLISECONDS_PER_SECOND;
 
     for (const enemy of this.activeEnemies) {
+      if (enemy.isSpawning) {
+        this.updateSpawnTelegraph(enemy, delta);
+        continue;
+      }
+
       this.moveEnemy(enemy, player, deltaSeconds);
     }
 
@@ -176,6 +205,7 @@ export class EnemyPool {
   destroy(): void {
     for (const enemy of this.enemies) {
       enemy.spriteView.destroy();
+      enemy.chargeView.destroy();
     }
 
     this.activeEnemies.length = 0;
@@ -199,10 +229,21 @@ export class EnemyPool {
     spriteView.setActive(false);
     spriteView.setVisible(false);
 
+    const chargeView = this.scene.add.image(0, 0, FX_TEXTURE_KEYS.GLOW);
+
+    chargeView.setTint(ENEMY_CHARGE_FX.COLOR);
+    chargeView.setBlendMode(Phaser.BlendModes.ADD);
+    chargeView.setDepth(FX_DEPTHS.ENEMY_CHARGE);
+    chargeView.setActive(false);
+    chargeView.setVisible(false);
+
     return {
       spriteView,
+      chargeView,
       spriteDefinition: enemySpriteDefinition,
       isActive: false,
+      isSpawning: false,
+      spawnRemainingMs: 0,
       poolIndex,
       spawnId: 0,
       typeId: enemyDefinition.id,
@@ -220,6 +261,7 @@ export class EnemyPool {
       strafeDirection: 1,
       attack: null,
       attackCooldownRemainingMs: 0,
+      attackWindupRemainingMs: 0,
       attackVolleyIndex: 0
     };
   }
@@ -242,6 +284,7 @@ export class EnemyPool {
 
     enemy.attack = attack;
     enemy.attackVolleyIndex = 0;
+    enemy.attackWindupRemainingMs = 0;
     enemy.attackCooldownRemainingMs = attack
       ? attack.firstVolleyDelayMs +
         Phaser.Math.Between(0, attack.firstVolleyJitterMs)
@@ -256,6 +299,26 @@ export class EnemyPool {
       enemySpriteDefinition.displaySize
     );
     enemy.spriteView.play(enemySpriteDefinition.animationKey, true);
+  }
+
+  /**
+   * Fades the enemy in over the telegraph time, then switches it on. The
+   * closing ring around it is drawn by the FX controller.
+   */
+  private updateSpawnTelegraph(enemy: Enemy, delta: number): void {
+    enemy.spawnRemainingMs = Math.max(0, enemy.spawnRemainingMs - delta);
+
+    if (enemy.spawnRemainingMs > 0) {
+      enemy.spriteView.setAlpha(
+        (1 - enemy.spawnRemainingMs / ENEMY_SPAWN_TELEGRAPH_MS) *
+          ENEMY_SPAWN_TELEGRAPH_MAX_ALPHA
+      );
+      return;
+    }
+
+    enemy.isSpawning = false;
+    enemy.spriteView.setAlpha(1);
+    this.feedback.enemySpawned(enemy.x, enemy.y, enemy.typeId, enemy.radius);
   }
 
   private moveEnemy(
@@ -342,6 +405,11 @@ export class EnemyPool {
     enemy.y = 0;
     enemy.health = enemy.maxHealth;
     enemy.isActive = false;
+    enemy.isSpawning = false;
+    enemy.spawnRemainingMs = 0;
+    enemy.attackWindupRemainingMs = 0;
+    enemy.spriteView.setAlpha(1);
+    this.setChargeViewVisible(enemy, false);
     this.setEnemyHitFlash(enemy, 0);
     this.setEnemySpritePosition(enemy);
     this.setEnemySpriteActive(enemy, false);
@@ -356,12 +424,22 @@ export class EnemyPool {
     ) {
       const firstEnemy = this.activeEnemies[firstEnemyIndex];
 
+      // An announced enemy must appear exactly where its warning ring is.
+      if (firstEnemy.isSpawning) {
+        continue;
+      }
+
       for (
         let secondEnemyIndex = firstEnemyIndex + 1;
         secondEnemyIndex < this.activeEnemies.length;
         secondEnemyIndex += 1
       ) {
         const secondEnemy = this.activeEnemies[secondEnemyIndex];
+
+        if (secondEnemy.isSpawning) {
+          continue;
+        }
+
         let deltaX = secondEnemy.x - firstEnemy.x;
         let deltaY = secondEnemy.y - firstEnemy.y;
         const distanceSquared = deltaX * deltaX + deltaY * deltaY;
@@ -403,13 +481,63 @@ export class EnemyPool {
         );
       }
 
+      const facingAngle = Phaser.Math.Angle.Between(
+        enemy.x,
+        enemy.y,
+        player.x,
+        player.y
+      );
 
       this.setEnemySpritePosition(enemy);
       enemy.spriteView.setRotation(
-        Phaser.Math.Angle.Between(enemy.x, enemy.y, player.x, player.y) +
-          enemy.spriteDefinition.forwardRotationOffsetRadians
+        facingAngle + enemy.spriteDefinition.forwardRotationOffsetRadians
       );
+      this.syncChargeView(enemy, facingAngle);
     }
+  }
+
+  /**
+   * Draws the wind-up cue: a glow at the muzzle that grows and brightens
+   * until the volley fires. It is only touched while an enemy is charging.
+   */
+  private syncChargeView(enemy: Enemy, facingAngle: number): void {
+    const windupMs = enemy.attack?.windupMs ?? 0;
+
+    if (enemy.attackWindupRemainingMs <= 0 || windupMs <= 0) {
+      this.setChargeViewVisible(enemy, false);
+      return;
+    }
+
+    const progress = 1 - enemy.attackWindupRemainingMs / windupMs;
+
+    enemy.chargeView.setPosition(
+      enemy.x + Math.cos(facingAngle) * enemy.radius,
+      enemy.y + Math.sin(facingAngle) * enemy.radius
+    );
+    enemy.chargeView.setScale(
+      Phaser.Math.Linear(
+        ENEMY_CHARGE_FX.SCALE_START,
+        ENEMY_CHARGE_FX.SCALE_END,
+        progress
+      )
+    );
+    enemy.chargeView.setAlpha(
+      Phaser.Math.Linear(
+        ENEMY_CHARGE_FX.ALPHA_START,
+        ENEMY_CHARGE_FX.ALPHA_END,
+        progress
+      )
+    );
+    this.setChargeViewVisible(enemy, true);
+  }
+
+  private setChargeViewVisible(enemy: Enemy, isVisible: boolean): void {
+    if (enemy.chargeView.visible === isVisible) {
+      return;
+    }
+
+    enemy.chargeView.setActive(isVisible);
+    enemy.chargeView.setVisible(isVisible);
   }
 
   /**
