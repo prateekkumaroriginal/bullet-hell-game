@@ -1,6 +1,6 @@
 import {
   ENEMY_DEFINITIONS,
-  ENEMY_TYPE_IDS,
+  type EnemyDefinition,
   type EnemyTypeId
 } from "./enemy-config";
 import {
@@ -24,9 +24,6 @@ export type PopupMode =
 
 export const POPUP_IDS = {
   CONTROLS: "controls.basic",
-  ENEMY_CHASER: "enemy.chaser.first-seen",
-  ENEMY_RUSHER: "enemy.rusher.first-seen",
-  ENEMY_TANK: "enemy.tank.first-seen",
   SKILL_RAPID_FIRE: "skill.rapid-fire.picked",
   SKILL_HEAVY_SHOT: "skill.heavy-shot.picked",
   SKILL_FLEET_FOOTED: "skill.fleet-footed.picked",
@@ -34,13 +31,19 @@ export const POPUP_IDS = {
   SKILL_REINFORCED_HULL: "skill.reinforced-hull.picked",
 } as const;
 
-export type PopupId = (typeof POPUP_IDS)[keyof typeof POPUP_IDS];
+/**
+ * Every enemy type gets a first-encounter popup, so its id is built from the
+ * enemy id instead of being listed by hand. Adding an enemy to
+ * `ENEMY_DEFINITIONS` is enough to give it a popup.
+ */
+export type EnemyPopupId = `enemy.${EnemyTypeId}.first-seen`;
 
-type EnemyPopupId = (typeof POPUP_IDS)[
-  | "ENEMY_CHASER"
-  | "ENEMY_RUSHER"
-  | "ENEMY_TANK"
-];
+export const getEnemyPopupId = (enemyTypeId: EnemyTypeId): EnemyPopupId =>
+  `enemy.${enemyTypeId}.first-seen`;
+
+export type PopupId =
+  | (typeof POPUP_IDS)[keyof typeof POPUP_IDS]
+  | EnemyPopupId;
 
 type SkillPopupId = (typeof POPUP_IDS)[
   | "SKILL_RAPID_FIRE"
@@ -63,44 +66,34 @@ export type PopupDefinition = {
 
 export const POPUP_VISUALS = {
   CONTROLS: "controls",
-  CHASER: "chaser",
-  RUSHER: "rusher",
-  TANK: "tank"
+  ENEMY: "enemy"
 } as const;
 
-export type PopupVisual =
-  (typeof POPUP_VISUALS)[keyof typeof POPUP_VISUALS];
-
-export const ENEMY_TYPE_BY_POPUP_VISUAL = {
-  [POPUP_VISUALS.CHASER]: ENEMY_TYPE_IDS.CHASER,
-  [POPUP_VISUALS.RUSHER]: ENEMY_TYPE_IDS.RUSHER,
-  [POPUP_VISUALS.TANK]: ENEMY_TYPE_IDS.TANK
-} as const satisfies Partial<Record<PopupVisual, EnemyTypeId>>;
-
-export type PopupPresentation = {
-  visual: PopupVisual;
-};
+export type PopupPresentation =
+  | { visual: typeof POPUP_VISUALS.CONTROLS }
+  | { visual: typeof POPUP_VISUALS.ENEMY; enemyTypeId: EnemyTypeId };
 
 export type PopupState = PopupDefinition & {
   shownAtMs: number;
 };
 
 const createEnemyPopupDefinition = (
-  id: EnemyPopupId,
-  enemyTypeId: EnemyTypeId,
-  visual: PopupVisual
-): PopupDefinition => {
-  const enemy = ENEMY_DEFINITIONS[enemyTypeId];
+  enemy: EnemyDefinition
+): PopupDefinition => ({
+  id: getEnemyPopupId(enemy.id),
+  mode: POPUP_MODES.MODAL,
+  eyebrow: "Enemy Intel",
+  title: enemy.name,
+  body: enemy.intel.description,
+  presentation: { visual: POPUP_VISUALS.ENEMY, enemyTypeId: enemy.id }
+});
 
-  return {
-    id,
-    mode: POPUP_MODES.MODAL,
-    eyebrow: "Enemy Intel",
-    title: enemy.name,
-    body: enemy.intel.description,
-    presentation: { visual }
-  };
-};
+const ENEMY_POPUP_DEFINITIONS = Object.fromEntries(
+  Object.values(ENEMY_DEFINITIONS).map((enemy) => [
+    getEnemyPopupId(enemy.id),
+    createEnemyPopupDefinition(enemy)
+  ])
+) as Record<EnemyPopupId, PopupDefinition>;
 
 const createSkillPopupDefinition = (
   id: SkillPopupId,
@@ -129,21 +122,7 @@ export const POPUP_DEFINITIONS = {
       visual: POPUP_VISUALS.CONTROLS
     }
   },
-  [POPUP_IDS.ENEMY_CHASER]: createEnemyPopupDefinition(
-    POPUP_IDS.ENEMY_CHASER,
-    ENEMY_TYPE_IDS.CHASER,
-    POPUP_VISUALS.CHASER
-  ),
-  [POPUP_IDS.ENEMY_RUSHER]: createEnemyPopupDefinition(
-    POPUP_IDS.ENEMY_RUSHER,
-    ENEMY_TYPE_IDS.RUSHER,
-    POPUP_VISUALS.RUSHER
-  ),
-  [POPUP_IDS.ENEMY_TANK]: createEnemyPopupDefinition(
-    POPUP_IDS.ENEMY_TANK,
-    ENEMY_TYPE_IDS.TANK,
-    POPUP_VISUALS.TANK
-  ),
+  ...ENEMY_POPUP_DEFINITIONS,
   [POPUP_IDS.SKILL_RAPID_FIRE]: createSkillPopupDefinition(
     POPUP_IDS.SKILL_RAPID_FIRE,
     SKILL_IDS.RAPID_FIRE
@@ -164,13 +143,7 @@ export const POPUP_DEFINITIONS = {
     POPUP_IDS.SKILL_REINFORCED_HULL,
     SKILL_IDS.REINFORCED_HULL
   ),
-} as const satisfies Record<PopupId, PopupDefinition>;
-
-export const ENEMY_POPUP_ID_BY_TYPE = {
-  [ENEMY_TYPE_IDS.CHASER]: POPUP_IDS.ENEMY_CHASER,
-  [ENEMY_TYPE_IDS.RUSHER]: POPUP_IDS.ENEMY_RUSHER,
-  [ENEMY_TYPE_IDS.TANK]: POPUP_IDS.ENEMY_TANK,
-} as const satisfies Record<EnemyTypeId, EnemyPopupId>;
+} satisfies Record<PopupId, PopupDefinition>;
 
 export const SKILL_POPUP_ID_BY_SKILL = {
   [SKILL_IDS.RAPID_FIRE]: POPUP_IDS.SKILL_RAPID_FIRE,

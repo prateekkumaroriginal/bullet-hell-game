@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { Keyboard, ShieldAlert } from "lucide-react";
 import {
-  ENEMY_TYPE_BY_POPUP_VISUAL,
-  type PopupState,
-  type PopupVisual
+  POPUP_VISUALS,
+  type PopupState
 } from "@/game/config/popup-config";
 import {
   ENEMY_DEFINITIONS,
-  ENEMY_SPRITE_DEFINITIONS
+  ENEMY_SPRITE_DEFINITIONS,
+  type EnemyDefinition
 } from "@/game/config/enemy-config";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getEnemyIntelRows } from "./enemy-intel-rows";
@@ -18,34 +18,20 @@ type PopupModalContentProps = {
   popup: PopupState;
 };
 
-const isEnemyPopupVisual = (
-  visual: PopupVisual
-): visual is keyof typeof ENEMY_TYPE_BY_POPUP_VISUAL =>
-  visual in ENEMY_TYPE_BY_POPUP_VISUAL;
+const EnemyPreview = ({ enemy }: { enemy: EnemyDefinition }) => (
+  <img
+    aria-label={`${enemy.id} enemy`}
+    className="archive-enemy aspect-square w-[min(82%,17rem)] object-contain"
+    data-enemy={enemy.id}
+    draggable={false}
+    role="img"
+    src={ENEMY_SPRITE_DEFINITIONS[enemy.id].previewUrl}
+  />
+);
 
-const EnemyPreview = ({
-  visual
-}: {
-  visual: keyof typeof ENEMY_TYPE_BY_POPUP_VISUAL;
-}) => {
-  const enemyDefinition = ENEMY_DEFINITIONS[ENEMY_TYPE_BY_POPUP_VISUAL[visual]];
-  const enemySpriteDefinition = ENEMY_SPRITE_DEFINITIONS[enemyDefinition.id];
-
-  return (
-    <img
-      aria-label={`${enemyDefinition.id} enemy`}
-      className="archive-enemy aspect-square w-[min(82%,17rem)] object-contain"
-      data-enemy={enemyDefinition.id}
-      draggable={false}
-      role="img"
-      src={enemySpriteDefinition.previewUrl}
-    />
-  );
-};
-
-const PopupVisualPanel = ({ visual }: { visual?: PopupVisual }) =>
-  visual && isEnemyPopupVisual(visual) ? (
-    <EnemyPreview visual={visual} />
+const PopupVisualPanel = ({ enemy }: { enemy: EnemyDefinition | null }) =>
+  enemy ? (
+    <EnemyPreview enemy={enemy} />
   ) : (
     <div className="flex flex-col items-center gap-5 text-[var(--game-ink)]">
       <div className="grid size-32 place-items-center">
@@ -63,10 +49,10 @@ const PopupVisualPanel = ({ visual }: { visual?: PopupVisual }) =>
  * parts, which is how Radix tells screen readers what the dialog is about.
  */
 export const PopupModalContent = ({ footer, popup }: PopupModalContentProps) => {
-  const visual = popup.presentation?.visual;
-  const enemy =
-    visual && isEnemyPopupVisual(visual)
-      ? ENEMY_DEFINITIONS[ENEMY_TYPE_BY_POPUP_VISUAL[visual]]
+  const presentation = popup.presentation;
+  const enemy: EnemyDefinition | null =
+    presentation?.visual === POPUP_VISUALS.ENEMY
+      ? ENEMY_DEFINITIONS[presentation.enemyTypeId]
       : null;
 
   return (
@@ -78,7 +64,7 @@ export const PopupModalContent = ({ footer, popup }: PopupModalContentProps) => 
       name={popup.title}
       rows={enemy ? getEnemyIntelRows(enemy.intel) : undefined}
       titleAs={DialogTitle}
-      visual={<PopupVisualPanel visual={visual} />}
+      visual={<PopupVisualPanel enemy={enemy} />}
     >
       {!enemy && (
         <div className="flex items-center gap-3 border-l-2 border-white/15 bg-white/[0.04] px-4 py-3 text-sm text-zinc-300">

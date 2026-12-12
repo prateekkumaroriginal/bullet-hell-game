@@ -35,7 +35,7 @@ import {
 import {
   ENEMY_SPRITE_DEFINITIONS
 } from "../config/enemy-config";
-import { ENEMY_POPUP_ID_BY_TYPE } from "../config/popup-config";
+import { getEnemyPopupId } from "../config/popup-config";
 import { combatAudio } from "../audio/game-audio";
 import { type CombatFeedback } from "../fx/combat-feedback";
 import { CombatFxController } from "../fx/CombatFxController";
@@ -160,6 +160,10 @@ export class GameScene extends Phaser.Scene {
       combatAudio.enemyKilled(x, y, typeId, radius);
       this.comboController?.registerKill();
       this.enemiesDefeated += 1;
+    },
+    enemyFired: (x, y, typeId) => {
+      this.combatFx?.enemyFired(x, y, typeId);
+      combatAudio.enemyFired(x, y, typeId);
     },
     playerDamaged: (x, y) => {
       this.combatFx?.playerDamaged(x, y);
@@ -505,7 +509,7 @@ export class GameScene extends Phaser.Scene {
         this.beginSessionOutro(GAME_SESSION_PHASES.STAGE_COMPLETE);
       },
       (enemyTypeId) => {
-        const popupId = ENEMY_POPUP_ID_BY_TYPE[enemyTypeId];
+        const popupId = getEnemyPopupId(enemyTypeId);
 
         return showPopupOnce(popupId) !== null || hasSeenPopup(popupId);
       },
@@ -735,6 +739,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.enemyController.resolvePlayerContact(this.playerController);
+    this.enemyController.resolveEnemyBulletHits(this.playerController);
 
     if (this.experienceOrbPool && this.playerProgressionController) {
       this.experienceOrbPool.resolvePlayerCollection(
@@ -784,6 +789,8 @@ export class GameScene extends Phaser.Scene {
 
     // The ship may be mid-blink from a recent hit; show it solid for the win.
     player.setAlpha(1);
+    // The fight is over, so shots still in the air should not hang frozen.
+    this.enemyController?.clearEnemyBullets();
     this.experienceOrbPool?.beginVacuum();
   }
 

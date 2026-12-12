@@ -32,7 +32,15 @@ export const STAGE_DEFINITIONS = [
         spawnCooldownMs: 800,
       },
       {
-        spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 10 }],
+        spawns: [
+          { enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 8 },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 2,
+            delayMs: 2400,
+            spawnCooldownMs: 1800,
+          },
+        ],
         spawnCooldownMs: 700,
       },
     ],
@@ -43,7 +51,15 @@ export const STAGE_DEFINITIONS = [
     order: 2,
     waves: [
       {
-        spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 6 }],
+        spawns: [
+          { enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 6 },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 1,
+            delayMs: 1800,
+            spawnCooldownMs: 1600,
+          },
+        ],
         spawnCooldownMs: 780,
       },
       {
@@ -54,6 +70,12 @@ export const STAGE_DEFINITIONS = [
             count: 1,
             delayMs: 1400,
             spawnCooldownMs: 1200,
+          },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 2,
+            delayMs: 2200,
+            spawnCooldownMs: 1600,
           },
         ],
         spawnCooldownMs: 680,
@@ -67,6 +89,12 @@ export const STAGE_DEFINITIONS = [
             delayMs: 1200,
             spawnCooldownMs: 1150,
           },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 2,
+            delayMs: 2000,
+            spawnCooldownMs: 1500,
+          },
         ],
         spawnCooldownMs: 580,
       },
@@ -79,6 +107,12 @@ export const STAGE_DEFINITIONS = [
             delayMs: 1000,
             spawnCooldownMs: 1050,
           },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 3,
+            delayMs: 1800,
+            spawnCooldownMs: 1400,
+          },
         ],
         spawnCooldownMs: 520,
       },
@@ -90,7 +124,15 @@ export const STAGE_DEFINITIONS = [
     order: 3,
     waves: [
       {
-        spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 6 }],
+        spawns: [
+          { enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 6 },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 2,
+            delayMs: 1600,
+            spawnCooldownMs: 1500,
+          },
+        ],
         spawnCooldownMs: 760,
       },
       {
@@ -101,6 +143,12 @@ export const STAGE_DEFINITIONS = [
             count: 3,
             delayMs: 900,
             spawnCooldownMs: 420,
+          },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 2,
+            delayMs: 2000,
+            spawnCooldownMs: 1500,
           },
         ],
         spawnCooldownMs: 660,
@@ -114,6 +162,12 @@ export const STAGE_DEFINITIONS = [
             delayMs: 700,
             spawnCooldownMs: 360,
           },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 3,
+            delayMs: 1800,
+            spawnCooldownMs: 1400,
+          },
         ],
         spawnCooldownMs: 560,
       },
@@ -125,6 +179,12 @@ export const STAGE_DEFINITIONS = [
             count: 7,
             delayMs: 600,
             spawnCooldownMs: 320,
+          },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 4,
+            delayMs: 1600,
+            spawnCooldownMs: 1300,
           },
         ],
         spawnCooldownMs: 500,
@@ -145,6 +205,12 @@ export const STAGE_DEFINITIONS = [
             delayMs: 800,
             spawnCooldownMs: 360,
           },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 2,
+            delayMs: 1800,
+            spawnCooldownMs: 1500,
+          },
         ],
         spawnCooldownMs: 720,
       },
@@ -162,6 +228,12 @@ export const STAGE_DEFINITIONS = [
             count: 1,
             delayMs: 1600,
             spawnCooldownMs: 1100,
+          },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 3,
+            delayMs: 2000,
+            spawnCooldownMs: 1400,
           },
         ],
         spawnCooldownMs: 620,
@@ -181,6 +253,12 @@ export const STAGE_DEFINITIONS = [
             delayMs: 1300,
             spawnCooldownMs: 1000,
           },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 4,
+            delayMs: 1800,
+            spawnCooldownMs: 1300,
+          },
         ],
         spawnCooldownMs: 540,
       },
@@ -198,6 +276,12 @@ export const STAGE_DEFINITIONS = [
             count: 3,
             delayMs: 1100,
             spawnCooldownMs: 900,
+          },
+          {
+            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
+            count: 5,
+            delayMs: 1600,
+            spawnCooldownMs: 1200,
           },
         ],
         spawnCooldownMs: 480,

@@ -31,6 +31,7 @@ export const FX_DEPTHS = {
   THRUSTER: 18,
   PLAYER: 20,
   BULLETS: 25,
+  ENEMY_BULLETS: 27,
   PARTICLES: 30,
   RETICLE: 40
 } as const;
@@ -43,7 +44,8 @@ export type EnemyFxPalette = {
 export const ENEMY_FX_PALETTES = {
   [ENEMY_TYPE_IDS.CHASER]: { primary: 0xff4a2a, secondary: 0xffc2a0 },
   [ENEMY_TYPE_IDS.RUSHER]: { primary: 0xffb020, secondary: 0xfff2b0 },
-  [ENEMY_TYPE_IDS.TANK]: { primary: 0x9b5cff, secondary: 0x6ff3ff }
+  [ENEMY_TYPE_IDS.TANK]: { primary: 0x9b5cff, secondary: 0x6ff3ff },
+  [ENEMY_TYPE_IDS.GUNNER]: { primary: 0xff3fa4, secondary: 0xffc1e3 }
 } as const satisfies Record<EnemyTypeId, EnemyFxPalette>;
 
 /** Larger enemies get bigger explosions; scale is relative to this radius. */
@@ -183,6 +185,16 @@ export const MUZZLE_FX = {
   LIFESPAN_MS: 140,
   SCALE_START: 0.5,
   MAX_ALIVE_PARTICLES: 120
+} as const;
+
+/** A puff of sparks at an enemy's muzzle when it fires. */
+export const ENEMY_FIRE_FX = {
+  PARTICLE_COUNT: 5,
+  SPEED_MIN: 40,
+  SPEED_MAX: 150,
+  LIFESPAN_MS: 180,
+  SCALE_START: 0.5,
+  MAX_ALIVE_PARTICLES: 160
 } as const;
 
 export const EXPERIENCE_FX = {

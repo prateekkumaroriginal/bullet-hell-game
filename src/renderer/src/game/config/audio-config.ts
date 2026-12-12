@@ -11,6 +11,7 @@ export const SFX_IDS = {
   WEAPON_FIRE: "weaponFire",
   ENEMY_HIT: "enemyHit",
   ENEMY_KILLED: "enemyKilled",
+  ENEMY_FIRE: "enemyFire",
   PLAYER_DAMAGED: "playerDamaged",
   PLAYER_DESTROYED: "playerDestroyed",
   EXPERIENCE_COLLECTED: "experienceCollected",
@@ -275,6 +276,36 @@ export const SFX_DEFINITIONS = {
         durationS: 0.1,
         attackS: CLICK_FREE_ATTACK_S,
         gain: 0.25
+      }
+    ]
+  },
+  // Lower and rounder than the player's shot, so the two never blur together.
+  // The throttle keeps a whole ring of bullets down to a single "thup".
+  [SFX_IDS.ENEMY_FIRE]: {
+    durationS: 0.16,
+    volume: 0.22,
+    minIntervalMs: 70,
+    rateJitter: 0.08,
+    layers: [
+      {
+        kind: "tone",
+        wave: "triangle",
+        startHz: 520,
+        endHz: 160,
+        startS: 0,
+        durationS: 0.14,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.8
+      },
+      {
+        kind: "tone",
+        wave: "sine",
+        startHz: 260,
+        endHz: 90,
+        startS: 0,
+        durationS: 0.1,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.5
       }
     ]
   },
