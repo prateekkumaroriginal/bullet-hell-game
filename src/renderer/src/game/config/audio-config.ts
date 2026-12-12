@@ -280,33 +280,71 @@ export const SFX_DEFINITIONS = {
       }
     ]
   },
-  // Lower and rounder than the player's shot, so the two never blur together.
-  // The throttle keeps a whole ring of bullets down to a single "thup".
+  // A heavy plasma cannon: a crack, a growl and a low punch. Two sawtooths a
+  // few hertz apart beat against each other, which makes the growl; the player's
+  // shot is a single clean, higher zap, so the two never blur together.
+  // The throttle keeps a whole ring of bullets down to a single blast.
   [SFX_IDS.ENEMY_FIRE]: {
-    durationS: 0.16,
-    volume: 0.22,
-    minIntervalMs: 70,
-    rateJitter: 0.08,
+    durationS: 0.34,
+    volume: 0.42,
+    minIntervalMs: 90,
+    rateJitter: 0.06,
     layers: [
-      {
-        kind: "tone",
-        wave: "triangle",
-        startHz: 520,
-        endHz: 160,
-        startS: 0,
-        durationS: 0.14,
-        attackS: CLICK_FREE_ATTACK_S,
-        gain: 0.8
-      },
+      // Punch.
       {
         kind: "tone",
         wave: "sine",
-        startHz: 260,
-        endHz: 90,
+        startHz: 300,
+        endHz: 48,
         startS: 0,
-        durationS: 0.1,
+        durationS: 0.26,
         attackS: CLICK_FREE_ATTACK_S,
-        gain: 0.5
+        gain: 0.9
+      },
+      // Growl.
+      {
+        kind: "tone",
+        wave: "sawtooth",
+        startHz: 880,
+        endHz: 92,
+        startS: 0,
+        durationS: 0.24,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.38
+      },
+      {
+        kind: "tone",
+        wave: "sawtooth",
+        startHz: 925,
+        endHz: 99,
+        startS: 0,
+        durationS: 0.24,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.38
+      },
+      // Plasma sizzle trailing the shot.
+      {
+        kind: "noise",
+        filter: "bandpass",
+        startHz: 3600,
+        endHz: 420,
+        q: 1.6,
+        startS: 0,
+        durationS: 0.32,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.7
+      },
+      // Crack.
+      {
+        kind: "noise",
+        filter: "highpass",
+        startHz: 2500,
+        endHz: 2500,
+        q: 0.7,
+        startS: 0,
+        durationS: 0.025,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.6
       }
     ]
   },
