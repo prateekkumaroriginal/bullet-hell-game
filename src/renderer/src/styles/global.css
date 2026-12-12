@@ -397,26 +397,6 @@ html {
   transform: skewX(var(--game-skew)) scaleX(1);
 }
 
-/* Outlined first word of the logo. */
-.game-logo__outline {
-  color: transparent;
-  -webkit-text-stroke: 2px var(--game-ink);
-}
-
-.menu-hero-ship {
-  animation: menu-hero-ship-drift 6s ease-in-out infinite;
-}
-
-@keyframes menu-hero-ship-drift {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-24deg);
-  }
-  50% {
-    transform: translateY(-14px) rotate(-22deg);
-  }
-}
-
 /* Panel with two cut corners, used for stat blocks. */
 .game-panel {
   background: var(--game-panel);
@@ -1602,7 +1582,6 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu-hero-ship,
   .combo-meter,
   .low-health-vignette {
     animation: none;
