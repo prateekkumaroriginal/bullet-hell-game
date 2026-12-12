@@ -111,6 +111,45 @@ const SKILL_ART_BY_ID = {
         strokeWidth="10"
       />
     </>
+  ),
+  // Three bolts fanning out from one muzzle.
+  [SKILL_IDS.SPREAD_SHOT]: (
+    <>
+      <path
+        d="M60 104 22 30M60 104V16M60 104l38-74"
+        fill="none"
+        opacity="0.45"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="5"
+      />
+      <path d="M12 34 22 8l14 22z" fill="currentColor" />
+      <path d="M48 22 60 0l12 22z" fill={LIGHT} />
+      <path d="M84 30 98 8l10 26z" fill="currentColor" />
+      <circle cx="60" cy="104" fill={LIGHT} r="10" />
+      <circle cx="60" cy="104" fill={INK} r="4" />
+    </>
+  ),
+  // One bolt driven straight through two plates.
+  [SKILL_IDS.PIERCING_ROUNDS]: (
+    <g transform="rotate(-36 60 60)">
+      <path d="M34 18h12v84H34zM70 26h12v68H70z" fill="currentColor" />
+      <path d="M34 18h5v84h-5zM70 26h5v68h-5z" fill={LIGHT} opacity="0.5" />
+      <path d="M-4 54h96l26 6-26 6H-4z" fill={LIGHT} />
+      <path
+        d="M4 60h80"
+        opacity="0.55"
+        stroke={INK}
+        strokeLinecap="round"
+        strokeWidth="2.5"
+      />
+      <path
+        d="M24 44l-8-8M24 76l-8 8M60 46l-6-8M60 74l-6 8"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="4"
+      />
+    </g>
   )
 } as const satisfies Record<SkillId, ReactNode>;
 

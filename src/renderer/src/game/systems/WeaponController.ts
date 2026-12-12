@@ -3,6 +3,7 @@ import {
   BULLET_DEFAULT_DIRECTION_X,
   BULLET_DEFAULT_DIRECTION_Y,
   BULLET_FIRE_COOLDOWN_MS,
+  BULLET_SPREAD_STEP_RADIANS
 } from "../config/bullet-config";
 import { PLAYER_BULLET_MUZZLE_OFFSET } from "../config/player-config";
 import {
@@ -76,12 +77,28 @@ export class WeaponController implements GameplayController {
     const muzzleX = player.x + this.fireDirection.x * PLAYER_BULLET_MUZZLE_OFFSET;
     const muzzleY = player.y + this.fireDirection.y * PLAYER_BULLET_MUZZLE_OFFSET;
 
-    this.bulletPool.spawn({
-      x: muzzleX,
-      y: muzzleY,
-      directionX: this.fireDirection.x,
-      directionY: this.fireDirection.y
-    });
+    // Spread Shot: the bullets fan out evenly around the aim direction. With
+    // one bullet the offset is zero, so this is also the plain single shot.
+    const projectileCount = 1 + this.getSkillModifiers().projectileCountBonus;
+    const aimAngle = Math.atan2(this.fireDirection.y, this.fireDirection.x);
+    const firstAngle =
+      aimAngle - ((projectileCount - 1) * BULLET_SPREAD_STEP_RADIANS) / 2;
+
+    for (
+      let projectileIndex = 0;
+      projectileIndex < projectileCount;
+      projectileIndex += 1
+    ) {
+      const angle = firstAngle + projectileIndex * BULLET_SPREAD_STEP_RADIANS;
+
+      this.bulletPool.spawn({
+        x: muzzleX,
+        y: muzzleY,
+        directionX: Math.cos(angle),
+        directionY: Math.sin(angle)
+      });
+    }
+
     this.feedback.weaponFired(
       muzzleX,
       muzzleY,

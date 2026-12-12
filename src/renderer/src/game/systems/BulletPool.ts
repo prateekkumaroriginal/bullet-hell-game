@@ -49,6 +49,13 @@ export type Bullet = {
   velocityY: number;
   ageMs: number;
   damage: number;
+  /** Enemies this bullet can still pass through. At 0 the next hit stops it. */
+  pierceRemaining: number;
+  /**
+   * Spawn ids of the enemies already hit. A piercing bullet overlaps the same
+   * enemy for several frames, and must only damage it once.
+   */
+  hitEnemySpawnIds: number[];
   collisionCategory: CollisionCategory;
 };
 
@@ -109,8 +116,12 @@ export class BulletPool {
     bullet.velocityX = this.spawnDirection.x * BULLET_SPEED;
     bullet.velocityY = this.spawnDirection.y * BULLET_SPEED;
     bullet.ageMs = 0;
-    bullet.damage =
-      BULLET_DEFAULT_DAMAGE + this.getSkillModifiers().bulletDamageBonus;
+    const skillModifiers = this.getSkillModifiers();
+
+    bullet.damage = BULLET_DEFAULT_DAMAGE + skillModifiers.bulletDamageBonus;
+    bullet.pierceRemaining = skillModifiers.bulletPierceCount;
+    // Emptying the array keeps its storage, so reuse never allocates.
+    bullet.hitEnemySpawnIds.length = 0;
     this.updateBulletViews(bullet);
     bullet.bodyView.setActive(true);
     bullet.bodyView.setVisible(true);
@@ -198,6 +209,8 @@ export class BulletPool {
       velocityY: 0,
       ageMs: 0,
       damage: BULLET_DEFAULT_DAMAGE,
+      pierceRemaining: 0,
+      hitEnemySpawnIds: [],
       collisionCategory: COLLISION_CATEGORIES.PLAYER_BULLET
     };
   }
