@@ -14,7 +14,8 @@ export const FX_TEXTURE_KEYS = {
   SPARK: "fx-spark",
   GLOW: "fx-glow",
   RING: "fx-ring",
-  GEM: "fx-gem"
+  GEM: "fx-gem",
+  CROSS: "fx-cross"
 } as const;
 
 export const FX_TEXTURE_SIZES = {
@@ -23,7 +24,8 @@ export const FX_TEXTURE_SIZES = {
   RING: 128,
   RING_LINE_WIDTH: 6,
   RING_GLOW_BLUR: 10,
-  GEM: 32
+  GEM: 32,
+  CROSS: 48
 } as const;
 
 /** Render order. Higher draws on top. */
@@ -127,6 +129,13 @@ export const RING_FX_PRESETS = {
     startScale: 0.3,
     endScale: 0.7,
     startAlpha: 0.8,
+    endAlpha: 0
+  },
+  HEALTH_COLLECTED: {
+    durationMs: 380,
+    startScale: 0.3,
+    endScale: 1.6,
+    startAlpha: 0.9,
     endAlpha: 0
   },
   PLAYER_DASH: {

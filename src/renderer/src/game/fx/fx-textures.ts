@@ -10,6 +10,7 @@ import {
   type EnemyBulletTailLayer
 } from "../config/enemy-bullet-config";
 import { FX_TEXTURE_KEYS, FX_TEXTURE_SIZES } from "../config/fx-config";
+import { HEALTH_PICKUP_VISUAL } from "../config/health-pickup-config";
 
 const FULL_CIRCLE_RADIANS = Math.PI * 2;
 const HALF = 0.5;
@@ -42,6 +43,7 @@ export function ensureFxTextures(scene: Phaser.Scene): void {
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.GLOW, FX_TEXTURE_SIZES.GLOW, drawGlow);
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.RING, FX_TEXTURE_SIZES.RING, drawRing);
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.GEM, FX_TEXTURE_SIZES.GEM, drawGem);
+  ensureCanvasTexture(scene, FX_TEXTURE_KEYS.CROSS, FX_TEXTURE_SIZES.CROSS, drawCross);
 }
 
 /**
@@ -140,6 +142,32 @@ function drawRing(context: CanvasRenderingContext2D, size: number): void {
   context.beginPath();
   context.arc(center, center, radius, 0, FULL_CIRCLE_RADIANS);
   context.stroke();
+}
+
+/** A plus sign: two rounded bars crossing in the middle. */
+function drawCross(context: CanvasRenderingContext2D, size: number): void {
+  const armThickness = size * HEALTH_PICKUP_VISUAL.CROSS_ARM_RATIO;
+  const armLength = size * HEALTH_PICKUP_VISUAL.CROSS_LENGTH_RATIO;
+  const armStart = (size - armLength) * HALF;
+  const armOffset = (size - armThickness) * HALF;
+
+  context.fillStyle = STAR_WHITE;
+  context.beginPath();
+  context.roundRect(
+    armStart,
+    armOffset,
+    armLength,
+    armThickness,
+    HEALTH_PICKUP_VISUAL.CROSS_CORNER_RADIUS
+  );
+  context.roundRect(
+    armOffset,
+    armStart,
+    armThickness,
+    armLength,
+    HEALTH_PICKUP_VISUAL.CROSS_CORNER_RADIUS
+  );
+  context.fill();
 }
 
 /** Back to front: soft glow, fading tail, then the hard-edged shell. */
