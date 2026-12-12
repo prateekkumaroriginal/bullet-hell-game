@@ -180,6 +180,10 @@ export class GameScene extends Phaser.Scene {
       this.combatFx?.bossDefeated(x, y, typeId, radius);
       combatAudio.bossDefeated(x, y, typeId, radius);
     },
+    enemyLunged: (x, y, typeId, radius) => {
+      this.combatFx?.enemyLunged(x, y, typeId, radius);
+      combatAudio.enemyLunged(x, y, typeId, radius);
+    },
     playerDamaged: (x, y) => {
       this.combatFx?.playerDamaged(x, y);
       combatAudio.playerDamaged(x, y);

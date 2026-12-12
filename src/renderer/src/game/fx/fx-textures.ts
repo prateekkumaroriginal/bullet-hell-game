@@ -44,6 +44,7 @@ export function ensureFxTextures(scene: Phaser.Scene): void {
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.RING, FX_TEXTURE_SIZES.RING, drawRing);
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.GEM, FX_TEXTURE_SIZES.GEM, drawGem);
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.CROSS, FX_TEXTURE_SIZES.CROSS, drawCross);
+  ensureCanvasTexture(scene, FX_TEXTURE_KEYS.LANE, FX_TEXTURE_SIZES.LANE, drawLane);
 }
 
 /**
@@ -107,6 +108,20 @@ function drawSpark(context: CanvasRenderingContext2D, size: number): void {
   gradient.addColorStop(GRADIENT_START, "rgba(255,255,255,1)");
   gradient.addColorStop(SPARK_CORE_STOP, "rgba(255,255,255,1)");
   gradient.addColorStop(SPARK_HALO_STOP, `rgba(255,255,255,${SPARK_HALO_ALPHA})`);
+  gradient.addColorStop(GRADIENT_END, "rgba(255,255,255,0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+}
+
+/**
+ * A strip that is solid along its length and soft across its width. Stretched
+ * with `setDisplaySize` it draws a beam of any length with no redraw.
+ */
+function drawLane(context: CanvasRenderingContext2D, size: number): void {
+  const gradient = context.createLinearGradient(0, 0, 0, size);
+
+  gradient.addColorStop(GRADIENT_START, "rgba(255,255,255,0)");
+  gradient.addColorStop(HALF, "rgba(255,255,255,1)");
   gradient.addColorStop(GRADIENT_END, "rgba(255,255,255,0)");
   context.fillStyle = gradient;
   context.fillRect(0, 0, size, size);

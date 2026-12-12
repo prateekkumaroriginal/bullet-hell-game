@@ -16,7 +16,8 @@ export const FX_TEXTURE_KEYS = {
   GLOW: "fx-glow",
   RING: "fx-ring",
   GEM: "fx-gem",
-  CROSS: "fx-cross"
+  CROSS: "fx-cross",
+  LANE: "fx-lane"
 } as const;
 
 export const FX_TEXTURE_SIZES = {
@@ -26,7 +27,8 @@ export const FX_TEXTURE_SIZES = {
   RING_LINE_WIDTH: 6,
   RING_GLOW_BLUR: 10,
   GEM: 32,
-  CROSS: 48
+  CROSS: 48,
+  LANE: 32
 } as const;
 
 /** Render order. Higher draws on top. */
@@ -34,6 +36,7 @@ export const FX_DEPTHS = {
   BACKDROP_STARS: -20,
   BACKDROP_BORDER: -10,
   ORBS: 5,
+  ENEMY_LUNGE_LANE: 8,
   ENEMIES: 10,
   RINGS: 15,
   ENEMY_CHARGE: 16,
@@ -57,7 +60,8 @@ export const ENEMY_FX_PALETTES = {
   [ENEMY_TYPE_IDS.GUNNER]: { primary: 0xff3fa4, secondary: 0xffc1e3 },
   [ENEMY_TYPE_IDS.PULSAR]: { primary: 0x3d6bff, secondary: 0xa9c0ff },
   [ENEMY_TYPE_IDS.WARDEN]: { primary: 0xff2d3d, secondary: 0xffb0a8 },
-  [ENEMY_TYPE_IDS.BASTION]: { primary: 0xa24dff, secondary: 0xe0c2ff }
+  [ENEMY_TYPE_IDS.BASTION]: { primary: 0xa24dff, secondary: 0xe0c2ff },
+  [ENEMY_TYPE_IDS.CINDER]: { primary: 0xff8a1f, secondary: 0xffe0a3 }
 } as const satisfies Record<EnemyTypeId, EnemyFxPalette>;
 
 /** Larger enemies get bigger explosions; scale is relative to this radius. */
@@ -111,6 +115,14 @@ export type RingFxPreset = {
 
 /** Ring texture is RING px wide, so scale 1 = 128px diameter. */
 export const RING_FX_PRESETS = {
+  /** Kicked out behind an enemy as it launches a lunge. */
+  ENEMY_LUNGE: {
+    durationMs: 320,
+    startScale: 0.5,
+    endScale: 1.5,
+    startAlpha: 0.9,
+    endAlpha: 0
+  },
   ENEMY_DEATH: {
     durationMs: 380,
     startScale: 0.15,
@@ -306,6 +318,17 @@ export const ENEMY_CHARGE_FX = {
    * centre of the enemy and grows to this many times the enemy's radius.
    */
   CENTER_END_DIAMETER_RATIO: 3.4
+} as const;
+
+/**
+ * The strip drawn along a lunge's path while the enemy aims. It brightens
+ * until the lunge starts, then shortens as the enemy flies down it.
+ */
+export const ENEMY_LUNGE_FX = {
+  /** Lane width as a multiple of the enemy's diameter. */
+  LANE_WIDTH_RATIO: 1.1,
+  ALPHA_START: 0.12,
+  ALPHA_END: 0.6
 } as const;
 
 /** A puff of sparks at an enemy's muzzle when it fires. */

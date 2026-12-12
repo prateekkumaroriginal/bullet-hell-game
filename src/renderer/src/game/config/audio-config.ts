@@ -17,6 +17,7 @@ export const SFX_IDS = {
   BOSS_DEFEATED: "bossDefeated",
   PLAYER_DAMAGED: "playerDamaged",
   PLAYER_DASH: "playerDash",
+  ENEMY_LUNGE: "enemyLunge",
   PLAYER_DESTROYED: "playerDestroyed",
   EXPERIENCE_COLLECTED: "experienceCollected",
   HEALTH_COLLECTED: "healthCollected",
@@ -443,6 +444,36 @@ export const SFX_DEFINITIONS = {
     ]
   },
   // A rising whoosh: filtered noise swept upward over a soft tone.
+  // A heavier, lower cousin of the player's dash, so the two never blur.
+  [SFX_IDS.ENEMY_LUNGE]: {
+    durationS: 0.36,
+    volume: 0.4,
+    minIntervalMs: 200,
+    rateJitter: 0.04,
+    layers: [
+      {
+        kind: "noise",
+        filter: "bandpass",
+        startHz: 1800,
+        endHz: 260,
+        q: 0.9,
+        startS: 0,
+        durationS: 0.34,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.9
+      },
+      {
+        kind: "tone",
+        wave: "sawtooth",
+        startHz: 420,
+        endHz: 70,
+        startS: 0,
+        durationS: 0.3,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.4
+      }
+    ]
+  },
   [SFX_IDS.PLAYER_DASH]: {
     durationS: 0.2,
     volume: 0.3,

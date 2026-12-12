@@ -9,6 +9,7 @@ import {
   BOSS_SPAWN_TOP_MARGIN,
   ENEMY_DEFINITIONS,
   ENEMY_HOLD_ARRIVAL_DISTANCE,
+  ENEMY_LUNGE_PHASES,
   ENEMY_MOVEMENT_KINDS,
   ENEMY_OVERLAP_FALLBACK_DISTANCE,
   ENEMY_POOL_SIZE,
@@ -23,6 +24,7 @@ import {
   type BossPhaseDefinition,
   type EnemyAttackDefinition,
   type EnemyDefinition,
+  type EnemyLungePhase,
   type EnemyMovementDefinition,
   type EnemySpriteDefinition,
   type EnemyTypeId
@@ -33,6 +35,8 @@ import {
   ENEMY_CHARGE_FX,
   ENEMY_HIT_FLASH_COLOR,
   ENEMY_HIT_FLASH_MS,
+  ENEMY_FX_PALETTES,
+  ENEMY_LUNGE_FX,
   FX_DEPTHS,
   FX_TEXTURE_KEYS,
   FX_TEXTURE_SIZES
@@ -43,6 +47,17 @@ import { ArenaBounds } from "./ArenaBounds";
 import { type PlayerGameObject } from "./PlayerController";
 
 type EnemySpawnEdge = "top" | "right" | "bottom" | "left";
+
+type LungeMovementDefinition = Extract<
+  EnemyMovementDefinition,
+  { kind: typeof ENEMY_MOVEMENT_KINDS.LUNGE }
+>;
+
+type RangeKeepingMovement = {
+  preferredRange: number;
+  rangeTolerance: number;
+  strafeSpeedRatio: number;
+};
 
 const ENEMY_SPAWN_EDGES: EnemySpawnEdge[] = ["top", "right", "bottom", "left"];
 
@@ -83,6 +98,17 @@ export type Enemy = {
   /** Sprite turn rate for hulls that spin instead of facing the player. */
   spinRadiansPerMs: number;
   spinAngle: number;
+  lungePhase: EnemyLungePhase;
+  /** Counts down the cruise between lunges, then the aim before one. */
+  lungeTimerMs: number;
+  /** The lunge's path, locked when aiming starts. */
+  lungeDirectionX: number;
+  lungeDirectionY: number;
+  lungeDistanceRemaining: number;
+  /** Time until the next pair of trail bullets. `EnemyAttackController` runs it. */
+  lungeTrailTimerMs: number;
+  /** The path warning. Made the first time this pool slot lunges. */
+  lungeLaneView: Phaser.GameObjects.Image | null;
   /** Where a wandering enemy is currently heading. */
   wanderTargetX: number;
   wanderTargetY: number;
@@ -229,7 +255,7 @@ export class EnemyPool {
         continue;
       }
 
-      this.moveEnemy(enemy, player, deltaSeconds);
+      this.moveEnemy(enemy, player, delta, deltaSeconds);
     }
 
     this.separateEnemies();
@@ -330,6 +356,7 @@ export class EnemyPool {
     enemy.volleyPattern = null;
     enemy.volleyShotsRemaining = 0;
     enemy.attackCooldownRemainingMs = BOSS_PHASE_CHANGE_PAUSE_MS;
+    this.resetLunge(enemy);
     this.pickWanderTarget(enemy);
     this.onBossPhaseChanged(enemy);
   }
@@ -338,6 +365,7 @@ export class EnemyPool {
     for (const enemy of this.enemies) {
       enemy.spriteView.destroy();
       enemy.chargeView.destroy();
+      enemy.lungeLaneView?.destroy();
     }
 
     this.activeEnemies.length = 0;
@@ -397,6 +425,13 @@ export class EnemyPool {
       strafeDirection: 1,
       spinRadiansPerMs: 0,
       spinAngle: 0,
+      lungePhase: ENEMY_LUNGE_PHASES.CRUISING,
+      lungeTimerMs: 0,
+      lungeDirectionX: 0,
+      lungeDirectionY: 0,
+      lungeDistanceRemaining: 0,
+      lungeTrailTimerMs: 0,
+      lungeLaneView: null,
       wanderTargetX: 0,
       wanderTargetY: 0,
       attack: null,
@@ -430,6 +465,7 @@ export class EnemyPool {
     enemy.spinRadiansPerMs =
       (enemyDefinition.spinRadiansPerSecond ?? 0) / MILLISECONDS_PER_SECOND;
     enemy.spinAngle = 0;
+    this.resetLunge(enemy);
 
     const attack = enemyDefinition.attack ?? null;
 
@@ -478,10 +514,20 @@ export class EnemyPool {
   private moveEnemy(
     enemy: Enemy,
     player: PlayerGameObject,
+    delta: number,
     deltaSeconds: number
   ): void {
     const step = enemy.moveSpeed * deltaSeconds;
     const movement = enemy.movement;
+
+    // Once a lunge is aimed its path is fixed, so the player is ignored.
+    if (
+      movement.kind === ENEMY_MOVEMENT_KINDS.LUNGE &&
+      enemy.lungePhase !== ENEMY_LUNGE_PHASES.CRUISING
+    ) {
+      this.updateLunge(enemy, movement, delta, deltaSeconds);
+      return;
+    }
 
     if (movement.kind === ENEMY_MOVEMENT_KINDS.WANDER) {
       this.moveWanderer(enemy, step);
@@ -515,42 +561,132 @@ export class EnemyPool {
         enemy.x += directionX * step;
         enemy.y += directionY * step;
         return;
-      case ENEMY_MOVEMENT_KINDS.KEEP_RANGE: {
-        const isTooFar =
-          distance > movement.preferredRange + movement.rangeTolerance;
-        const isTooClose =
-          distance < movement.preferredRange - movement.rangeTolerance;
+      case ENEMY_MOVEMENT_KINDS.KEEP_RANGE:
+        this.moveKeepingRange(
+          enemy,
+          movement,
+          directionX,
+          directionY,
+          distance,
+          step
+        );
+        return;
+      case ENEMY_MOVEMENT_KINDS.LUNGE: {
+        enemy.lungeTimerMs -= delta;
 
-        if (isTooFar) {
-          this.moveEnemyClamped(
-            enemy,
-            enemy.x + directionX * step,
-            enemy.y + directionY * step
-          );
+        // A lunge never cuts a volley short: it waits for the guns to finish.
+        const isAttacking =
+          enemy.attackWindupRemainingMs > 0 || enemy.volleyShotsRemaining > 0;
+
+        if (enemy.lungeTimerMs <= 0 && !isAttacking) {
+          enemy.lungePhase = ENEMY_LUNGE_PHASES.AIMING;
+          enemy.lungeTimerMs = movement.lungeWindupMs;
+          enemy.lungeDirectionX = directionX;
+          enemy.lungeDirectionY = directionY;
+          enemy.lungeDistanceRemaining = distance + movement.lungeOvershoot;
           return;
         }
 
-        // The perpendicular of (x, y) is (-y, x): moving along it circles the
-        // player. While too close the enemy also backs straight away.
-        const strafeStep =
-          step * movement.strafeSpeedRatio * enemy.strafeDirection;
-        const retreatStep = isTooClose ? step : 0;
-        const wasBlocked = this.moveEnemyClamped(
+        this.moveKeepingRange(
           enemy,
-          enemy.x - directionY * strafeStep - directionX * retreatStep,
-          enemy.y + directionX * strafeStep - directionY * retreatStep
+          movement,
+          directionX,
+          directionY,
+          distance,
+          step
         );
-
-        // Circling into a wall would pin the enemy there, so turn around.
-        if (wasBlocked) {
-          enemy.strafeDirection = -enemy.strafeDirection;
-        }
-
         return;
       }
       default:
         assertNever(movement);
     }
+  }
+
+  private moveKeepingRange(
+    enemy: Enemy,
+    movement: RangeKeepingMovement,
+    directionX: number,
+    directionY: number,
+    distance: number,
+    step: number
+  ): void {
+    const isTooFar = distance > movement.preferredRange + movement.rangeTolerance;
+    const isTooClose = distance < movement.preferredRange - movement.rangeTolerance;
+
+    if (isTooFar) {
+      this.moveEnemyClamped(
+        enemy,
+        enemy.x + directionX * step,
+        enemy.y + directionY * step
+      );
+      return;
+    }
+
+    // The perpendicular of (x, y) is (-y, x): moving along it circles the
+    // player. While too close the enemy also backs straight away.
+    const strafeStep = step * movement.strafeSpeedRatio * enemy.strafeDirection;
+    const retreatStep = isTooClose ? step : 0;
+    const wasBlocked = this.moveEnemyClamped(
+      enemy,
+      enemy.x - directionY * strafeStep - directionX * retreatStep,
+      enemy.y + directionX * strafeStep - directionY * retreatStep
+    );
+
+    // Circling into a wall would pin the enemy there, so turn around.
+    if (wasBlocked) {
+      enemy.strafeDirection = -enemy.strafeDirection;
+    }
+  }
+
+  /**
+   * Runs the two fixed-path steps of a lunge: hold still while aiming, then
+   * fly the locked line until the distance is used up or a wall is hit.
+   */
+  private updateLunge(
+    enemy: Enemy,
+    movement: LungeMovementDefinition,
+    delta: number,
+    deltaSeconds: number
+  ): void {
+    if (enemy.lungePhase === ENEMY_LUNGE_PHASES.AIMING) {
+      enemy.lungeTimerMs -= delta;
+
+      if (enemy.lungeTimerMs <= 0) {
+        enemy.lungePhase = ENEMY_LUNGE_PHASES.LUNGING;
+        enemy.lungeTrailTimerMs = 0;
+        this.feedback.enemyLunged(enemy.x, enemy.y, enemy.typeId, enemy.radius);
+      }
+
+      return;
+    }
+
+    const travel = Math.min(
+      movement.lungeSpeed * deltaSeconds,
+      enemy.lungeDistanceRemaining
+    );
+    const wasBlocked = this.moveEnemyClamped(
+      enemy,
+      enemy.x + enemy.lungeDirectionX * travel,
+      enemy.y + enemy.lungeDirectionY * travel
+    );
+
+    enemy.lungeDistanceRemaining -= travel;
+
+    if (wasBlocked || enemy.lungeDistanceRemaining <= 0) {
+      enemy.lungePhase = ENEMY_LUNGE_PHASES.CRUISING;
+      enemy.lungeTimerMs = movement.lungeCooldownMs;
+    }
+  }
+
+  /** Puts an enemy back to cruising, with a full wait before its next lunge. */
+  private resetLunge(enemy: Enemy): void {
+    const movement = enemy.movement;
+
+    enemy.lungePhase = ENEMY_LUNGE_PHASES.CRUISING;
+    enemy.lungeTimerMs =
+      movement.kind === ENEMY_MOVEMENT_KINDS.LUNGE ? movement.lungeCooldownMs : 0;
+    enemy.lungeDistanceRemaining = 0;
+    enemy.lungeTrailTimerMs = 0;
   }
 
   private moveWanderer(enemy: Enemy, step: number): void {
@@ -643,6 +779,8 @@ export class EnemyPool {
     enemy.volleyPattern = null;
     enemy.volleyShotsRemaining = 0;
     enemy.spriteView.setAlpha(1);
+    enemy.lungePhase = ENEMY_LUNGE_PHASES.CRUISING;
+    this.syncLungeLaneView(enemy, 0);
     this.setChargeViewVisible(enemy, false);
     this.setEnemyHitFlash(enemy, 0);
     this.setEnemySpritePosition(enemy);
@@ -728,12 +866,11 @@ export class EnemyPool {
         );
       }
 
-      const facingAngle = Phaser.Math.Angle.Between(
-        enemy.x,
-        enemy.y,
-        player.x,
-        player.y
-      );
+      // An aiming or lunging enemy points down its path, not at the player.
+      const facingAngle =
+        enemy.lungePhase === ENEMY_LUNGE_PHASES.CRUISING
+          ? Phaser.Math.Angle.Between(enemy.x, enemy.y, player.x, player.y)
+          : Math.atan2(enemy.lungeDirectionY, enemy.lungeDirectionX);
 
       this.setEnemySpritePosition(enemy);
 
@@ -747,7 +884,65 @@ export class EnemyPool {
       }
 
       this.syncChargeView(enemy, facingAngle);
+      this.syncLungeLaneView(enemy, facingAngle);
     }
+  }
+
+  /**
+   * Draws a lunge's path: a strip from the enemy to where the lunge will end.
+   *
+   * Phaser concept: with the origin on the left edge, `setDisplaySize`
+   * stretches the image away from the enemy, so one small texture draws a
+   * line of any length. Only enemies that lunge ever get this image.
+   */
+  private syncLungeLaneView(enemy: Enemy, facingAngle: number): void {
+    const movement = enemy.movement;
+
+    if (
+      enemy.lungePhase === ENEMY_LUNGE_PHASES.CRUISING ||
+      movement.kind !== ENEMY_MOVEMENT_KINDS.LUNGE
+    ) {
+      if (enemy.lungeLaneView?.visible) {
+        enemy.lungeLaneView.setActive(false);
+        enemy.lungeLaneView.setVisible(false);
+      }
+
+      return;
+    }
+
+    const laneView = enemy.lungeLaneView ?? this.createLungeLaneView(enemy);
+    const aimProgress =
+      enemy.lungePhase === ENEMY_LUNGE_PHASES.AIMING && movement.lungeWindupMs > 0
+        ? 1 - Math.max(0, enemy.lungeTimerMs) / movement.lungeWindupMs
+        : 1;
+
+    laneView.setTint(ENEMY_FX_PALETTES[enemy.typeId].primary);
+    laneView.setPosition(enemy.x, enemy.y);
+    laneView.setRotation(facingAngle);
+    laneView.setDisplaySize(
+      enemy.lungeDistanceRemaining,
+      enemy.radius * 2 * ENEMY_LUNGE_FX.LANE_WIDTH_RATIO
+    );
+    laneView.setAlpha(
+      Phaser.Math.Linear(
+        ENEMY_LUNGE_FX.ALPHA_START,
+        ENEMY_LUNGE_FX.ALPHA_END,
+        aimProgress
+      )
+    );
+    laneView.setActive(true);
+    laneView.setVisible(true);
+  }
+
+  private createLungeLaneView(enemy: Enemy): Phaser.GameObjects.Image {
+    const laneView = this.scene.add.image(0, 0, FX_TEXTURE_KEYS.LANE);
+
+    laneView.setOrigin(0, 0.5);
+    laneView.setBlendMode(Phaser.BlendModes.ADD);
+    laneView.setDepth(FX_DEPTHS.ENEMY_LUNGE_LANE);
+    enemy.lungeLaneView = laneView;
+
+    return laneView;
   }
 
   /**
