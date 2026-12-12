@@ -32,7 +32,7 @@ export const GameCanvas = () => {
   return (
     <div
       className={cn(
-        "h-full w-full overflow-hidden bg-black",
+        "relative h-full w-full overflow-hidden bg-black",
         isPlaying && "cursor-none"
       )}
       ref={containerRef}

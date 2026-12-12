@@ -86,6 +86,9 @@ export const GameHud = () => {
             <span>LV {playerProgression.level} · XP</span>
           </HudPlate>
           <DashMeter />
+          <span className="font-bold uppercase text-xs tracking-widest text-white/80">
+            Q ↓ Dive · E ↑ Climb
+          </span>
         </section>
 
         <section aria-label="Wave status" className="absolute right-8 top-7 flex flex-col items-end gap-2">

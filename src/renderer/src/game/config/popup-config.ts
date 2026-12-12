@@ -125,7 +125,7 @@ export const POPUP_DEFINITIONS = {
     mode: POPUP_MODES.MODAL,
     eyebrow: "Pilot Briefing",
     title: "Keep moving",
-    body: "Move with WASD or arrow keys. Aim with the cursor. Your weapon fires toward your aim automatically. Press Space or Shift to dash: nothing can hit you mid-dash.",
+    body: "Steer with WASD or arrows. Hold Q to dive or E to climb. Dim shots are far from your altitude. Aim with the cursor. Space or Shift dashes through danger.",
     presentation: {
       visual: POPUP_VISUALS.CONTROLS
     }

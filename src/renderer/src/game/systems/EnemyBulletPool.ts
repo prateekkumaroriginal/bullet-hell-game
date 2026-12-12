@@ -1,4 +1,6 @@
 import Phaser from "phaser";
+import { approachAltitude, distanceSquared, type Position3 } from "./flight";
+import { FLIGHT } from "../config/flight-config";
 import {
   COLLISION_CATEGORIES,
   canCollide,
@@ -21,6 +23,8 @@ export type EnemyBullet = {
   poolIndex: number;
   x: number;
   y: number;
+  z: number;
+  targetZ: number;
   velocityX: number;
   velocityY: number;
   ageMs: number;
@@ -49,7 +53,8 @@ export class EnemyBulletPool {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly arenaBounds: ArenaBounds
+    private readonly arenaBounds: ArenaBounds,
+    private readonly getPlayer: () => Position3
   ) {
     ensureEnemyBulletTexture(scene);
     this.bullets = Array.from({ length: ENEMY_BULLET_POOL_SIZE }, (_, index) =>
@@ -75,7 +80,8 @@ export class EnemyBulletPool {
     y: number,
     directionX: number,
     directionY: number,
-    speed: number
+    speed: number,
+    z: number
   ): void {
     const bulletIndex = this.freeBulletIndexes.pop();
 
@@ -85,6 +91,10 @@ export class EnemyBulletPool {
 
     const bullet = this.bullets[bulletIndex];
 
+    // Reused bullets must start with a clean visual state, even before update.
+    bullet.view.clearTint().setAlpha(1);
+    bullet.z = z;
+    bullet.targetZ = this.getPlayer().z;
     bullet.x = x;
     bullet.y = y;
     bullet.velocityX = directionX * speed;
@@ -101,10 +111,22 @@ export class EnemyBulletPool {
 
   update(delta: number): void {
     const deltaSeconds = delta / MILLISECONDS_PER_SECOND;
+    const player = this.getPlayer();
 
     for (let index = this.activeBullets.length - 1; index >= 0; index -= 1) {
       const bullet = this.activeBullets[index];
 
+      bullet.z = approachAltitude(
+        bullet.z, bullet.targetZ, FLIGHT.enemyShotClimbSpeed * deltaSeconds
+      );
+      const distant = Math.abs(bullet.z - player.z) > FLIGHT.warningDistance;
+      if (distant !== bullet.view.isTinted) {
+        if (distant) {
+          bullet.view.setTint(FLIGHT.distantTint).setAlpha(FLIGHT.distantAlpha);
+        } else {
+          bullet.view.clearTint().setAlpha(1);
+        }
+      }
       bullet.x += bullet.velocityX * deltaSeconds;
       bullet.y += bullet.velocityY * deltaSeconds;
 
@@ -137,13 +159,12 @@ export class EnemyBulletPool {
   }
 
   /**
-   * Returns the damage of the first bullet touching the circle, removing that
+   * Returns the damage of the first bullet touching the sphere, removing that
    * bullet, or 0 when nothing touches it. One hit per call is enough: the
    * player becomes invulnerable for a moment after any hit.
    */
-  resolveCircleHit(
-    x: number,
-    y: number,
+  resolveSphereHit(
+    target: Position3,
     radius: number,
     targetCategory: CollisionCategory
   ): number {
@@ -155,10 +176,8 @@ export class EnemyBulletPool {
       }
 
       const hitDistance = bullet.radius + radius;
-      const deltaX = bullet.x - x;
-      const deltaY = bullet.y - y;
 
-      if (deltaX * deltaX + deltaY * deltaY > hitDistance * hitDistance) {
+      if (distanceSquared(bullet, target) > hitDistance * hitDistance) {
         continue;
       }
 
@@ -206,6 +225,8 @@ export class EnemyBulletPool {
       poolIndex,
       x: 0,
       y: 0,
+      z: 0,
+      targetZ: 0,
       velocityX: 0,
       velocityY: 0,
       ageMs: 0,

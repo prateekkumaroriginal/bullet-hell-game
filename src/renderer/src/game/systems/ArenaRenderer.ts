@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { WorldRenderer } from "../world/WorldRenderer";
 import {
   ARENA_BORDER_ALPHA,
   ARENA_BORDER_COLOR,
@@ -36,6 +37,7 @@ type StarLayerView = {
  *   which is a uniform update on the GPU; no per-star objects exist.
  */
 export class ArenaRenderer implements GameplayController {
+  readonly world: WorldRenderer | undefined;
   private readonly guide: Phaser.GameObjects.Graphics;
   private readonly starLayers: StarLayerView[] = [];
   private focusX = 0;
@@ -47,6 +49,7 @@ export class ArenaRenderer implements GameplayController {
     private readonly scene: Phaser.Scene,
     private readonly arenaBounds: ArenaBounds
   ) {
+    this.world = WorldRenderer.create(scene.game.canvas);
     ensureFxTextures(scene);
 
     for (const layerDefinition of Object.values(STAR_LAYERS)) {
@@ -79,6 +82,7 @@ export class ArenaRenderer implements GameplayController {
       layer.sprite.setSize(arenaWidth, arenaHeight);
     }
 
+    this.world?.resize(arenaWidth, arenaHeight);
     this.guide.clear();
     this.guide.lineStyle(ARENA_BORDER_WIDTH, ARENA_BORDER_COLOR, ARENA_BORDER_ALPHA);
     this.guide.strokeRect(0, 0, arenaWidth, arenaHeight);
@@ -97,6 +101,7 @@ export class ArenaRenderer implements GameplayController {
 
     const focusOffsetX = this.focusX - centerX;
     const focusOffsetY = this.focusY - centerY;
+    this.world?.update(deltaSeconds, focusOffsetX, focusOffsetY);
 
     for (const layer of this.starLayers) {
       layer.driftX += layer.definition.driftX * deltaSeconds;
@@ -109,6 +114,7 @@ export class ArenaRenderer implements GameplayController {
   }
 
   destroy(): void {
+    this.world?.destroy();
     this.guide.destroy();
 
     for (const layer of this.starLayers) {

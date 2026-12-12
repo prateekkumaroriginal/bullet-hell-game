@@ -242,6 +242,30 @@ export class GameScene extends Phaser.Scene {
     this.arenaBounds = new ArenaBounds(this);
     this.arenaRenderer = new ArenaRenderer(this, this.arenaBounds);
     this.combatFx = new CombatFxController(this);
+    const world = this.arenaRenderer.world;
+    if (world) {
+      const camera = this.cameras.main;
+      // Keep Phaser's sprites as the source of poses and as a WebGL fallback.
+      // Ignore only the hulls. Warnings, trails and projectiles stay on top.
+      const prepare = () => {
+        const filter = world.isAvailable ? camera.id : 0;
+        if (this.playerController) this.playerController.gameObject.cameraFilter = filter;
+        for (const enemy of this.enemyController?.activeEnemies ?? []) {
+          enemy.spriteView.cameraFilter = filter;
+        }
+      };
+      const render = () => {
+        if (world.isAvailable) {
+          world.render(camera, this.playerController, this.enemyController?.activeEnemies ?? []);
+        }
+      };
+      this.events.on(Phaser.Scenes.Events.PRE_RENDER, prepare);
+      this.events.on(Phaser.Scenes.Events.RENDER, render);
+      this.registerCleanup(() => {
+        this.events.off(Phaser.Scenes.Events.PRE_RENDER, prepare);
+        this.events.off(Phaser.Scenes.Events.RENDER, render);
+      });
+    }
     this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this);
     this.registerCleanup(() => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this);
@@ -464,6 +488,7 @@ export class GameScene extends Phaser.Scene {
     this.clearSkillSelectionState();
     useGameUiStore.getState().resetGameUiState();
     this.combatFx?.clear();
+    this.arenaRenderer?.world?.setDesaturation(0);
     this.time.paused = false;
     this.sessionPhase = GAME_SESSION_PHASES.PLAYING;
     this.selectedStageId = selectedStageId;
@@ -713,6 +738,7 @@ export class GameScene extends Phaser.Scene {
     this.clearSkillSelectionState();
     // Also removes the grey game-over filter so the menu is in full colour.
     this.combatFx?.clear();
+    this.arenaRenderer?.world?.setDesaturation(0);
     this.sessionOutro = null;
     this.time.paused = false;
     this.sessionPhase = GAME_SESSION_PHASES.IDLE;
@@ -752,7 +778,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updateWeapons(delta: number): void {
-    this.weaponController?.update(delta);
+    this.weaponController?.update(delta, this.enemyController?.activeEnemies ?? []);
     this.orbitalController?.update(delta);
   }
 
@@ -871,14 +897,14 @@ export class GameScene extends Phaser.Scene {
 
     if (outro.phase === GAME_SESSION_PHASES.GAME_OVER) {
       // Everything else stays frozen where it was: the stop is the effect.
-      this.combatFx?.setDesaturation(
-        Phaser.Math.Clamp(
-          (outro.elapsedMs - GAME_OVER_OUTRO.DESATURATE_DELAY_MS) /
-            (GAME_OVER_OUTRO.DURATION_MS - GAME_OVER_OUTRO.DESATURATE_DELAY_MS),
-          0,
-          1
-        )
+      const amount = Phaser.Math.Clamp(
+        (outro.elapsedMs - GAME_OVER_OUTRO.DESATURATE_DELAY_MS) /
+          (GAME_OVER_OUTRO.DURATION_MS - GAME_OVER_OUTRO.DESATURATE_DELAY_MS),
+        0,
+        1
       );
+      this.combatFx?.setDesaturation(amount);
+      this.arenaRenderer?.world?.setDesaturation(amount);
 
       if (outro.elapsedMs >= GAME_OVER_OUTRO.DURATION_MS) {
         this.finishSessionOutro(outro.phase);

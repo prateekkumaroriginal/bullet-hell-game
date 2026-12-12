@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { FLIGHT } from "../config/flight-config";
 import {
   PLAYER_DAMAGE_INVULNERABILITY_MS,
   PLAYER_DASH,
@@ -22,6 +23,8 @@ import { type GameplayController } from "./GameplayController";
 import { type SkillRuntimeModifiers } from "../config/skill-config";
 
 type MovementKeys = {
+  dive: Phaser.Input.Keyboard.Key;
+  climb: Phaser.Input.Keyboard.Key;
   up: Phaser.Input.Keyboard.Key;
   down: Phaser.Input.Keyboard.Key;
   left: Phaser.Input.Keyboard.Key;
@@ -91,6 +94,8 @@ export class PlayerController implements GameplayController {
     }
 
     const keys = scene.input.keyboard?.addKeys({
+      dive: Phaser.Input.Keyboard.KeyCodes.Q,
+      climb: Phaser.Input.Keyboard.KeyCodes.E,
       up: Phaser.Input.Keyboard.KeyCodes.W,
       down: Phaser.Input.Keyboard.KeyCodes.S,
       left: Phaser.Input.Keyboard.KeyCodes.A,
@@ -136,6 +141,15 @@ export class PlayerController implements GameplayController {
     );
   }
 
+  get lateralMovement(): number {
+    return this.movement.x * Math.cos(this.player.rotation) +
+      this.movement.y * Math.sin(this.player.rotation);
+  }
+
+  get dashProgress(): number {
+    return this.isDashing ? 1 - this.dashRemainingMs / PLAYER_DASH.DURATION_MS : 0;
+  }
+
   get isDashing(): boolean {
     return this.dashRemainingMs > 0;
   }
@@ -145,6 +159,13 @@ export class PlayerController implements GameplayController {
     this.updateDashTimers(delta);
     this.updateAfterimages(delta);
     this.updateMovementVector();
+    const vertical = Number(this.movementKeys?.climb.isDown ?? false) -
+      Number(this.movementKeys?.dive.isDown ?? false);
+    this.player.z = Phaser.Math.Clamp(
+      this.player.z + vertical * FLIGHT.climbSpeed * delta / MILLISECONDS_PER_SECOND,
+      -FLIGHT.ceiling,
+      FLIGHT.ceiling
+    );
 
     if (this.dashRemainingMs <= 0 && this.isDashRequested()) {
       this.startDash();
