@@ -286,12 +286,7 @@ export const ENEMY_DEFINITIONS = {
       firstVolleyDelayMs: 1200,
       firstVolleyJitterMs: 800,
       windupMs: 0,
-      // Two aimed shots, then a three-bullet fan that punishes standing still.
-      patterns: [
-        aimedShot({ bulletSpeed: 250 }),
-        aimedShot({ bulletSpeed: 250 }),
-        fan({ bulletCount: 3, spreadRadians: 0.5, bulletSpeed: 230 })
-      ]
+      patterns: [aimedShot({ bulletSpeed: 250 })]
     }
   },
   [ENEMY_TYPE_IDS.PULSAR]: {
@@ -305,27 +300,20 @@ export const ENEMY_DEFINITIONS = {
     },
     radius: 26,
     moveSpeed: 45,
-    maxHealth: 5,
+    maxHealth: 4,
     experienceOrbCount: 3,
     experienceValuePerOrb: 1,
     healthDropChance: 0.2,
     movement: { kind: ENEMY_MOVEMENT_KINDS.WANDER },
     attack: {
-      cooldownMs: 2600,
+      cooldownMs: 4000,
       firstVolleyDelayMs: 1000,
       firstVolleyJitterMs: 600,
       windupMs: 600,
-      // Two rings whose gaps do not line up, then a short three-armed spiral.
+      // Alternate between a bullet and a gap facing the player.
       patterns: [
         ring({ bulletCount: 10, bulletSpeed: 150 }),
-        ring({ bulletCount: 10, bulletSpeed: 150, gapAtTarget: true }),
-        spiral({
-          armCount: 3,
-          shotCount: 8,
-          shotIntervalMs: 110,
-          turnRadiansPerShot: 0.2,
-          bulletSpeed: 170
-        })
+        ring({ bulletCount: 10, bulletSpeed: 150, gapAtTarget: true })
       ]
     }
   },
