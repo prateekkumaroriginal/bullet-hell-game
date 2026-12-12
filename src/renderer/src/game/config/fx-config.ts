@@ -129,6 +129,13 @@ export const RING_FX_PRESETS = {
     startAlpha: 0.8,
     endAlpha: 0
   },
+  PLAYER_DASH: {
+    durationMs: 260,
+    startScale: 0.5,
+    endScale: 1.3,
+    startAlpha: 0.7,
+    endAlpha: 0
+  },
   PLAYER_DAMAGE: {
     durationMs: 420,
     startScale: 0.3,

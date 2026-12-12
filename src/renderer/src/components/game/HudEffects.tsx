@@ -3,7 +3,10 @@ import {
   COMBO_ENABLED,
   COMBO_MIN_DISPLAY_COUNT
 } from "@/game/config/combo-config";
+import { PLAYER_DASH_KEY_LABEL } from "@/game/config/player-config";
+import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
+import { HudPlate } from "./HudPlate";
 
 const LOW_HEALTH_RATIO = 0.3;
 
@@ -39,6 +42,45 @@ export const ComboMeter = () => {
         />
       </div>
     </section>
+  );
+};
+
+/**
+ * Dash readiness. Phaser sends one event per dash; the refill is a CSS
+ * animation of the plate's fill, restarted by React's `key`. The animation is
+ * held whenever the game is not running, so it stays in step with the real
+ * cooldown through pauses and skill picks.
+ */
+export const DashMeter = () => {
+  const useCount = useGameUiStore((state) => state.dash.useCount);
+  const cooldownMs = useGameUiStore((state) => state.dash.cooldownMs);
+  const isRunning = useGameUiStore(
+    (state) => state.gameSession.phase === GAME_SESSION_PHASES.PLAYING
+  );
+
+  return (
+    <div
+      className="dash-meter"
+      data-recharging={useCount > 0}
+      key={useCount}
+      style={
+        {
+          "--dash-cooldown": `${cooldownMs}ms`,
+          "--dash-play-state": isRunning ? "running" : "paused"
+        } as CSSProperties
+      }
+    >
+      <HudPlate
+        anchor="start"
+        fill={1}
+        label="Dash"
+        size="small"
+        tone="dash"
+        valueText={`Dash, ${PLAYER_DASH_KEY_LABEL} key`}
+      >
+        <span>Dash · {PLAYER_DASH_KEY_LABEL}</span>
+      </HudPlate>
+    </div>
   );
 };
 

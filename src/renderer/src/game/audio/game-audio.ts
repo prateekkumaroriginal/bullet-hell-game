@@ -72,6 +72,9 @@ export const combatAudio: CombatFeedback & {
   playerDamaged: () => {
     audioEngine.playSfx(SFX_IDS.PLAYER_DAMAGED);
   },
+  playerDashed: () => {
+    audioEngine.playSfx(SFX_IDS.PLAYER_DASH);
+  },
   weaponFired: () => {
     audioEngine.playSfx(SFX_IDS.WEAPON_FIRE);
   },

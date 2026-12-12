@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 
-export type HudPlateTone = "health" | "experience" | "wave";
+export type HudPlateTone = "health" | "experience" | "wave" | "dash";
 
 /** Which edge the fill grows from. Player plates fill from the left, the wave plate from the right. */
 export type HudPlateAnchor = "start" | "end";

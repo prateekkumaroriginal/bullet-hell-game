@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect } from "react";
-import { ComboMeter, DamageVignette } from "./HudEffects";
+import { ComboMeter, DamageVignette, DashMeter } from "./HudEffects";
 import { HudPlate } from "./HudPlate";
 import { PLAYER_TEXTURE_URL } from "@/game/config/player-config";
 import { HUD_TOGGLE_KEY_CODE } from "@/game/config/settings-config";
@@ -85,6 +85,7 @@ export const GameHud = () => {
           >
             <span>LV {playerProgression.level} · XP</span>
           </HudPlate>
+          <DashMeter />
         </section>
 
         <section aria-label="Wave status" className="absolute right-8 top-7 flex flex-col items-end gap-2">
