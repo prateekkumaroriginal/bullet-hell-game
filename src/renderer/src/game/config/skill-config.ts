@@ -10,13 +10,80 @@ export const SKILL_MAX_STACK_COUNT = 5;
 export const SKILL_STAR_COUNT = SKILL_MAX_STACK_COUNT;
 export const MIN_FIRE_COOLDOWN_MULTIPLIER = 0.28;
 
-export type SkillModifierDelta = {
-  fireCooldownMultiplierDelta: number;
-  bulletDamageBonus: number;
-  moveSpeedMultiplierDelta: number;
-  experienceCollectRadiusBonus: number;
-  experienceAttractRadiusBonus: number;
-  maxHealthBonus: number;
+/**
+ * Every number a skill can change is a "stat" with an id. Gameplay systems
+ * read stats by name (`modifiers.bulletDamageBonus`), and skills are lists of
+ * `{ stat, perRank }` effects. A new kind of skill is one entry in
+ * `SKILL_STAT_DEFINITIONS` plus the system that reads it: nothing else in the
+ * skill plumbing has to learn about it.
+ */
+export const SKILL_STAT_IDS = {
+  FIRE_COOLDOWN_MULTIPLIER: "fireCooldownMultiplier",
+  BULLET_DAMAGE_BONUS: "bulletDamageBonus",
+  MOVE_SPEED_MULTIPLIER: "moveSpeedMultiplier",
+  EXPERIENCE_COLLECT_RADIUS_BONUS: "experienceCollectRadiusBonus",
+  EXPERIENCE_ATTRACT_RADIUS_BONUS: "experienceAttractRadiusBonus",
+  MAX_HEALTH_BONUS: "maxHealthBonus"
+} as const;
+
+export type SkillStatId = (typeof SKILL_STAT_IDS)[keyof typeof SKILL_STAT_IDS];
+
+/** How a stat's per-rank change is written on a skill card. */
+export const SKILL_STAT_FORMATS = {
+  /** A fraction shown as a percentage: 0.12 reads "+12%". */
+  PERCENT: "percent",
+  /** A plain amount: 20 reads "+20". */
+  FLAT: "flat"
+} as const;
+
+export type SkillStatFormat =
+  (typeof SKILL_STAT_FORMATS)[keyof typeof SKILL_STAT_FORMATS];
+
+export type SkillStatDefinition = {
+  /** The stat's value with no skills learned. */
+  baseValue: number;
+  format: SkillStatFormat;
+  /** What follows the number on a skill card, e.g. "damage". */
+  label: string;
+};
+
+export const SKILL_STAT_DEFINITIONS = {
+  [SKILL_STAT_IDS.FIRE_COOLDOWN_MULTIPLIER]: {
+    baseValue: 1,
+    format: SKILL_STAT_FORMATS.PERCENT,
+    label: "cooldown"
+  },
+  [SKILL_STAT_IDS.BULLET_DAMAGE_BONUS]: {
+    baseValue: 0,
+    format: SKILL_STAT_FORMATS.FLAT,
+    label: "damage"
+  },
+  [SKILL_STAT_IDS.MOVE_SPEED_MULTIPLIER]: {
+    baseValue: 1,
+    format: SKILL_STAT_FORMATS.PERCENT,
+    label: "move speed"
+  },
+  [SKILL_STAT_IDS.EXPERIENCE_COLLECT_RADIUS_BONUS]: {
+    baseValue: 0,
+    format: SKILL_STAT_FORMATS.FLAT,
+    label: "collect range"
+  },
+  [SKILL_STAT_IDS.EXPERIENCE_ATTRACT_RADIUS_BONUS]: {
+    baseValue: 0,
+    format: SKILL_STAT_FORMATS.FLAT,
+    label: "pickup range"
+  },
+  [SKILL_STAT_IDS.MAX_HEALTH_BONUS]: {
+    baseValue: 0,
+    format: SKILL_STAT_FORMATS.FLAT,
+    label: "max health"
+  }
+} as const satisfies Record<SkillStatId, SkillStatDefinition>;
+
+/** One stat change, applied once per rank of the skill. */
+export type SkillEffect = {
+  stat: SkillStatId;
+  perRank: number;
 };
 
 export type SkillDefinition = {
@@ -25,42 +92,23 @@ export type SkillDefinition = {
   summary: string;
   detail: string;
   pickupMessage: string;
-  modifierDelta: SkillModifierDelta;
+  /** The first effect is the headline shown on the skill card. */
+  effects: readonly [SkillEffect, ...SkillEffect[]];
 };
 
-export type SkillRuntimeModifiers = {
-  fireCooldownMultiplier: number;
-  bulletDamageBonus: number;
-  moveSpeedMultiplier: number;
-  experienceCollectRadiusBonus: number;
-  experienceAttractRadiusBonus: number;
-  maxHealthBonus: number;
-};
+/** The current value of every stat, after all learned skills. */
+export type SkillRuntimeModifiers = Record<SkillStatId, number>;
 
-export const DEFAULT_SKILL_MODIFIERS: SkillRuntimeModifiers = {
-  fireCooldownMultiplier: 1,
-  bulletDamageBonus: 0,
-  moveSpeedMultiplier: 1,
-  experienceCollectRadiusBonus: 0,
-  experienceAttractRadiusBonus: 0,
-  maxHealthBonus: 0,
-};
+const createBaseModifiers = (): SkillRuntimeModifiers =>
+  Object.fromEntries(
+    Object.values(SKILL_STAT_IDS).map((statId) => [
+      statId,
+      SKILL_STAT_DEFINITIONS[statId].baseValue
+    ])
+  ) as SkillRuntimeModifiers;
 
-const RAPID_FIRE_COOLDOWN_MULTIPLIER_DELTA = -0.12;
-const HEAVY_SHOT_DAMAGE_BONUS = 1;
-const FLEET_FOOTED_MOVE_MULTIPLIER_DELTA = 0.12;
-const MAGNET_CORE_COLLECT_RADIUS_BONUS = 8;
-const MAGNET_CORE_ATTRACT_RADIUS_BONUS = 26;
-const REINFORCED_HULL_MAX_HEALTH_BONUS = 20;
-
-const EMPTY_MODIFIER_DELTA: SkillModifierDelta = {
-  fireCooldownMultiplierDelta: 0,
-  bulletDamageBonus: 0,
-  moveSpeedMultiplierDelta: 0,
-  experienceCollectRadiusBonus: 0,
-  experienceAttractRadiusBonus: 0,
-  maxHealthBonus: 0,
-};
+export const DEFAULT_SKILL_MODIFIERS: SkillRuntimeModifiers =
+  createBaseModifiers();
 
 export const SKILL_DEFINITIONS = [
   {
@@ -69,10 +117,7 @@ export const SKILL_DEFINITIONS = [
     summary: "Weapon cooldown reduced.",
     detail: "Your cannon cycles faster.",
     pickupMessage: "Your weapon cycles faster. More shots means more pressure, but aim still matters.",
-    modifierDelta: {
-      ...EMPTY_MODIFIER_DELTA,
-      fireCooldownMultiplierDelta: RAPID_FIRE_COOLDOWN_MULTIPLIER_DELTA,
-    },
+    effects: [{ stat: SKILL_STAT_IDS.FIRE_COOLDOWN_MULTIPLIER, perRank: -0.12 }]
   },
   {
     id: SKILL_IDS.HEAVY_SHOT,
@@ -80,10 +125,7 @@ export const SKILL_DEFINITIONS = [
     summary: "Bullets deal more damage.",
     detail: "Each shot hits harder.",
     pickupMessage: "Each hit lands harder. Strong against tougher targets and crowded lanes.",
-    modifierDelta: {
-      ...EMPTY_MODIFIER_DELTA,
-      bulletDamageBonus: HEAVY_SHOT_DAMAGE_BONUS,
-    },
+    effects: [{ stat: SKILL_STAT_IDS.BULLET_DAMAGE_BONUS, perRank: 1 }]
   },
   {
     id: SKILL_IDS.FLEET_FOOTED,
@@ -91,10 +133,7 @@ export const SKILL_DEFINITIONS = [
     summary: "Movement speed increased.",
     detail: "Strafe through tighter gaps.",
     pickupMessage: "Your movement speed is up. Use the extra pace to keep escape routes open.",
-    modifierDelta: {
-      ...EMPTY_MODIFIER_DELTA,
-      moveSpeedMultiplierDelta: FLEET_FOOTED_MOVE_MULTIPLIER_DELTA,
-    },
+    effects: [{ stat: SKILL_STAT_IDS.MOVE_SPEED_MULTIPLIER, perRank: 0.12 }]
   },
   {
     id: SKILL_IDS.MAGNET_CORE,
@@ -102,11 +141,10 @@ export const SKILL_DEFINITIONS = [
     summary: "XP pickup range expanded.",
     detail: "Orbs bend toward you sooner.",
     pickupMessage: "Experience orbs pull in from farther away. Safer collection means faster scaling.",
-    modifierDelta: {
-      ...EMPTY_MODIFIER_DELTA,
-      experienceCollectRadiusBonus: MAGNET_CORE_COLLECT_RADIUS_BONUS,
-      experienceAttractRadiusBonus: MAGNET_CORE_ATTRACT_RADIUS_BONUS,
-    },
+    effects: [
+      { stat: SKILL_STAT_IDS.EXPERIENCE_ATTRACT_RADIUS_BONUS, perRank: 26 },
+      { stat: SKILL_STAT_IDS.EXPERIENCE_COLLECT_RADIUS_BONUS, perRank: 8 }
+    ]
   },
   {
     id: SKILL_IDS.REINFORCED_HULL,
@@ -114,15 +152,12 @@ export const SKILL_DEFINITIONS = [
     summary: "Maximum health increased.",
     detail: "Gain room for one more mistake.",
     pickupMessage: "Maximum health increased. It gives breathing room, not permission to stop dodging.",
-    modifierDelta: {
-      ...EMPTY_MODIFIER_DELTA,
-      maxHealthBonus: REINFORCED_HULL_MAX_HEALTH_BONUS,
-    },
-  },
+    effects: [{ stat: SKILL_STAT_IDS.MAX_HEALTH_BONUS, perRank: 20 }]
+  }
 ] as const satisfies readonly SkillDefinition[];
 
 export const SKILL_DEFINITION_BY_ID = Object.fromEntries(
-  SKILL_DEFINITIONS.map((skill) => [skill.id, skill]),
+  SKILL_DEFINITIONS.map((skill): [SkillId, SkillDefinition] => [skill.id, skill])
 ) as Record<SkillId, SkillDefinition>;
 
 export type SkillStackState = {
@@ -134,26 +169,26 @@ export function isSkillId(skillId: string): skillId is SkillId {
   return Object.hasOwn(SKILL_DEFINITION_BY_ID, skillId);
 }
 
+/**
+ * Folds every learned skill into one set of stat values. Pass `target` to
+ * refill an existing object in place: systems hold on to the modifiers object,
+ * so it must stay the same object when a skill is learned.
+ */
 export function getSkillRuntimeModifiers(
   skillStacks: readonly SkillStackState[],
+  target: SkillRuntimeModifiers = createBaseModifiers()
 ): SkillRuntimeModifiers {
-  const modifiers = { ...DEFAULT_SKILL_MODIFIERS };
+  for (const statId of Object.values(SKILL_STAT_IDS)) {
+    target[statId] = SKILL_STAT_DEFINITIONS[statId].baseValue;
+  }
 
   for (const skillStack of skillStacks) {
     const skill = SKILL_DEFINITION_BY_ID[skillStack.skillId];
 
-    modifiers.fireCooldownMultiplier +=
-      skill.modifierDelta.fireCooldownMultiplierDelta * skillStack.stackCount;
-    modifiers.bulletDamageBonus +=
-      skill.modifierDelta.bulletDamageBonus * skillStack.stackCount;
-    modifiers.moveSpeedMultiplier +=
-      skill.modifierDelta.moveSpeedMultiplierDelta * skillStack.stackCount;
-    modifiers.experienceCollectRadiusBonus +=
-      skill.modifierDelta.experienceCollectRadiusBonus * skillStack.stackCount;
-    modifiers.experienceAttractRadiusBonus +=
-      skill.modifierDelta.experienceAttractRadiusBonus * skillStack.stackCount;
-    modifiers.maxHealthBonus += skill.modifierDelta.maxHealthBonus * skillStack.stackCount;
+    for (const effect of skill.effects) {
+      target[effect.stat] += effect.perRank * skillStack.stackCount;
+    }
   }
 
-  return modifiers;
+  return target;
 }
