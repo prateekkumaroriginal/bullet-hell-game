@@ -2,9 +2,11 @@ import {
   ENEMY_TYPE_IDS,
   type EnemyTypeId
 } from "../../../../shared/game-ids";
+import bastionTextureUrl from "../../../../../assets/enemies/bastion.png?url";
 import chaserTextureUrl from "../../../../../assets/enemies/chaser.png?url";
 import gunnerTextureUrl from "../../../../../assets/enemies/gunner.png?url";
 import pulsarTextureUrl from "../../../../../assets/enemies/pulsar.png?url";
+import bastionPreviewUrl from "../../../../../assets/enemies/previews/bastion-preview.png?url";
 import chaserPreviewUrl from "../../../../../assets/enemies/previews/chaser-preview.png?url";
 import gunnerPreviewUrl from "../../../../../assets/enemies/previews/gunner-preview.png?url";
 import pulsarPreviewUrl from "../../../../../assets/enemies/previews/pulsar-preview.png?url";
@@ -19,6 +21,7 @@ import {
   burst,
   fan,
   ring,
+  ringVolley,
   spiral,
   type BulletPatternDefinition
 } from "./bullet-pattern-config";
@@ -52,8 +55,12 @@ export const ENEMY_OVERLAP_FALLBACK_DISTANCE = 1;
 export const ENEMY_MOVEMENT_KINDS = {
   CHASE: "chase",
   KEEP_RANGE: "keepRange",
-  WANDER: "wander"
+  WANDER: "wander",
+  HOLD: "hold"
 } as const;
+
+/** Within this distance of its post a holding enemy counts as arrived. */
+export const ENEMY_HOLD_ARRIVAL_DISTANCE = 4;
 
 /** A wandering enemy never picks a destination closer to a wall than this. */
 export const ENEMY_WANDER_MARGIN = 140;
@@ -79,6 +86,15 @@ export type EnemyMovementDefinition =
   | {
       /** Ignore the player and drift between random points in the arena. */
       kind: typeof ENEMY_MOVEMENT_KINDS.WANDER;
+    }
+  | {
+      /**
+       * Fly to one spot and stay there. The spot is a fraction of the arena's
+       * width and height, so it is the same place at any window size.
+       */
+      kind: typeof ENEMY_MOVEMENT_KINDS.HOLD;
+      xRatio: number;
+      yRatio: number;
     };
 
 export type EnemyAttackDefinition = {
@@ -131,6 +147,11 @@ export type EnemyDefinition = {
   /** Present only on enemies that shoot. */
   attack?: EnemyAttackDefinition;
   /**
+   * When set, the sprite turns steadily at this rate instead of facing the
+   * player. Suits round hulls with no obvious front.
+   */
+  spinRadiansPerSecond?: number;
+  /**
    * Present only on bosses. A boss is an ordinary enemy in the same pool, plus
    * phases, a health bar on the HUD and a few rules of its own (it appears at
    * the top of the arena, is not pushed around, and ends its wave when it dies).
@@ -179,6 +200,13 @@ export type EnemySpriteDefinition = {
   displaySize: number;
   forwardRotationOffsetRadians: number;
 };
+
+/** Where the Bastion parks: dead centre, a little above the middle. */
+const BASTION_POST = {
+  kind: ENEMY_MOVEMENT_KINDS.HOLD,
+  xRatio: 0.5,
+  yRatio: 0.42
+} as const satisfies EnemyMovementDefinition;
 
 export const ENEMY_DEFINITIONS = {
   [ENEMY_TYPE_IDS.CHASER]: {
@@ -368,6 +396,102 @@ export const ENEMY_DEFINITIONS = {
         }
       }
     ]
+  }),
+  // Stage 2 boss: a fortress. It never chases; it parks in the middle and
+  // fills the arena, so the fight is about reading rings, not about distance.
+  [ENEMY_TYPE_IDS.BASTION]: defineBoss({
+    id: ENEMY_TYPE_IDS.BASTION,
+    name: "Bastion",
+    intel: {
+      description: "A fortress that parks in the middle of the arena and never moves again. Its rings come in staggered sets, then in spirals. There is always a gap: find it and step through.",
+      speed: "Stationary",
+      behavior: "Holds the centre, three phases",
+      threat: "Boss"
+    },
+    radius: 72,
+    maxHealth: 110,
+    experienceOrbCount: 16,
+    experienceValuePerOrb: 1,
+    healthDropChance: 0,
+    spinRadiansPerSecond: 0.25,
+    phases: [
+      {
+        healthRatio: 1,
+        moveSpeed: 90,
+        movement: BASTION_POST,
+        attack: {
+          cooldownMs: 2000,
+          firstVolleyDelayMs: 1400,
+          firstVolleyJitterMs: 0,
+          windupMs: 650,
+          patterns: [
+            ring({ bulletCount: 18, bulletSpeed: 140 }),
+            ring({ bulletCount: 18, bulletSpeed: 140, gapAtTarget: true }),
+            fan({ bulletCount: 9, spreadRadians: 1.6, bulletSpeed: 200 })
+          ]
+        }
+      },
+      {
+        healthRatio: 0.6,
+        moveSpeed: 90,
+        movement: BASTION_POST,
+        attack: {
+          cooldownMs: 2300,
+          firstVolleyDelayMs: 0,
+          firstVolleyJitterMs: 0,
+          windupMs: 600,
+          patterns: [
+            spiral({
+              armCount: 5,
+              shotCount: 14,
+              shotIntervalMs: 120,
+              turnRadiansPerShot: 0.16,
+              bulletSpeed: 160
+            }),
+            ringVolley({
+              bulletCount: 16,
+              ringCount: 3,
+              ringIntervalMs: 380,
+              bulletSpeed: 150
+            }),
+            spiral({
+              armCount: 5,
+              shotCount: 14,
+              shotIntervalMs: 120,
+              turnRadiansPerShot: -0.16,
+              bulletSpeed: 160
+            })
+          ]
+        }
+      },
+      {
+        healthRatio: 0.25,
+        moveSpeed: 90,
+        movement: BASTION_POST,
+        attack: {
+          cooldownMs: 1900,
+          firstVolleyDelayMs: 0,
+          firstVolleyJitterMs: 0,
+          windupMs: 500,
+          patterns: [
+            ringVolley({
+              bulletCount: 18,
+              ringCount: 4,
+              ringIntervalMs: 320,
+              bulletSpeed: 165
+            }),
+            fan({ bulletCount: 11, spreadRadians: 2, bulletSpeed: 220 }),
+            spiral({
+              armCount: 6,
+              shotCount: 16,
+              shotIntervalMs: 95,
+              turnRadiansPerShot: 0.14,
+              bulletSpeed: 175
+            })
+          ]
+        }
+      }
+    ]
   })
 } as const satisfies Record<EnemyTypeId, EnemyDefinition>;
 
@@ -461,6 +585,20 @@ export const ENEMY_SPRITE_DEFINITIONS = {
     frameRate: 8,
     repeat: -1,
     displaySize: 176,
+    forwardRotationOffsetRadians: Math.PI / 2
+  },
+  [ENEMY_TYPE_IDS.BASTION]: {
+    textureKey: "bastion",
+    textureUrl: bastionTextureUrl,
+    previewUrl: bastionPreviewUrl,
+    animationKey: "bastion-move",
+    frameWidth: 208,
+    frameHeight: 208,
+    frameStart: 0,
+    frameEnd: 7,
+    frameRate: 8,
+    repeat: -1,
+    displaySize: 208,
     forwardRotationOffsetRadians: Math.PI / 2
   }
 } as const satisfies Record<EnemyTypeId, EnemySpriteDefinition>;
