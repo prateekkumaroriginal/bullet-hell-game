@@ -59,6 +59,7 @@ import { ComboController } from "../systems/ComboController";
 import { EnemyController } from "../systems/EnemyController";
 import { ExperienceOrbPool } from "../systems/ExperienceOrbPool";
 import { HealthPickupPool } from "../systems/HealthPickupPool";
+import { OrbitalController } from "../systems/OrbitalController";
 import { type GameplayController } from "../systems/GameplayController";
 import { PlayerController } from "../systems/PlayerController";
 import { PlayerProgressionController } from "../systems/PlayerProgressionController";
@@ -106,6 +107,7 @@ export class GameScene extends Phaser.Scene {
   private enemyController?: EnemyController;
   private experienceOrbPool?: ExperienceOrbPool;
   private healthPickupPool?: HealthPickupPool;
+  private orbitalController?: OrbitalController;
   private playerController?: PlayerController;
   private playerProgressionController?: PlayerProgressionController;
   private skillController?: SkillController;
@@ -190,6 +192,10 @@ export class GameScene extends Phaser.Scene {
     healthCollected: (x, y) => {
       this.combatFx?.healthCollected(x, y);
       combatAudio.healthCollected(x, y);
+    },
+    chainArced: (fromX, fromY, toX, toY) => {
+      this.combatFx?.chainArced(fromX, fromY, toX, toY);
+      combatAudio.chainArced(fromX, fromY, toX, toY);
     }
   };
 
@@ -502,6 +508,11 @@ export class GameScene extends Phaser.Scene {
       this.combatFeedback
     );
     this.healthPickupPool = new HealthPickupPool(this, this.combatFeedback);
+    this.orbitalController = new OrbitalController(
+      this,
+      () => this.getPlayerControllerOrThrow().gameObject,
+      () => this.getSkillRuntimeModifiers()
+    );
     this.waveController = new WaveController(
       this,
       this.enemyController,
@@ -542,6 +553,7 @@ export class GameScene extends Phaser.Scene {
       this.enemyController,
       this.experienceOrbPool,
       this.healthPickupPool,
+      this.orbitalController,
       this.waveController,
     );
 
@@ -725,6 +737,7 @@ export class GameScene extends Phaser.Scene {
 
   private updateWeapons(delta: number): void {
     this.weaponController?.update(delta);
+    this.orbitalController?.update(delta);
   }
 
   private updateEnemies(delta: number): void {
@@ -737,7 +750,12 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    const deathDrops = this.enemyController.resolveBulletHits(this.weaponController.bullets);
+    const deathDrops = this.enemyController.resolveBulletHits(
+      this.weaponController.bullets,
+      this.getSkillRuntimeModifiers().chainCount
+    );
+
+    this.orbitalController?.resolveEnemyHits(this.enemyController, deathDrops);
 
     for (const deathDrop of deathDrops) {
       for (
@@ -808,6 +826,7 @@ export class GameScene extends Phaser.Scene {
     if (phase === GAME_SESSION_PHASES.GAME_OVER) {
       player.setVisible(false);
       this.playerController.clearDashTrail();
+      this.orbitalController?.hide();
       this.combatFx?.setThrusterTarget(null);
       this.combatFx?.playerDestroyed(player.x, player.y);
       combatAudio.playerDestroyed();
@@ -847,6 +866,7 @@ export class GameScene extends Phaser.Scene {
 
     // Shots already in the air fly on and leave; nothing new is fired.
     this.weaponController?.bullets.update(delta);
+    this.orbitalController?.update(delta);
     this.experienceOrbPool?.update(delta);
     this.experienceOrbPool?.updateVacuum(delta, player.x, player.y);
 
@@ -969,6 +989,7 @@ export class GameScene extends Phaser.Scene {
     this.skillController = undefined;
     this.experienceOrbPool = undefined;
     this.healthPickupPool = undefined;
+    this.orbitalController = undefined;
     this.enemyController = undefined;
     this.aimController = undefined;
     this.playerProgressionController = undefined;

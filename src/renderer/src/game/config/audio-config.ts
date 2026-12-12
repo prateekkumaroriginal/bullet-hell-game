@@ -17,6 +17,7 @@ export const SFX_IDS = {
   PLAYER_DESTROYED: "playerDestroyed",
   EXPERIENCE_COLLECTED: "experienceCollected",
   HEALTH_COLLECTED: "healthCollected",
+  CHAIN_ARC: "chainArc",
   LEVEL_UP: "levelUp",
   SKILL_PICKED: "skillPicked",
   WAVE_START: "waveStart",
@@ -493,6 +494,36 @@ export const SFX_DEFINITIONS = {
         durationS: 0.05,
         attackS: CLICK_FREE_ATTACK_S,
         gain: 0.2
+      }
+    ]
+  },
+  // A dry electric snap: a falling square buzz under a burst of hiss.
+  [SFX_IDS.CHAIN_ARC]: {
+    durationS: 0.12,
+    volume: 0.2,
+    minIntervalMs: 60,
+    rateJitter: 0.12,
+    layers: [
+      {
+        kind: "tone",
+        wave: "square",
+        startHz: 1800,
+        endHz: 420,
+        startS: 0,
+        durationS: 0.09,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.5
+      },
+      {
+        kind: "noise",
+        filter: "highpass",
+        startHz: 2600,
+        endHz: 2600,
+        q: 0.7,
+        startS: 0,
+        durationS: 0.06,
+        attackS: CLICK_FREE_ATTACK_S,
+        gain: 0.5
       }
     ]
   },

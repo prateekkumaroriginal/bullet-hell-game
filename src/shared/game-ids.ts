@@ -15,7 +15,9 @@ export const SKILL_IDS = {
   MAGNET_CORE: "magnetCore",
   REINFORCED_HULL: "reinforcedHull",
   SPREAD_SHOT: "spreadShot",
-  PIERCING_ROUNDS: "piercingRounds"
+  PIERCING_ROUNDS: "piercingRounds",
+  ORBIT_DRONES: "orbitDrones",
+  ARC_ROUNDS: "arcRounds"
 } as const;
 
 export type SkillId = (typeof SKILL_IDS)[keyof typeof SKILL_IDS];

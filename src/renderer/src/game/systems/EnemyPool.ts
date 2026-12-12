@@ -80,6 +80,8 @@ export type Enemy = {
   attackWindupRemainingMs: number;
   /** Counts volleys fired, to step through the attack's pattern list. */
   attackVolleyIndex: number;
+  /** Time until a lingering hazard, such as an orbit drone, can hurt it again. */
+  contactHitCooldownRemainingMs: number;
   /** The volley being fired right now, shot by shot. Null between volleys. */
   volleyPattern: BulletPatternDefinition | null;
   volleyShotsRemaining: number;
@@ -178,6 +180,11 @@ export class EnemyPool {
     const deltaSeconds = delta / MILLISECONDS_PER_SECOND;
 
     for (const enemy of this.activeEnemies) {
+      enemy.contactHitCooldownRemainingMs = Math.max(
+        0,
+        enemy.contactHitCooldownRemainingMs - delta
+      );
+
       if (enemy.isSpawning) {
         this.updateSpawnTelegraph(enemy, delta);
         continue;
@@ -286,6 +293,7 @@ export class EnemyPool {
       attackCooldownRemainingMs: 0,
       attackWindupRemainingMs: 0,
       attackVolleyIndex: 0,
+      contactHitCooldownRemainingMs: 0,
       volleyPattern: null,
       volleyShotsRemaining: 0,
       volleyShotTimerMs: 0,
@@ -313,6 +321,7 @@ export class EnemyPool {
     enemy.attack = attack;
     enemy.attackVolleyIndex = 0;
     enemy.attackWindupRemainingMs = 0;
+    enemy.contactHitCooldownRemainingMs = 0;
     enemy.volleyPattern = null;
     enemy.volleyShotsRemaining = 0;
     enemy.attackCooldownRemainingMs = attack

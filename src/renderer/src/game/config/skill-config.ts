@@ -25,7 +25,9 @@ export const SKILL_STAT_IDS = {
   EXPERIENCE_ATTRACT_RADIUS_BONUS: "experienceAttractRadiusBonus",
   MAX_HEALTH_BONUS: "maxHealthBonus",
   PROJECTILE_COUNT_BONUS: "projectileCountBonus",
-  BULLET_PIERCE_COUNT: "bulletPierceCount"
+  BULLET_PIERCE_COUNT: "bulletPierceCount",
+  ORBITAL_COUNT: "orbitalCount",
+  CHAIN_COUNT: "chainCount"
 } as const;
 
 export type SkillStatId = (typeof SKILL_STAT_IDS)[keyof typeof SKILL_STAT_IDS];
@@ -91,6 +93,18 @@ export const SKILL_STAT_DEFINITIONS = {
     baseValue: 0,
     format: SKILL_STAT_FORMATS.FLAT,
     label: "pierce"
+  },
+  /** Drones circling the ship. */
+  [SKILL_STAT_IDS.ORBITAL_COUNT]: {
+    baseValue: 0,
+    format: SKILL_STAT_FORMATS.FLAT,
+    label: "drone"
+  },
+  /** Enemies a bullet hit arcs on to. */
+  [SKILL_STAT_IDS.CHAIN_COUNT]: {
+    baseValue: 0,
+    format: SKILL_STAT_FORMATS.FLAT,
+    label: "arc"
   }
 } as const satisfies Record<SkillStatId, SkillStatDefinition>;
 
@@ -183,6 +197,22 @@ export const SKILL_DEFINITIONS = [
     detail: "One shot, several targets.",
     pickupMessage: "Bullets now punch through one more enemy before stopping. Line targets up to hit them all.",
     effects: [{ stat: SKILL_STAT_IDS.BULLET_PIERCE_COUNT, perRank: 1 }]
+  },
+  {
+    id: SKILL_IDS.ORBIT_DRONES,
+    name: "Orbit Drones",
+    summary: "A drone circles your ship.",
+    detail: "It shreds whatever gets close.",
+    pickupMessage: "A drone now circles your ship and damages enemies it touches. It does not stop bullets.",
+    effects: [{ stat: SKILL_STAT_IDS.ORBITAL_COUNT, perRank: 1 }]
+  },
+  {
+    id: SKILL_IDS.ARC_ROUNDS,
+    name: "Arc Rounds",
+    summary: "Hits arc to a nearby enemy.",
+    detail: "Lightning leaps between targets.",
+    pickupMessage: "Each bullet hit now arcs on to one more nearby enemy. Strongest against tight groups.",
+    effects: [{ stat: SKILL_STAT_IDS.CHAIN_COUNT, perRank: 1 }]
   }
 ] as const satisfies readonly SkillDefinition[];
 
