@@ -13,6 +13,7 @@ import {
   ENEMY_MOVEMENT_KINDS,
   ENEMY_OVERLAP_FALLBACK_DISTANCE,
   ENEMY_POOL_SIZE,
+  ENEMY_SEPARATION_FULL_PUSH_SHARE,
   ENEMY_SEPARATION_RADIUS_MULTIPLIER,
   ENEMY_SEPARATION_STRENGTH,
   ENEMY_SPAWN_TELEGRAPH_MAX_ALPHA,
@@ -293,6 +294,13 @@ export class EnemyPool {
       enemyIndex >= 0;
       enemyIndex -= 1
     ) {
+      // An enemy still being announced never joined the fight: it simply
+      // goes, with no explosion and no reward.
+      if (this.activeEnemies[enemyIndex].isSpawning) {
+        this.deactivateActiveEnemy(enemyIndex);
+        continue;
+      }
+
       deathDrops.push(this.killActive(enemyIndex));
     }
   }
@@ -846,8 +854,16 @@ export class EnemyPool {
         // A boss holds its ground: the smaller ship takes the whole push.
         const isFirstBoss = firstEnemy.bossPhases !== null;
         const isSecondBoss = secondEnemy.bossPhases !== null;
-        const firstShare = isFirstBoss ? 0 : isSecondBoss ? 2 : 1;
-        const secondShare = isSecondBoss ? 0 : isFirstBoss ? 2 : 1;
+        const firstShare = isFirstBoss
+          ? 0
+          : isSecondBoss
+            ? ENEMY_SEPARATION_FULL_PUSH_SHARE
+            : 1;
+        const secondShare = isSecondBoss
+          ? 0
+          : isFirstBoss
+            ? ENEMY_SEPARATION_FULL_PUSH_SHARE
+            : 1;
 
         this.setEnemyPosition(
           firstEnemy,
@@ -965,12 +981,16 @@ export class EnemyPool {
 
     const progress = 1 - enemy.attackWindupRemainingMs / attack.windupMs;
     // The glow shows where the bullets will come from: the nose for a shot
-    // or a fan, the whole hull for a ring.
+    // or a fan, the whole hull for a ring or a fan wide enough to act as one.
     const nextPattern =
       attack.patterns[enemy.attackVolleyIndex % attack.patterns.length];
-    const isRing = nextPattern.shape.kind === BULLET_SHAPE_KINDS.RING;
-    const muzzleDistance = isRing ? 0 : enemy.radius;
-    const endScale = isRing
+    const shape = nextPattern.shape;
+    const firesAllAround =
+      shape.kind === BULLET_SHAPE_KINDS.RING ||
+      (shape.kind === BULLET_SHAPE_KINDS.FAN &&
+        shape.spreadRadians >= ENEMY_CHARGE_FX.CENTERED_MIN_SPREAD_RADIANS);
+    const muzzleDistance = firesAllAround ? 0 : enemy.radius;
+    const endScale = firesAllAround
       ? (enemy.radius * ENEMY_CHARGE_FX.CENTER_END_DIAMETER_RATIO) /
         FX_TEXTURE_SIZES.GLOW
       : ENEMY_CHARGE_FX.SCALE_END;

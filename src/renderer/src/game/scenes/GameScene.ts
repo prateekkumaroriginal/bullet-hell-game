@@ -893,6 +893,7 @@ export class GameScene extends Phaser.Scene {
     // Shots already in the air fly on and leave; nothing new is fired.
     this.weaponController?.bullets.update(delta);
     this.orbitalController?.update(delta);
+    this.healthPickupPool?.update(delta);
     this.experienceOrbPool?.update(delta);
     this.experienceOrbPool?.updateVacuum(delta, player.x, player.y);
 
