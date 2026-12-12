@@ -51,7 +51,8 @@ export const ENEMY_FX_PALETTES = {
   [ENEMY_TYPE_IDS.CHASER]: { primary: 0xff4a2a, secondary: 0xffc2a0 },
   [ENEMY_TYPE_IDS.RUSHER]: { primary: 0xffb020, secondary: 0xfff2b0 },
   [ENEMY_TYPE_IDS.TANK]: { primary: 0x9b5cff, secondary: 0x6ff3ff },
-  [ENEMY_TYPE_IDS.GUNNER]: { primary: 0xff3fa4, secondary: 0xffc1e3 }
+  [ENEMY_TYPE_IDS.GUNNER]: { primary: 0xff3fa4, secondary: 0xffc1e3 },
+  [ENEMY_TYPE_IDS.PULSAR]: { primary: 0x3d6bff, secondary: 0xa9c0ff }
 } as const satisfies Record<EnemyTypeId, EnemyFxPalette>;
 
 /** Larger enemies get bigger explosions; scale is relative to this radius. */
@@ -243,7 +244,12 @@ export const ENEMY_CHARGE_FX = {
   SCALE_START: 0.06,
   SCALE_END: 0.36,
   ALPHA_START: 0.35,
-  ALPHA_END: 1
+  ALPHA_END: 1,
+  /**
+   * A ring is fired from the whole hull, so its charge glow sits on the
+   * centre of the enemy and grows to this many times the enemy's radius.
+   */
+  CENTER_END_DIAMETER_RATIO: 3.4
 } as const;
 
 /** A puff of sparks at an enemy's muzzle when it fires. */

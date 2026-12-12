@@ -4,14 +4,19 @@ import {
 } from "../../../../shared/game-ids";
 import chaserTextureUrl from "../../../../../assets/enemies/chaser.png?url";
 import gunnerTextureUrl from "../../../../../assets/enemies/gunner.png?url";
+import pulsarTextureUrl from "../../../../../assets/enemies/pulsar.png?url";
 import chaserPreviewUrl from "../../../../../assets/enemies/previews/chaser-preview.png?url";
 import gunnerPreviewUrl from "../../../../../assets/enemies/previews/gunner-preview.png?url";
+import pulsarPreviewUrl from "../../../../../assets/enemies/previews/pulsar-preview.png?url";
 import rusherPreviewUrl from "../../../../../assets/enemies/previews/rusher-preview.png?url";
 import rusherTextureUrl from "../../../../../assets/enemies/rusher.png?url";
 import tankPreviewUrl from "../../../../../assets/enemies/previews/tank-preview.png?url";
 import tankTextureUrl from "../../../../../assets/enemies/tank.png?url";
 import {
-  BULLET_PATTERN_KINDS,
+  aimedShot,
+  fan,
+  ring,
+  spiral,
   type BulletPatternDefinition
 } from "./bullet-pattern-config";
 
@@ -36,8 +41,14 @@ export const ENEMY_OVERLAP_FALLBACK_DISTANCE = 1;
 
 export const ENEMY_MOVEMENT_KINDS = {
   CHASE: "chase",
-  KEEP_RANGE: "keepRange"
+  KEEP_RANGE: "keepRange",
+  WANDER: "wander"
 } as const;
+
+/** A wandering enemy never picks a destination closer to a wall than this. */
+export const ENEMY_WANDER_MARGIN = 140;
+/** Within this distance of its destination a wanderer picks the next one. */
+export const ENEMY_WANDER_ARRIVAL_DISTANCE = 12;
 
 /** How an enemy moves. Each kind is handled in `EnemyPool`. */
 export type EnemyMovementDefinition =
@@ -54,6 +65,10 @@ export type EnemyMovementDefinition =
       rangeTolerance: number;
       /** Sideways speed while in range, as a fraction of `moveSpeed`. */
       strafeSpeedRatio: number;
+    }
+  | {
+      /** Ignore the player and drift between random points in the arena. */
+      kind: typeof ENEMY_MOVEMENT_KINDS.WANDER;
     };
 
 export type EnemyAttackDefinition = {
@@ -181,7 +196,46 @@ export const ENEMY_DEFINITIONS = {
       firstVolleyDelayMs: 1200,
       firstVolleyJitterMs: 800,
       windupMs: 0,
-      patterns: [{ kind: BULLET_PATTERN_KINDS.AIMED, bulletSpeed: 250 }]
+      // Two aimed shots, then a three-bullet fan that punishes standing still.
+      patterns: [
+        aimedShot({ bulletSpeed: 250 }),
+        aimedShot({ bulletSpeed: 250 }),
+        fan({ bulletCount: 3, spreadRadians: 0.5, bulletSpeed: 230 })
+      ]
+    }
+  },
+  [ENEMY_TYPE_IDS.PULSAR]: {
+    id: ENEMY_TYPE_IDS.PULSAR,
+    name: "Pulsar",
+    intel: {
+      description: "Drifts through the arena firing rings in every direction. Find the gap in each ring and slip through it.",
+      speed: "Very slow",
+      behavior: "Roams, fires rings",
+      threat: "High"
+    },
+    radius: 26,
+    moveSpeed: 45,
+    maxHealth: 5,
+    experienceOrbCount: 3,
+    experienceValuePerOrb: 1,
+    movement: { kind: ENEMY_MOVEMENT_KINDS.WANDER },
+    attack: {
+      cooldownMs: 2600,
+      firstVolleyDelayMs: 1000,
+      firstVolleyJitterMs: 600,
+      windupMs: 600,
+      // Two rings whose gaps do not line up, then a short three-armed spiral.
+      patterns: [
+        ring({ bulletCount: 10, bulletSpeed: 150 }),
+        ring({ bulletCount: 10, bulletSpeed: 150, gapAtTarget: true }),
+        spiral({
+          armCount: 3,
+          shotCount: 8,
+          shotIntervalMs: 110,
+          turnRadiansPerShot: 0.2,
+          bulletSpeed: 170
+        })
+      ]
     }
   }
 } as const satisfies Record<EnemyTypeId, EnemyDefinition>;
@@ -241,6 +295,20 @@ export const ENEMY_SPRITE_DEFINITIONS = {
     frameRate: 8,
     repeat: -1,
     displaySize: 54,
+    forwardRotationOffsetRadians: Math.PI / 2
+  },
+  [ENEMY_TYPE_IDS.PULSAR]: {
+    textureKey: "pulsar",
+    textureUrl: pulsarTextureUrl,
+    previewUrl: pulsarPreviewUrl,
+    animationKey: "pulsar-move",
+    frameWidth: 64,
+    frameHeight: 64,
+    frameStart: 0,
+    frameEnd: 7,
+    frameRate: 8,
+    repeat: -1,
+    displaySize: 64,
     forwardRotationOffsetRadians: Math.PI / 2
   }
 } as const satisfies Record<EnemyTypeId, EnemySpriteDefinition>;
