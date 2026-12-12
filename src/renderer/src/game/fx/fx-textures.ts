@@ -4,7 +4,11 @@ import {
   STAR_TILE_SIZE,
   type StarLayerDefinition
 } from "../config/arena-config";
-import { ENEMY_BULLET_VISUAL } from "../config/enemy-bullet-config";
+import {
+  ENEMY_BULLET_VISUAL,
+  type EnemyBulletShellLayer,
+  type EnemyBulletTailLayer
+} from "../config/enemy-bullet-config";
 import { FX_TEXTURE_KEYS, FX_TEXTURE_SIZES } from "../config/fx-config";
 
 const FULL_CIRCLE_RADIANS = Math.PI * 2;
@@ -42,16 +46,17 @@ export function ensureFxTextures(scene: Phaser.Scene): void {
 
 /**
  * Unlike the neutral textures above, the enemy bullet has its colours baked
- * in: a white-hot core inside a coloured body. Tinting a white texture could
- * only give one flat colour, and the bright core is what makes a bullet easy
- * to spot against explosions.
+ * in: a white-hot core, a magenta body and a dark rim. Tinting a white texture
+ * could only give one flat colour, and that contrast is what makes a bullet
+ * easy to spot against explosions.
  */
 export function ensureEnemyBulletTexture(scene: Phaser.Scene): void {
   ensureCanvasTexture(
     scene,
     ENEMY_BULLET_VISUAL.TEXTURE_KEY,
-    ENEMY_BULLET_VISUAL.TEXTURE_SIZE,
-    drawEnemyBullet
+    ENEMY_BULLET_VISUAL.TEXTURE_WIDTH,
+    drawEnemyBullet,
+    ENEMY_BULLET_VISUAL.TEXTURE_HEIGHT
   );
 }
 
@@ -68,13 +73,15 @@ function ensureCanvasTexture(
   scene: Phaser.Scene,
   key: string,
   size: number,
-  draw: (context: CanvasRenderingContext2D, size: number) => void
+  draw: (context: CanvasRenderingContext2D, size: number) => void,
+  /** Most textures are square; pass this only for one that is not. */
+  height = size
 ): void {
   if (scene.textures.exists(key)) {
     return;
   }
 
-  const texture = scene.textures.createCanvas(key, size, size);
+  const texture = scene.textures.createCanvas(key, size, height);
 
   if (!texture) {
     return;
@@ -135,32 +142,102 @@ function drawRing(context: CanvasRenderingContext2D, size: number): void {
   context.stroke();
 }
 
-function drawEnemyBullet(context: CanvasRenderingContext2D, size: number): void {
-  const center = size * HALF;
-  const gradient = context.createRadialGradient(
-    center,
-    center,
-    0,
-    center,
-    center,
-    center
-  );
+/** Back to front: soft glow, fading tail, then the hard-edged shell. */
+function drawEnemyBullet(context: CanvasRenderingContext2D): void {
   const visual = ENEMY_BULLET_VISUAL;
 
-  gradient.addColorStop(GRADIENT_START, visual.CORE_COLOR);
-  gradient.addColorStop(visual.CORE_STOP, visual.CORE_COLOR);
-  gradient.addColorStop(visual.BODY_STOP, visual.BODY_COLOR);
-  gradient.addColorStop(
-    visual.EDGE_STOP,
-    withAlpha(visual.BODY_COLOR, visual.EDGE_ALPHA)
+  drawEnemyBulletGlow(context);
+
+  for (const layer of visual.TAIL_LAYERS) {
+    drawEnemyBulletTail(context, layer);
+  }
+
+  for (const layer of visual.SHELL_LAYERS) {
+    drawEnemyBulletShell(context, layer);
+  }
+}
+
+function drawEnemyBulletGlow(context: CanvasRenderingContext2D): void {
+  const { CENTER_X, CENTER_Y, GLOW } = ENEMY_BULLET_VISUAL;
+  const gradient = context.createRadialGradient(
+    CENTER_X,
+    CENTER_Y,
+    0,
+    CENTER_X,
+    CENTER_Y,
+    GLOW.RADIUS
   );
-  gradient.addColorStop(
-    visual.GLOW_STOP,
-    withAlpha(visual.BODY_COLOR, visual.GLOW_ALPHA)
-  );
-  gradient.addColorStop(GRADIENT_END, withAlpha(visual.BODY_COLOR, 0));
+
+  gradient.addColorStop(GRADIENT_START, withAlpha(GLOW.COLOR, GLOW.ALPHA));
+  gradient.addColorStop(GLOW.MID_STOP, withAlpha(GLOW.COLOR, GLOW.MID_ALPHA));
+  gradient.addColorStop(GRADIENT_END, withAlpha(GLOW.COLOR, 0));
   context.fillStyle = gradient;
-  context.fillRect(0, 0, size, size);
+  context.beginPath();
+  context.arc(CENTER_X, CENTER_Y, GLOW.RADIUS, 0, FULL_CIRCLE_RADIANS);
+  context.fill();
+}
+
+function drawEnemyBulletTail(
+  context: CanvasRenderingContext2D,
+  layer: EnemyBulletTailLayer
+): void {
+  const { CENTER_X, CENTER_Y, TAIL_ATTACH_OFFSET, TAIL_MID_WIDTH_RATIO } =
+    ENEMY_BULLET_VISUAL;
+  const tipX = CENTER_X - layer.length;
+  const attachX = CENTER_X - TAIL_ATTACH_OFFSET;
+  const middleX = (tipX + attachX) * HALF;
+  const middleHalfWidth = layer.halfWidth * TAIL_MID_WIDTH_RATIO;
+  const gradient = context.createLinearGradient(tipX, 0, attachX, 0);
+
+  gradient.addColorStop(GRADIENT_START, withAlpha(layer.color, 0));
+  gradient.addColorStop(GRADIENT_END, withAlpha(layer.color, layer.alpha));
+  context.fillStyle = gradient;
+  context.beginPath();
+  context.moveTo(tipX, CENTER_Y);
+  context.quadraticCurveTo(
+    middleX,
+    CENTER_Y - middleHalfWidth,
+    attachX,
+    CENTER_Y - layer.halfWidth
+  );
+  context.lineTo(attachX, CENTER_Y + layer.halfWidth);
+  context.quadraticCurveTo(middleX, CENTER_Y + middleHalfWidth, tipX, CENTER_Y);
+  context.fill();
+}
+
+function drawEnemyBulletShell(
+  context: CanvasRenderingContext2D,
+  layer: EnemyBulletShellLayer
+): void {
+  const visual = ENEMY_BULLET_VISUAL;
+  const centerY = visual.CENTER_Y;
+  const noseX = visual.CENTER_X + layer.noseLength;
+  const noseCurveX =
+    visual.CENTER_X + layer.noseLength * visual.SHELL_NOSE_CURVE_RATIO;
+  const shoulderX = visual.CENTER_X - visual.SHELL_SHOULDER_OFFSET;
+  const backX = visual.CENTER_X - layer.backLength;
+  const backHalfWidth = layer.halfWidth * visual.SHELL_BACK_WIDTH_RATIO;
+
+  context.fillStyle = layer.color;
+  context.beginPath();
+  context.moveTo(noseX, centerY);
+  context.quadraticCurveTo(
+    noseCurveX,
+    centerY - layer.halfWidth,
+    shoulderX,
+    centerY - layer.halfWidth
+  );
+  context.lineTo(backX, centerY - backHalfWidth);
+  context.lineTo(backX + layer.notchDepth, centerY);
+  context.lineTo(backX, centerY + backHalfWidth);
+  context.lineTo(shoulderX, centerY + layer.halfWidth);
+  context.quadraticCurveTo(
+    noseCurveX,
+    centerY + layer.halfWidth,
+    noseX,
+    centerY
+  );
+  context.fill();
 }
 
 /** "#rrggbb" plus an alpha from 0 to 1, as a CSS "#rrggbbaa" colour. */
