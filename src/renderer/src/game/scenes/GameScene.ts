@@ -721,6 +721,10 @@ export class GameScene extends Phaser.Scene {
   private updatePlayer(delta: number): void {
     this.playerController?.update(delta);
     this.aimController?.update(delta);
+    // Sample the final position and aim after movement, including wall clamping.
+    if (this.playerController) {
+      this.combatFx?.phaseEcho.update(this.playerController.gameObject, delta);
+    }
   }
 
   private updateWeapons(delta: number): void {
@@ -805,9 +809,9 @@ export class GameScene extends Phaser.Scene {
 
     this.sessionOutro = { phase, elapsedMs: 0, hasFlared: false };
 
+    this.combatFx?.phaseEcho.clear();
     if (phase === GAME_SESSION_PHASES.GAME_OVER) {
       player.setVisible(false);
-      this.playerController.clearDashTrail();
       this.combatFx?.setThrusterTarget(null);
       this.combatFx?.playerDestroyed(player.x, player.y);
       combatAudio.playerDestroyed();
