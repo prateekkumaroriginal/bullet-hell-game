@@ -1,6 +1,7 @@
 import {
   AUDIO_RENDER,
   type SfxDefinition,
+  type SfxChirpLayer,
   type SfxLayer
 } from "../config/audio-config";
 
@@ -95,11 +96,61 @@ export const normalizePeak = (buffer: AudioBuffer, targetPeak: number): void => 
   }
 };
 
+// Bake once at startup. Integrating the pitch per sample keeps the bright
+// overtones aligned with the fundamental throughout the short upward slide.
+function createChirp(context: OfflineAudioContext, layer: SfxChirpLayer): AudioBuffer {
+  const rate = context.sampleRate;
+  const buffer = context.createBuffer(1, Math.ceil(layer.durationS * rate), rate);
+  const samples = buffer.getChannelData(0);
+  const { peak, attackS, releaseS, releaseGain, durationS } = layer;
+  const decayStart = peak?.atS ?? attackS;
+  const decayGain = peak?.gain ?? 1;
+  let phase = 0;
+
+  for (let i = 0; i < samples.length; i += 1) {
+    const t = i / rate;
+    let hz = layer.startHz;
+    if (peak && t < peak.atS) {
+      hz *= (peak.hz / layer.startHz) ** (t / peak.atS);
+    } else if (peak) {
+      const progress = (t - peak.atS) / (durationS - peak.atS);
+      hz = peak.hz * (layer.endHz / peak.hz) ** progress;
+    }
+    phase += (Math.PI * 2 * hz) / rate;
+
+    let level: number;
+    if (t < attackS) {
+      level = t / attackS;
+    } else if (t < decayStart) {
+      level = 1 + (decayGain - 1) * ((t - attackS) / (decayStart - attackS));
+    } else if (t < releaseS) {
+      level = decayGain + (releaseGain - decayGain) * ((t - decayStart) / (releaseS - decayStart));
+    } else {
+      level = releaseGain * ((durationS - t) / (durationS - releaseS)) ** 2;
+    }
+
+    let value = 0;
+    for (const [ratio, amplitude] of layer.harmonics) {
+      value += Math.sin(phase * ratio) * amplitude;
+    }
+    samples[i] = value * level * layer.gain;
+  }
+  return buffer;
+}
+
 const scheduleLayer = (
   context: OfflineAudioContext,
   layer: SfxLayer,
   noise: AudioBuffer
 ): void => {
+  if (layer.kind === "chirp") {
+    const source = context.createBufferSource();
+    source.buffer = createChirp(context, layer);
+    source.connect(context.destination);
+    source.start(layer.startS);
+    return;
+  }
+
   const endS = layer.startS + layer.durationS;
   const envelope = context.createGain();
 
