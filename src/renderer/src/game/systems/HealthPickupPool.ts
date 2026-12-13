@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { COLLISION_CATEGORIES, canCollide } from "../config/collision-config";
-import { FX_DEPTHS, FX_TEXTURE_KEYS } from "../config/fx-config";
+import { FX_DEPTHS } from "../config/fx-config";
 import {
   HEALTH_PICKUP_ATTRACT_RADIUS,
   HEALTH_PICKUP_ATTRACT_SPEED,
@@ -11,15 +11,15 @@ import {
   HEALTH_PICKUP_POOL_SIZE,
   HEALTH_PICKUP_VISUAL
 } from "../config/health-pickup-config";
+import { PICKUP_ART, pickupFrame } from "../config/pickup-art";
 import { MILLISECONDS_PER_SECOND } from "../config/time-config";
 import { type CombatFeedback } from "../fx/combat-feedback";
-import { ensureFxTextures } from "../fx/fx-textures";
 import { type GameplayController } from "./GameplayController";
 import { type PlayerController } from "./PlayerController";
 
 type HealthPickup = {
-  glowView: Phaser.GameObjects.Image;
   crossView: Phaser.GameObjects.Image;
+  cometView: Phaser.GameObjects.Image;
   poolIndex: number;
   x: number;
   y: number;
@@ -30,7 +30,7 @@ type HealthPickup = {
  * Repair pickups dropped by destroyed enemies.
  *
  * Phaser concept: this is the same object pool pattern as the bullets and the
- * experience gems. Every pickup is created once, hidden, and reused, so a kill
+ * experience drops. Every pickup is created once, hidden, and reused, so a kill
  * never allocates or destroys game objects mid-fight.
  */
 export class HealthPickupPool implements GameplayController {
@@ -42,7 +42,6 @@ export class HealthPickupPool implements GameplayController {
     private readonly scene: Phaser.Scene,
     private readonly feedback: CombatFeedback
   ) {
-    ensureFxTextures(scene);
     this.pickups = Array.from({ length: HEALTH_PICKUP_POOL_SIZE }, (_, index) =>
       this.createPickup(index)
     );
@@ -137,8 +136,8 @@ export class HealthPickupPool implements GameplayController {
 
   destroy(): void {
     for (const pickup of this.pickups) {
-      pickup.glowView.destroy();
       pickup.crossView.destroy();
+      pickup.cometView.destroy();
     }
 
     this.activePickups.length = 0;
@@ -146,19 +145,16 @@ export class HealthPickupPool implements GameplayController {
   }
 
   private createPickup(poolIndex: number): HealthPickup {
-    const glowView = this.scene.add.image(0, 0, FX_TEXTURE_KEYS.GLOW);
-    const crossView = this.scene.add.image(0, 0, FX_TEXTURE_KEYS.CROSS);
-
-    glowView.setTint(HEALTH_PICKUP_VISUAL.GLOW_COLOR);
-    glowView.setScale(HEALTH_PICKUP_VISUAL.GLOW_SCALE);
-    glowView.setBlendMode(Phaser.BlendModes.ADD);
-    glowView.setDepth(FX_DEPTHS.ORBS);
-    crossView.setTint(HEALTH_PICKUP_VISUAL.COLOR);
-    crossView.setDepth(FX_DEPTHS.ORBS);
+    const art = PICKUP_ART.NEON;
+    const createView = () =>
+      this.scene.add
+        .image(0, 0, art.key, 0)
+        .setDisplaySize(art.displaySize, art.displaySize)
+        .setDepth(FX_DEPTHS.ORBS);
 
     const pickup: HealthPickup = {
-      glowView,
-      crossView,
+      crossView: createView(),
+      cometView: createView(),
       poolIndex,
       x: 0,
       y: 0,
@@ -171,27 +167,29 @@ export class HealthPickupPool implements GameplayController {
   }
 
   private syncView(pickup: HealthPickup): void {
-    const pulse =
-      1 +
-      Math.sin(pickup.ageMs * HEALTH_PICKUP_VISUAL.PULSE_SPEED_RADIANS_PER_MS) *
-        HEALTH_PICKUP_VISUAL.PULSE_SCALE_AMOUNT;
-    const displaySize = HEALTH_PICKUP_VISUAL.DISPLAY_SIZE * pulse;
-    const remainingMs = HEALTH_PICKUP_LIFETIME_MS - pickup.ageMs;
-    const isBlinkedOff =
-      remainingMs <= HEALTH_PICKUP_EXPIRY_WARNING_MS &&
-      Math.floor(remainingMs / HEALTH_PICKUP_VISUAL.EXPIRY_BLINK_INTERVAL_MS) % 2 === 0;
-    const alpha = isBlinkedOff ? HEALTH_PICKUP_VISUAL.EXPIRY_BLINK_ALPHA : 1;
+    const { ageMs, crossView, cometView, x, y } = pickup;
+    const art = PICKUP_ART.NEON;
+    const visual = HEALTH_PICKUP_VISUAL;
+    const warningMs = Math.max(0, ageMs - (HEALTH_PICKUP_LIFETIME_MS - HEALTH_PICKUP_EXPIRY_WARNING_MS));
 
-    pickup.glowView.setPosition(pickup.x, pickup.y);
-    pickup.glowView.setAlpha(HEALTH_PICKUP_VISUAL.GLOW_ALPHA * alpha);
-    pickup.crossView.setPosition(pickup.x, pickup.y);
-    pickup.crossView.setDisplaySize(displaySize, displaySize);
-    pickup.crossView.setAlpha(alpha);
+    // Speed up only the warning portion so the comet never jumps along its orbit.
+    const orbitMs = ageMs + warningMs * (visual.FINAL_ORBIT_SPEED - 1);
+    const frame = pickupFrame(art, orbitMs);
+    const pulse = Math.cos(Math.PI * warningMs / visual.PULSE_PERIOD_MS) ** 2;
+    crossView.setPosition(x, y).setFrame(frame)
+      .setAlpha(Phaser.Math.Linear(visual.PULSE_MIN_ALPHA, 1, pulse));
+
+    const fade = Phaser.Math.Clamp((visual.COMET_END_MS - ageMs) / visual.COMET_FADE_MS, 0, 1);
+    if (fade > 0) {
+      cometView.setPosition(x, y).setFrame(frame + art.frameCount).setAlpha(fade);
+    } else if (cometView.visible) {
+      cometView.setActive(false).setVisible(false);
+    }
   }
 
   private setVisible(pickup: HealthPickup, isVisible: boolean): void {
-    pickup.glowView.setActive(isVisible).setVisible(isVisible);
     pickup.crossView.setActive(isVisible).setVisible(isVisible);
+    pickup.cometView.setActive(isVisible).setVisible(isVisible);
   }
 
   /** Swap-remove: the last active pickup fills the freed slot, no array shifting. */
