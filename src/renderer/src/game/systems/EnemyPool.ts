@@ -64,6 +64,7 @@ export type Enemy = {
   moveSpeed: number;
   experienceOrbCount: number;
   experienceValuePerOrb: number;
+  healthDropChance: number;
   collisionCategory: CollisionCategory;
   hitFlashRemainingMs: number;
   movement: EnemyMovementDefinition;
@@ -98,6 +99,7 @@ export type EnemyDeathDrop = {
   y: number;
   experienceOrbCount: number;
   experienceValuePerOrb: number;
+  healthDropChance: number;
 };
 
 export class EnemyPool {
@@ -208,6 +210,7 @@ export class EnemyPool {
         y: enemy.y,
         experienceOrbCount: enemy.experienceOrbCount,
         experienceValuePerOrb: enemy.experienceValuePerOrb,
+        healthDropChance: enemy.healthDropChance
       };
 
       this.deactivateActiveEnemy(activeEnemyIndex);
@@ -272,6 +275,7 @@ export class EnemyPool {
       moveSpeed: enemyDefinition.moveSpeed,
       experienceOrbCount: enemyDefinition.experienceOrbCount,
       experienceValuePerOrb: enemyDefinition.experienceValuePerOrb,
+      healthDropChance: enemyDefinition.healthDropChance,
       collisionCategory: COLLISION_CATEGORIES.ENEMY,
       hitFlashRemainingMs: 0,
       movement: enemyDefinition.movement,
@@ -300,6 +304,7 @@ export class EnemyPool {
     enemy.moveSpeed = enemyDefinition.moveSpeed;
     enemy.experienceOrbCount = enemyDefinition.experienceOrbCount;
     enemy.experienceValuePerOrb = enemyDefinition.experienceValuePerOrb;
+    enemy.healthDropChance = enemyDefinition.healthDropChance;
     enemy.movement = enemyDefinition.movement;
     enemy.strafeDirection = Phaser.Math.RND.sign();
 

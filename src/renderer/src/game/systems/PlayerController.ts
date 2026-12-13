@@ -180,6 +180,19 @@ export class PlayerController implements GameplayController {
     this.player.destroy();
   }
 
+  /** Restores health, never past the maximum. */
+  heal(healAmount: number): void {
+    if (healAmount <= 0 || this.currentHealth <= 0) {
+      return;
+    }
+
+    this.currentHealth = Math.min(
+      this.currentMaxHealth,
+      this.currentHealth + healAmount
+    );
+    this.publishHealth();
+  }
+
   increaseMaxHealth(maxHealthBonus: number): void {
     if (maxHealthBonus <= 0) {
       return;

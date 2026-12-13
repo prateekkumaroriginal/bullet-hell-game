@@ -16,6 +16,7 @@ export const SFX_IDS = {
   PLAYER_DASH: "playerDash",
   PLAYER_DESTROYED: "playerDestroyed",
   EXPERIENCE_COLLECTED: "experienceCollected",
+  HEALTH_COLLECTED: "healthCollected",
   LEVEL_UP: "levelUp",
   SKILL_PICKED: "skillPicked",
   WAVE_START: "waveStart",
@@ -493,6 +494,18 @@ export const SFX_DEFINITIONS = {
         attackS: CLICK_FREE_ATTACK_S,
         gain: 0.2
       }
+    ]
+  },
+  // Two warm rising notes, lower than the XP blip so the two never blur.
+  [SFX_IDS.HEALTH_COLLECTED]: {
+    durationS: 0.42,
+    volume: 0.4,
+    minIntervalMs: 120,
+    rateJitter: 0,
+    layers: [
+      chime(NOTE_HZ.E4, 0, 0.2, 0.7),
+      chime(NOTE_HZ.A4, 0.09, 0.3, 0.8),
+      chime(NOTE_HZ.E5, 0.09, 0.25, 0.25)
     ]
   },
   [SFX_IDS.LEVEL_UP]: {

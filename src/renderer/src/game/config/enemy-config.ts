@@ -96,6 +96,8 @@ export type EnemyDefinition = {
   maxHealth: number;
   experienceOrbCount: number;
   experienceValuePerOrb: number;
+  /** Chance, 0 to 1, that this enemy leaves a repair pickup when destroyed. */
+  healthDropChance: number;
   movement: EnemyMovementDefinition;
   /** Present only on enemies that shoot. */
   attack?: EnemyAttackDefinition;
@@ -135,6 +137,7 @@ export const ENEMY_DEFINITIONS = {
     maxHealth: 2,
     experienceOrbCount: 1,
     experienceValuePerOrb: 1,
+    healthDropChance: 0.02,
     movement: CHASE_MOVEMENT
   },
   [ENEMY_TYPE_IDS.RUSHER]: {
@@ -151,6 +154,7 @@ export const ENEMY_DEFINITIONS = {
     maxHealth: 1,
     experienceOrbCount: 1,
     experienceValuePerOrb: 1,
+    healthDropChance: 0.02,
     movement: CHASE_MOVEMENT
   },
   [ENEMY_TYPE_IDS.TANK]: {
@@ -167,6 +171,7 @@ export const ENEMY_DEFINITIONS = {
     maxHealth: 6,
     experienceOrbCount: 3,
     experienceValuePerOrb: 1,
+    healthDropChance: 0.04,
     movement: CHASE_MOVEMENT
   },
   [ENEMY_TYPE_IDS.GUNNER]: {
@@ -183,6 +188,7 @@ export const ENEMY_DEFINITIONS = {
     maxHealth: 3,
     experienceOrbCount: 2,
     experienceValuePerOrb: 1,
+    healthDropChance: 0.04,
     movement: {
       kind: ENEMY_MOVEMENT_KINDS.KEEP_RANGE,
       preferredRange: 320,
@@ -211,6 +217,7 @@ export const ENEMY_DEFINITIONS = {
     maxHealth: 4,
     experienceOrbCount: 3,
     experienceValuePerOrb: 1,
+    healthDropChance: 0.06,
     movement: { kind: ENEMY_MOVEMENT_KINDS.WANDER },
     attack: {
       cooldownMs: 4000,
