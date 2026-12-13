@@ -30,8 +30,6 @@ export const FX_TEXTURE_KEYS = {
   SPARK: "fx-spark",
   GLOW: "fx-glow",
   RING: "fx-ring",
-  GEM: "fx-gem",
-  CROSS: "fx-cross",
   LANE: "fx-lane"
 } as const;
 
@@ -41,8 +39,6 @@ export const FX_TEXTURE_SIZES = {
   RING: 128,
   RING_LINE_WIDTH: 6,
   RING_GLOW_BLUR: 10,
-  GEM: 32,
-  CROSS: 48,
   LANE: 32
 } as const;
 
@@ -350,15 +346,8 @@ export const ENEMY_FIRE_FX = {
 } as const;
 
 export const EXPERIENCE_FX = {
-  /** Gem body tint. Matches the cyan LV bar in the HUD so "cyan = XP" everywhere. */
   GEM_COLOR: 0x3df2ff,
-  GLOW_COLOR: 0x1fb8ff,
-  GEM_SCALE: 0.62,
-  GLOW_SCALE: 0.3,
-  GLOW_ALPHA: 0.35,
-  /** The gem "spins" by squashing its width, a cheap fake 3D rotation. */
-  SPIN_SPEED_RADIANS_PER_MS: 0.006,
-  SPIN_MIN_WIDTH_RATIO: 0.35,
+  GLOW_COLOR: 0x30caff,
   COLLECT_PARTICLE_COUNT: 4,
   LEVEL_UP_PARTICLE_COUNT: 56,
   LEVEL_UP_CORE_COLOR: 0xffffff
