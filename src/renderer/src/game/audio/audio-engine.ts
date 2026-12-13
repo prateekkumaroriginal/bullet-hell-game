@@ -5,6 +5,7 @@ import {
   MUSIC_TRACKS,
   SFX_DEFINITIONS,
   SFX_IDS,
+  XP_STREAK,
   type MusicTrackId,
   type SfxDefinition,
   type SfxId
@@ -67,6 +68,7 @@ export class AudioEngine {
   private graph: AudioGraph | null = null;
   private readonly sfxBuffers = new Map<SfxId, AudioBuffer>();
   private readonly musicBuffers = new Map<MusicTrackId, AudioBuffer>();
+  private xpStep = 0;
   private readonly lastPlayedAtS = new Map<SfxId, number>();
   private activeMusic: ActiveMusic | null = null;
   private desiredTrackId: MusicTrackId | null = null;
@@ -184,6 +186,13 @@ export class AudioEngine {
       return;
     }
 
+    if (sfxId === SFX_IDS.EXPERIENCE_COLLECTED) {
+      this.xpStep =
+        lastPlayedAtS !== undefined && nowS - lastPlayedAtS <= XP_STREAK.WINDOW_S
+          ? Math.min(this.xpStep + 1, XP_STREAK.MAX_STEPS)
+          : 0;
+      rate *= XP_STREAK.STEP_RATE ** this.xpStep;
+    }
     this.lastPlayedAtS.set(sfxId, nowS);
 
     const source = graph.context.createBufferSource();

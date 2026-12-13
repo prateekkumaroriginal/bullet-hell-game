@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { GAME_SCENE_KEY } from "../config/scene-keys";
+import { PICKUP_ART } from "../config/pickup-art";
 import {
   getStageDefinition,
   type StageId,
@@ -199,6 +200,13 @@ export class GameScene extends Phaser.Scene {
 
   preload(): void {
     this.load.image(PLAYER_TEXTURE_KEY, PLAYER_TEXTURE_URL);
+
+    for (const art of Object.values(PICKUP_ART)) {
+      this.load.spritesheet(art.key, art.url, {
+        frameWidth: art.frameSize,
+        frameHeight: art.frameSize
+      });
+    }
 
     for (const enemySpriteDefinition of Object.values(ENEMY_SPRITE_DEFINITIONS)) {
       this.load.spritesheet(

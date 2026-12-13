@@ -9,7 +9,6 @@ import {
   type EnemyBulletShellLayer,
   type EnemyBulletTailLayer
 } from "../config/enemy-bullet-config";
-import { HEALTH_PICKUP_VISUAL } from "../config/health-pickup-config";
 import { PLAYER_TEXTURE_KEY } from "../config/player-config";
 import { FX_TEXTURE_KEYS, FX_TEXTURE_SIZES, PHASE_ECHO as ECHO } from "../config/fx-config";
 
@@ -23,10 +22,6 @@ const SPARK_HALO_ALPHA = 0.35;
 const GLOW_MID_STOP = 0.4;
 const GLOW_MID_ALPHA = 0.28;
 const STAR_WHITE = "#ffffff";
-const GEM_WIDTH_RATIO = 0.62;
-const GEM_OUTLINE_WIDTH = 2;
-const GEM_MID_COLOR = "#c4c4c4";
-const GEM_SHADE_COLOR = "#8a8a8a";
 const COLOR_BYTE_MAX = 255;
 const HEX_RADIX = 16;
 const HEX_BYTE_LENGTH = 2;
@@ -55,8 +50,6 @@ export function ensureFxTextures(scene: Phaser.Scene): void {
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.SPARK, FX_TEXTURE_SIZES.SPARK, drawSpark);
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.GLOW, FX_TEXTURE_SIZES.GLOW, drawGlow);
   ensureCanvasTexture(scene, FX_TEXTURE_KEYS.RING, FX_TEXTURE_SIZES.RING, drawRing);
-  ensureCanvasTexture(scene, FX_TEXTURE_KEYS.GEM, FX_TEXTURE_SIZES.GEM, drawGem);
-  ensureCanvasTexture(scene, FX_TEXTURE_KEYS.CROSS, FX_TEXTURE_SIZES.CROSS, drawCross);
 }
 
 /**
@@ -172,32 +165,6 @@ function drawRing(context: CanvasRenderingContext2D, size: number): void {
   context.stroke();
 }
 
-/** A plus sign: two rounded bars crossing in the middle. */
-function drawCross(context: CanvasRenderingContext2D, size: number): void {
-  const armThickness = size * HEALTH_PICKUP_VISUAL.CROSS_ARM_RATIO;
-  const armLength = size * HEALTH_PICKUP_VISUAL.CROSS_LENGTH_RATIO;
-  const armStart = (size - armLength) * HALF;
-  const armOffset = (size - armThickness) * HALF;
-
-  context.fillStyle = STAR_WHITE;
-  context.beginPath();
-  context.roundRect(
-    armStart,
-    armOffset,
-    armLength,
-    armThickness,
-    HEALTH_PICKUP_VISUAL.CROSS_CORNER_RADIUS
-  );
-  context.roundRect(
-    armOffset,
-    armStart,
-    armThickness,
-    armLength,
-    HEALTH_PICKUP_VISUAL.CROSS_CORNER_RADIUS
-  );
-  context.fill();
-}
-
 /** Back to front: soft glow, fading tail, then the hard-edged shell. */
 function drawEnemyBullet(context: CanvasRenderingContext2D): void {
   const visual = ENEMY_BULLET_VISUAL;
@@ -303,54 +270,6 @@ function withAlpha(hexColor: string, alpha: number): string {
     .padStart(HEX_BYTE_LENGTH, "0");
 
   return `${hexColor}${alphaByte}`;
-}
-
-/**
- * XP pickup: a hard-edged faceted diamond. Everything else small on screen is
- * a soft round dot (stars, sparks), so a crisp angular shape reads instantly.
- * Drawn in white/grey so the game object can tint it.
- */
-function drawGem(context: CanvasRenderingContext2D, size: number): void {
-  const center = size * HALF;
-  const halfWidth = center * GEM_WIDTH_RATIO;
-  const halfHeight = center - GEM_OUTLINE_WIDTH;
-
-  const tracePath = (): void => {
-    context.beginPath();
-    context.moveTo(center, center - halfHeight);
-    context.lineTo(center + halfWidth, center);
-    context.lineTo(center, center + halfHeight);
-    context.lineTo(center - halfWidth, center);
-    context.closePath();
-  };
-
-  tracePath();
-  context.fillStyle = GEM_SHADE_COLOR;
-  context.fill();
-
-  // Lit upper-left facet.
-  context.beginPath();
-  context.moveTo(center, center - halfHeight);
-  context.lineTo(center, center);
-  context.lineTo(center - halfWidth, center);
-  context.closePath();
-  context.fillStyle = STAR_WHITE;
-  context.fill();
-
-  // Mid-tone upper-right facet.
-  context.beginPath();
-  context.moveTo(center, center - halfHeight);
-  context.lineTo(center + halfWidth, center);
-  context.lineTo(center, center);
-  context.closePath();
-  context.fillStyle = GEM_MID_COLOR;
-  context.fill();
-
-  tracePath();
-  context.lineWidth = GEM_OUTLINE_WIDTH;
-  context.lineJoin = "miter";
-  context.strokeStyle = STAR_WHITE;
-  context.stroke();
 }
 
 function drawStarField(
