@@ -7,22 +7,17 @@ import {
   EXPERIENCE_ORB_IDLE_DRIFT_SPEED,
   EXPERIENCE_ORB_POOL_SIZE
 } from "../config/experience-config";
-import {
-  EXPERIENCE_FX,
-  FX_DEPTHS,
-  FX_TEXTURE_KEYS
-} from "../config/fx-config";
+import { FX_DEPTHS } from "../config/fx-config";
 import { type CombatFeedback } from "../fx/combat-feedback";
-import { ensureFxTextures } from "../fx/fx-textures";
 import { STAGE_COMPLETE_OUTRO } from "../config/session-outro-config";
 import { type SkillRuntimeModifiers } from "../config/skill-config";
+import { PICKUP_ART, pickupFrame } from "../config/pickup-art";
 import { MILLISECONDS_PER_SECOND } from "../config/time-config";
 import { type GameplayController } from "./GameplayController";
 import { type PlayerController } from "./PlayerController";
 import { type PlayerProgressionController } from "./PlayerProgressionController";
 
 type ExperienceOrb = {
-  glowView: Phaser.GameObjects.Image;
   coreView: Phaser.GameObjects.Image;
   poolIndex: number;
   ageMs: number;
@@ -56,7 +51,6 @@ export class ExperienceOrbPool implements GameplayController {
     private readonly getSkillModifiers: () => SkillRuntimeModifiers,
     private readonly feedback: CombatFeedback
   ) {
-    ensureFxTextures(scene);
     this.orbs = Array.from({ length: EXPERIENCE_ORB_POOL_SIZE }, (_, index) =>
       this.createOrb(index),
     );
@@ -70,17 +64,10 @@ export class ExperienceOrbPool implements GameplayController {
     const deltaSeconds = delta / MILLISECONDS_PER_SECOND;
 
     for (const orb of this.activeOrbs) {
+      const previousFrame = pickupFrame(PICKUP_ART.PLASMA, orb.ageMs);
       orb.ageMs += delta;
-
-      const spinWidth = Math.max(
-        EXPERIENCE_FX.SPIN_MIN_WIDTH_RATIO,
-        Math.abs(Math.cos(orb.ageMs * EXPERIENCE_FX.SPIN_SPEED_RADIANS_PER_MS))
-      );
-
-      orb.coreView.setScale(
-        EXPERIENCE_FX.GEM_SCALE * spinWidth,
-        EXPERIENCE_FX.GEM_SCALE
-      );
+      const frame = pickupFrame(PICKUP_ART.PLASMA, orb.ageMs);
+      if (frame !== previousFrame) orb.coreView.setFrame(frame);
 
       if (orb.driftRemainingMs <= 0) {
         continue;
@@ -109,11 +96,8 @@ export class ExperienceOrbPool implements GameplayController {
     orb.driftVelocityX = Math.cos(driftAngle) * EXPERIENCE_ORB_IDLE_DRIFT_SPEED;
     orb.driftVelocityY = Math.sin(driftAngle) * EXPERIENCE_ORB_IDLE_DRIFT_SPEED;
     orb.driftRemainingMs = EXPERIENCE_ORB_IDLE_DRIFT_DURATION_MS;
-    // Random start phase so a cluster of gems does not spin in lockstep.
-    orb.ageMs = Phaser.Math.FloatBetween(
-      0,
-      Math.PI / EXPERIENCE_FX.SPIN_SPEED_RADIANS_PER_MS
-    );
+    orb.ageMs = Phaser.Math.FloatBetween(0, PICKUP_ART.PLASMA.loopMs);
+    orb.coreView.setFrame(pickupFrame(PICKUP_ART.PLASMA, orb.ageMs));
     this.setOrbViewPosition(orb);
     this.setOrbViewVisible(orb, true);
     this.activeOrbs.push(orb);
@@ -223,7 +207,6 @@ export class ExperienceOrbPool implements GameplayController {
 
   destroy(): void {
     for (const orb of this.orbs) {
-      orb.glowView.destroy();
       orb.coreView.destroy();
     }
 
@@ -232,21 +215,13 @@ export class ExperienceOrbPool implements GameplayController {
   }
 
   private createOrb(poolIndex: number): ExperienceOrb {
-    const glowView = this.scene.add.image(0, 0, FX_TEXTURE_KEYS.GLOW);
-    const coreView = this.scene.add.image(0, 0, FX_TEXTURE_KEYS.GEM);
-
-    glowView.setTint(EXPERIENCE_FX.GLOW_COLOR);
-    glowView.setAlpha(EXPERIENCE_FX.GLOW_ALPHA);
-    glowView.setScale(EXPERIENCE_FX.GLOW_SCALE);
-    glowView.setBlendMode(Phaser.BlendModes.ADD);
-    glowView.setDepth(FX_DEPTHS.ORBS);
-    // Normal (not additive) blending keeps the gem solid and crisp over stars.
-    coreView.setTint(EXPERIENCE_FX.GEM_COLOR);
-    coreView.setScale(EXPERIENCE_FX.GEM_SCALE);
-    coreView.setDepth(FX_DEPTHS.ORBS);
+    const art = PICKUP_ART.PLASMA;
+    const coreView = this.scene.add
+      .image(0, 0, art.key, 0)
+      .setDisplaySize(art.displaySize, art.displaySize)
+      .setDepth(FX_DEPTHS.ORBS);
 
     const orb: ExperienceOrb = {
-      glowView,
       coreView,
       poolIndex,
       ageMs: 0,
@@ -267,12 +242,10 @@ export class ExperienceOrbPool implements GameplayController {
   }
 
   private setOrbViewPosition(orb: ExperienceOrb): void {
-    orb.glowView.setPosition(orb.x, orb.y);
     orb.coreView.setPosition(orb.x, orb.y);
   }
 
   private setOrbViewVisible(orb: ExperienceOrb, isVisible: boolean): void {
-    orb.glowView.setActive(isVisible).setVisible(isVisible);
     orb.coreView.setActive(isVisible).setVisible(isVisible);
   }
 

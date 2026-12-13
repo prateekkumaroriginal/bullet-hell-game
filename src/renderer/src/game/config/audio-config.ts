@@ -127,7 +127,16 @@ export type SfxNoiseLayer = {
   gain: number;
 };
 
-export type SfxLayer = SfxToneLayer | SfxNoiseLayer;
+/** Phase-locked sine harmonics with a sustained rise and a quadratic tail. */
+export type SfxChirpLayer = Omit<SfxToneLayer, "kind" | "wave"> & {
+  kind: "chirp";
+  peak?: { hz: number; atS: number; gain: number };
+  releaseS: number;
+  releaseGain: number;
+  harmonics: readonly (readonly [ratio: number, amplitude: number])[];
+};
+
+export type SfxLayer = SfxToneLayer | SfxNoiseLayer | SfxChirpLayer;
 
 export type SfxDefinition = {
   durationS: number;
@@ -149,8 +158,7 @@ const NOTE_HZ = {
   C5: 523.25,
   E5: 659.25,
   A5: 880,
-  E6: 1318.51,
-  A6: 1760
+  E6: 1318.51
 } as const;
 
 const CLICK_FREE_ATTACK_S = 0.002;
@@ -170,6 +178,33 @@ const chime = (
   startS,
   durationS,
   attackS: CHIME_ATTACK_S,
+  gain
+});
+
+const DEWDROP_DURATION_S = 0.215;
+const DEWDROP_PEAK_HZ = 1030;
+
+// Keep the streak forgiving even after the short note ends.
+export const XP_STREAK = {
+  WINDOW_S: 0.346,
+  MAX_STEPS: 4,
+  STEP_RATE: 2 ** (1 / 24)
+} as const;
+
+const arcadeNote = (
+  hz: number,
+  startS: number,
+  durationS: number,
+  gain: number,
+  wave: "square" | "triangle" = "square"
+): SfxToneLayer => ({
+  kind: "tone",
+  wave,
+  startHz: hz,
+  endHz: hz,
+  startS,
+  durationS,
+  attackS: 0.003,
   gain
 });
 
@@ -470,30 +505,35 @@ export const SFX_DEFINITIONS = {
     ]
   },
   [SFX_IDS.EXPERIENCE_COLLECTED]: {
-    durationS: 0.12,
-    volume: 0.2,
+    durationS: DEWDROP_DURATION_S,
+    volume: 0.22,
     minIntervalMs: 35,
-    rateJitter: 0.08,
+    rateJitter: 0,
     layers: [
       {
-        kind: "tone",
-        wave: "sine",
-        startHz: NOTE_HZ.E6,
-        endHz: NOTE_HZ.A6,
+        kind: "chirp",
         startS: 0,
-        durationS: 0.1,
-        attackS: CLICK_FREE_ATTACK_S,
-        gain: 0.8
+        durationS: DEWDROP_DURATION_S,
+        startHz: 330,
+        endHz: DEWDROP_PEAK_HZ * 0.994,
+        attackS: 0.004,
+        gain: 1,
+        peak: { hz: DEWDROP_PEAK_HZ, atS: 0.044, gain: 0.81 },
+        releaseS: DEWDROP_DURATION_S * 0.62,
+        releaseGain: 0.33,
+        harmonics: [[1, 1], [2, 0.22]]
       },
       {
-        kind: "tone",
-        wave: "triangle",
-        startHz: NOTE_HZ.E6 * 2,
-        endHz: NOTE_HZ.A6 * 2,
-        startS: 0,
-        durationS: 0.05,
+        kind: "chirp",
+        startS: 0.037,
+        durationS: 0.172,
+        startHz: 1545,
+        endHz: 1545,
         attackS: CLICK_FREE_ATTACK_S,
-        gain: 0.2
+        gain: 0.42,
+        releaseS: 0.172 * 0.35,
+        releaseGain: 0.18,
+        harmonics: [[1, 1], [2.005, 0.14], [3.012, 0.045]]
       }
     ]
   },
@@ -527,16 +567,17 @@ export const SFX_DEFINITIONS = {
       }
     ]
   },
-  // Two warm rising notes, lower than the XP blip so the two never blur.
   [SFX_IDS.HEALTH_COLLECTED]: {
-    durationS: 0.42,
-    volume: 0.4,
+    durationS: 0.432,
+    volume: 0.14,
     minIntervalMs: 120,
     rateJitter: 0,
     layers: [
-      chime(NOTE_HZ.E4, 0, 0.2, 0.7),
-      chime(NOTE_HZ.A4, 0.09, 0.3, 0.8),
-      chime(NOTE_HZ.E5, 0.09, 0.25, 0.25)
+      arcadeNote(330, 0, 0.09, 0.45),
+      arcadeNote(415, 0.063, 0.095, 0.45),
+      arcadeNote(494, 0.126, 0.1, 0.4),
+      arcadeNote(660, 0.19, 0.23, 0.42),
+      arcadeNote(165, 0.19, 0.22, 0.38, "triangle")
     ]
   },
   [SFX_IDS.LEVEL_UP]: {
