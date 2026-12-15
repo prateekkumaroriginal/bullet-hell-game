@@ -1,3 +1,4 @@
+import { run } from "@/sandbox/runtime";
 import Phaser from "phaser";
 import {
   PLAYER_DAMAGE_INVULNERABILITY_MS,
@@ -31,12 +32,27 @@ type MovementKeys = {
 export type PlayerGameObject = Phaser.GameObjects.Image;
 
 export class PlayerController implements GameplayController {
+  private readonly playerDashDurationMs =
+    (import.meta.env.DEV ? run?.player?.dashDurationMs : undefined) ?? PLAYER_DASH.DURATION_MS;
+  private readonly playerDashDistance =
+    (import.meta.env.DEV ? run?.player?.dashDistance : undefined) ?? PLAYER_DASH.DISTANCE;
+  private readonly playerDashCooldownMs =
+    (import.meta.env.DEV ? run?.player?.dashCooldownMs : undefined) ?? PLAYER_DASH.COOLDOWN_MS;
+  private readonly playerDashInvulnerabilityMs =
+    (import.meta.env.DEV ? run?.player?.dashInvulnerabilityMs : undefined) ?? PLAYER_DASH.INVULNERABILITY_MS;
+  private readonly playerDamageInvulnerabilityMs =
+    (import.meta.env.DEV ? run?.player?.hitInvulnerabilityMs : undefined) ?? PLAYER_DAMAGE_INVULNERABILITY_MS;
+  private readonly playerMoveSpeed =
+    (import.meta.env.DEV ? run?.player?.speed : undefined) ?? PLAYER_MOVE_SPEED;
+  private readonly playerMaxHealth =
+    (import.meta.env.DEV ? run?.player?.maxHp : undefined) ?? PLAYER_MAX_HEALTH;
+
   private readonly movement = new Phaser.Math.Vector2();
   private readonly player: PlayerGameObject;
   private readonly cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private readonly movementKeys?: MovementKeys;
-  private currentHealth = PLAYER_MAX_HEALTH;
-  private currentMaxHealth = PLAYER_MAX_HEALTH;
+  private currentHealth = this.playerMaxHealth;
+  private currentMaxHealth = this.playerMaxHealth;
   private invulnerabilityTimerMs = 0;
   private readonly dashDirection = new Phaser.Math.Vector2();
   private dashRemainingMs = 0;
@@ -49,11 +65,11 @@ export class PlayerController implements GameplayController {
     private readonly arenaBounds: ArenaBounds,
     private readonly getSkillModifiers: () => SkillRuntimeModifiers,
     private readonly feedback: CombatFeedback,
-    initialHealth = PLAYER_MAX_HEALTH,
+    initialHealth = this.playerMaxHealth,
     initialMaxHealthBonus = 0,
   ) {
     this.currentMaxHealth =
-      PLAYER_MAX_HEALTH + initialMaxHealthBonus;
+      this.playerMaxHealth + initialMaxHealthBonus;
     this.currentHealth = Phaser.Math.Clamp(
       initialHealth,
       0,
@@ -110,6 +126,7 @@ export class PlayerController implements GameplayController {
   }
 
   get canTakeDamage(): boolean {
+    if (import.meta.env.DEV && run?.player?.invincible) return false;
     return (
       this.currentHealth > 0 &&
       this.invulnerabilityTimerMs <= 0 &&
@@ -143,7 +160,7 @@ export class PlayerController implements GameplayController {
 
     const deltaSeconds = delta / MILLISECONDS_PER_SECOND;
     const moveSpeed =
-      PLAYER_MOVE_SPEED * this.getSkillModifiers().moveSpeedMultiplier;
+      this.playerMoveSpeed * this.getSkillModifiers().moveSpeedMultiplier;
     const nextX = this.player.x + this.movement.x * moveSpeed * deltaSeconds;
     const nextY = this.player.y + this.movement.y * moveSpeed * deltaSeconds;
     const clampedPosition = this.arenaBounds.clampCircle(
@@ -165,7 +182,7 @@ export class PlayerController implements GameplayController {
       0,
       this.currentMaxHealth,
     );
-    this.invulnerabilityTimerMs = PLAYER_DAMAGE_INVULNERABILITY_MS;
+    this.invulnerabilityTimerMs = this.playerDamageInvulnerabilityMs;
 
     // A lethal hit skips the usual hit ring: the scene plays the ship's
     // destruction instead, and the two effects would overlap.
@@ -255,14 +272,14 @@ export class PlayerController implements GameplayController {
       }
     }
 
-    this.dashRemainingMs = PLAYER_DASH.DURATION_MS;
-    this.dashCooldownRemainingMs = PLAYER_DASH.COOLDOWN_MS;
-    this.dashInvulnerabilityRemainingMs = PLAYER_DASH.INVULNERABILITY_MS;
+    this.dashRemainingMs = this.playerDashDurationMs;
+    this.dashCooldownRemainingMs = this.playerDashCooldownMs;
+    this.dashInvulnerabilityRemainingMs = this.playerDashInvulnerabilityMs;
     this.dashUseCount += 1;
     this.feedback.playerDashed(this.player.x, this.player.y);
     emitGameplayEvent(GAMEPLAY_EVENTS.PLAYER_DASHED, {
       useCount: this.dashUseCount,
-      cooldownMs: PLAYER_DASH.COOLDOWN_MS
+      cooldownMs: this.playerDashCooldownMs
     });
   }
 
@@ -270,7 +287,7 @@ export class PlayerController implements GameplayController {
     // Never travel further than the time the dash has left.
     const stepMs = Math.min(delta, this.dashRemainingMs);
     const stepDistance =
-      (PLAYER_DASH.DISTANCE / PLAYER_DASH.DURATION_MS) * stepMs;
+      (this.playerDashDistance / this.playerDashDurationMs) * stepMs;
     const clampedPosition = this.arenaBounds.clampCircle(
       this.player.x + this.dashDirection.x * stepDistance,
       this.player.y + this.dashDirection.y * stepDistance,

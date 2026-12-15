@@ -1,7 +1,6 @@
 import Phaser from "phaser";
 import {
-  PLAYER_BASE_EXPERIENCE_TO_LEVEL,
-  PLAYER_EXPERIENCE_TO_LEVEL_STEP,
+  experienceToLevel,
   PLAYER_STARTING_EXPERIENCE,
   PLAYER_STARTING_LEVEL,
 } from "../config/experience-config";
@@ -15,7 +14,7 @@ import { type GameplayController } from "./GameplayController";
 export class PlayerProgressionController implements GameplayController {
   private currentLevel = PLAYER_STARTING_LEVEL;
   private currentExperience = PLAYER_STARTING_EXPERIENCE;
-  private currentExperienceToNextLevel = this.getExperienceToNextLevel(this.currentLevel);
+  private currentExperienceToNextLevel = experienceToLevel(this.currentLevel);
 
   constructor(
     private readonly onLevelUp: (level: number) => void,
@@ -53,7 +52,7 @@ export class PlayerProgressionController implements GameplayController {
       this.currentExperience -= this.currentExperienceToNextLevel;
       this.currentLevel += 1;
       this.onLevelUp(this.currentLevel);
-      this.currentExperienceToNextLevel = this.getExperienceToNextLevel(this.currentLevel);
+      this.currentExperienceToNextLevel = experienceToLevel(this.currentLevel);
     }
 
     this.publishProgression();
@@ -67,13 +66,6 @@ export class PlayerProgressionController implements GameplayController {
     emitGameplayEvent(
       GAMEPLAY_EVENTS.PLAYER_PROGRESSION_CHANGED,
       this.progression,
-    );
-  }
-
-  private getExperienceToNextLevel(level: number): number {
-    return (
-      PLAYER_BASE_EXPERIENCE_TO_LEVEL +
-      (level - PLAYER_STARTING_LEVEL) * PLAYER_EXPERIENCE_TO_LEVEL_STEP
     );
   }
 }
