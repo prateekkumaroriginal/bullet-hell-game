@@ -1,6 +1,7 @@
+import { run } from "@/sandbox/runtime";
 import Phaser from "phaser";
 import { BULLET_HIT_RADIUS } from "../config/bullet-config";
-import { type EnemyTypeId } from "../config/enemy-config";
+import { type EnemyDefinition, type EnemyTypeId } from "../config/enemy-config";
 import {
   PLAYER_BULLET_HURT_RADIUS,
   PLAYER_ENEMY_CONTACT_DAMAGE,
@@ -22,6 +23,8 @@ import { type GameplayController } from "./GameplayController";
 import { PlayerController, type PlayerGameObject } from "./PlayerController";
 
 export class EnemyController implements GameplayController {
+  private readonly bulletHitRadius = BULLET_HIT_RADIUS *
+    (import.meta.env.DEV ? run?.player?.bulletScale ?? 1 : 1);
   private readonly enemyPool: EnemyPool;
   private readonly enemyBulletPool: EnemyBulletPool;
   private readonly attackController: EnemyAttackController;
@@ -53,8 +56,8 @@ export class EnemyController implements GameplayController {
     return this.enemyBulletPool.active;
   }
 
-  spawnEnemy(enemyTypeId: EnemyTypeId): EnemySpawnToken | null {
-    return this.enemyPool.spawn(enemyTypeId);
+  spawnEnemy(source: EnemyTypeId | EnemyDefinition): EnemySpawnToken | null {
+    return this.enemyPool.spawn(source);
   }
 
   isEnemySpawnActive(spawnToken: EnemySpawnToken): boolean {
@@ -80,7 +83,7 @@ export class EnemyController implements GameplayController {
         continue;
       }
 
-      const hitDistance = enemy.radius + BULLET_HIT_RADIUS;
+      const hitDistance = enemy.radius + this.bulletHitRadius;
       const hitDistanceSquared = hitDistance * hitDistance;
 
       for (let bulletIndex = bullets.length - 1; bulletIndex >= 0; bulletIndex -= 1) {
@@ -154,7 +157,7 @@ export class EnemyController implements GameplayController {
         continue;
       }
 
-      playerController.takeDamage(PLAYER_ENEMY_CONTACT_DAMAGE);
+      playerController.takeDamage(enemy.contactDamage ?? PLAYER_ENEMY_CONTACT_DAMAGE);
       return;
     }
   }

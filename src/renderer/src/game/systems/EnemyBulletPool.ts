@@ -75,7 +75,8 @@ export class EnemyBulletPool {
     y: number,
     directionX: number,
     directionY: number,
-    speed: number
+    speed: number,
+    damage = ENEMY_BULLET_DAMAGE
   ): void {
     const bulletIndex = this.freeBulletIndexes.pop();
 
@@ -85,6 +86,7 @@ export class EnemyBulletPool {
 
     const bullet = this.bullets[bulletIndex];
 
+    bullet.damage = damage;
     bullet.x = x;
     bullet.y = y;
     bullet.velocityX = directionX * speed;
