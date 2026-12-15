@@ -7,6 +7,7 @@ import {
 
 declare global {
   interface Window {
+    scenarioFiles?: import("../../shared/scenario").ScenarioFiles;
     electron?: {
       platform: NodeJS.Platform;
       requestQuit: () => Promise<void>;

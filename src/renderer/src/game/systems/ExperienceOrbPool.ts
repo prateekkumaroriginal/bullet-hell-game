@@ -1,3 +1,4 @@
+import { run } from "@/sandbox/runtime";
 import Phaser from "phaser";
 import {
   EXPERIENCE_ORB_ATTRACT_RADIUS,
@@ -40,6 +41,13 @@ type SpawnExperienceOrbInput = {
 };
 
 export class ExperienceOrbPool implements GameplayController {
+  private readonly experienceOrbAttractRadius =
+    (import.meta.env.DEV ? run?.pickupSettings?.xpAttractRadius : undefined) ?? EXPERIENCE_ORB_ATTRACT_RADIUS;
+  private readonly experienceOrbAttractSpeed =
+    (import.meta.env.DEV ? run?.pickupSettings?.xpAttractSpeed : undefined) ?? EXPERIENCE_ORB_ATTRACT_SPEED;
+  private readonly experienceOrbCollectRadius =
+    (import.meta.env.DEV ? run?.pickupSettings?.xpCollectRadius : undefined) ?? EXPERIENCE_ORB_COLLECT_RADIUS;
+
   private readonly orbs: ExperienceOrb[];
   private readonly activeOrbs: ExperienceOrb[] = [];
   private readonly freeOrbIndexes: number[] = [];
@@ -80,11 +88,11 @@ export class ExperienceOrbPool implements GameplayController {
     }
   }
 
-  spawn(input: SpawnExperienceOrbInput): void {
+  spawn(input: SpawnExperienceOrbInput): boolean {
     const orbIndex = this.freeOrbIndexes.pop();
 
     if (orbIndex === undefined) {
-      return;
+      return false;
     }
 
     const orb = this.orbs[orbIndex];
@@ -101,6 +109,7 @@ export class ExperienceOrbPool implements GameplayController {
     this.setOrbViewPosition(orb);
     this.setOrbViewVisible(orb, true);
     this.activeOrbs.push(orb);
+    return true;
   }
 
   resolvePlayerCollection(
@@ -111,10 +120,10 @@ export class ExperienceOrbPool implements GameplayController {
     const player = playerController.gameObject;
     const skillModifiers = this.getSkillModifiers();
     const collectRadius =
-      EXPERIENCE_ORB_COLLECT_RADIUS +
+      this.experienceOrbCollectRadius +
       skillModifiers.experienceCollectRadiusBonus;
     const attractRadius =
-      EXPERIENCE_ORB_ATTRACT_RADIUS +
+      this.experienceOrbAttractRadius +
       skillModifiers.experienceAttractRadiusBonus;
     const collectDistanceSquared = collectRadius * collectRadius;
     const attractDistanceSquared = attractRadius * attractRadius;
@@ -147,8 +156,8 @@ export class ExperienceOrbPool implements GameplayController {
       }
 
       this.movementDirection.normalize();
-      orb.x += this.movementDirection.x * EXPERIENCE_ORB_ATTRACT_SPEED * deltaSeconds;
-      orb.y += this.movementDirection.y * EXPERIENCE_ORB_ATTRACT_SPEED * deltaSeconds;
+      orb.x += this.movementDirection.x * this.experienceOrbAttractSpeed * deltaSeconds;
+      orb.y += this.movementDirection.y * this.experienceOrbAttractSpeed * deltaSeconds;
       this.setOrbViewPosition(orb);
     }
   }

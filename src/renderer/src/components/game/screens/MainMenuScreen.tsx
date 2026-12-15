@@ -1,3 +1,4 @@
+import { useEditor } from "@/sandbox/store";
 import { useEffect, useState } from "react";
 import { GAME_TITLE, SAVE_ERROR_DIALOG } from "@/game/config/screen-ui-config";
 import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
@@ -90,6 +91,9 @@ export const MainMenuScreen = () => {
             ARCHIVE
           </ScreenButton>
           <ScreenButton onClick={openOptions}>OPTIONS</ScreenButton>
+          {import.meta.env.DEV && (
+            <ScreenButton onClick={() => useEditor.setState({ open: true })}>SANDBOX</ScreenButton>
+          )}
           <ScreenButton onClick={quitToDesktop}>QUIT</ScreenButton>
         </ScreenMenuGrid>
       </div>

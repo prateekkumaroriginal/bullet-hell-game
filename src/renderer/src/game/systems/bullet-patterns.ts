@@ -25,15 +25,16 @@ export function emitBulletShape(
   centerY: number,
   startDistance: number,
   angle: number,
-  bulletSpeed: number
+  bulletSpeed: number,
+  damage?: number
 ): void {
   switch (shape.kind) {
     case BULLET_SHAPE_KINDS.SINGLE:
-      spawnAlongAngle(bulletPool, centerX, centerY, startDistance, angle, bulletSpeed);
+      spawnAlongAngle(bulletPool, centerX, centerY, startDistance, angle, bulletSpeed, damage);
       return;
     case BULLET_SHAPE_KINDS.FAN: {
       if (shape.bulletCount <= 1) {
-        spawnAlongAngle(bulletPool, centerX, centerY, startDistance, angle, bulletSpeed);
+        spawnAlongAngle(bulletPool, centerX, centerY, startDistance, angle, bulletSpeed, damage);
         return;
       }
 
@@ -48,7 +49,8 @@ export function emitBulletShape(
           centerY,
           startDistance,
           firstAngle + stepRadians * bulletIndex,
-          bulletSpeed
+          bulletSpeed,
+          damage
         );
       }
 
@@ -64,7 +66,8 @@ export function emitBulletShape(
           centerY,
           startDistance,
           angle + stepRadians * bulletIndex,
-          bulletSpeed
+          bulletSpeed,
+          damage
         );
       }
 
@@ -81,7 +84,8 @@ function spawnAlongAngle(
   centerY: number,
   startDistance: number,
   angle: number,
-  bulletSpeed: number
+  bulletSpeed: number,
+  damage?: number
 ): void {
   const directionX = Math.cos(angle);
   const directionY = Math.sin(angle);
@@ -91,7 +95,8 @@ function spawnAlongAngle(
     centerY + directionY * startDistance,
     directionX,
     directionY,
-    bulletSpeed
+    bulletSpeed,
+    damage
   );
 }
 

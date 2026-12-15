@@ -1,3 +1,4 @@
+import { run } from "@/sandbox/runtime";
 import Phaser from "phaser";
 import {
   BULLET_DEFAULT_DIRECTION_X,
@@ -16,6 +17,9 @@ import { type GameplayController } from "./GameplayController";
 import { type PlayerGameObject } from "./PlayerController";
 
 export class WeaponController implements GameplayController {
+  private readonly bulletFireCooldownMs =
+    (import.meta.env.DEV ? run?.player?.bulletCooldownMs : undefined) ?? BULLET_FIRE_COOLDOWN_MS;
+
   private readonly bulletPool: BulletPool;
   private readonly fireDirection = new Phaser.Math.Vector2();
   private fireCooldownRemainingMs = 0;
@@ -33,6 +37,11 @@ export class WeaponController implements GameplayController {
   }
 
   update(delta: number): void {
+    if (import.meta.env.DEV && this.bulletFireCooldownMs === 0) {
+      this.fireAtCursor();
+      this.bulletPool.update(delta);
+      return;
+    }
     this.fireCooldownRemainingMs -= delta;
 
     while (this.fireCooldownRemainingMs <= 0) {
@@ -92,7 +101,7 @@ export class WeaponController implements GameplayController {
 
   private getFireCooldownMs(): number {
     return (
-      BULLET_FIRE_COOLDOWN_MS *
+      this.bulletFireCooldownMs *
       Math.max(
         MIN_FIRE_COOLDOWN_MULTIPLIER,
         this.getSkillModifiers().fireCooldownMultiplier,

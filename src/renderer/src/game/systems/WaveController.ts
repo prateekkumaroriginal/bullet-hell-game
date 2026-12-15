@@ -1,3 +1,4 @@
+import { run } from "@/sandbox/runtime";
 import Phaser from "phaser";
 import {
   ENEMY_INTRO_DELAY_MS,
@@ -44,6 +45,7 @@ export class WaveController implements GameplayController {
     startingWaveNumber: number,
   ) {
     this.currentWaveIndex = startingWaveNumber - 1;
+    if (import.meta.env.DEV && run) return;
     this.startCurrentWave();
   }
 
