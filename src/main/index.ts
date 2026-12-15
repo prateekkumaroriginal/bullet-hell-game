@@ -38,7 +38,11 @@ const createMainWindow = (): void => {
   void mainWindow.loadFile(join(__dirname, "../renderer/index.html"));
 };
 
-void app.whenReady().then(() => {
+void app.whenReady().then(async () => {
+  if (import.meta.env.DEV) {
+    const { registerScenarios } = await import("./ipc/scenarios");
+    registerScenarios();
+  }
   registerAppIpcHandlers();
   registerActiveRunSaveIpcHandlers();
   registerProfileSaveIpcHandlers();
