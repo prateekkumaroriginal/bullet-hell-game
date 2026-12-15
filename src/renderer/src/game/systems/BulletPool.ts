@@ -1,3 +1,4 @@
+import { run } from "@/sandbox/runtime";
 import Phaser from "phaser";
 import {
   BULLET_DEFAULT_DAMAGE,
@@ -67,6 +68,11 @@ type SpawnBulletInput = {
 };
 
 export class BulletPool {
+  private readonly bulletDefaultDamage =
+    (import.meta.env.DEV ? run?.player?.damage : undefined) ?? BULLET_DEFAULT_DAMAGE;
+  private readonly bulletSpeed =
+    (import.meta.env.DEV ? run?.player?.bulletSpeed : undefined) ?? BULLET_SPEED;
+
   private readonly bullets: Bullet[];
   private readonly activeBullets: Bullet[] = [];
   private readonly freeBulletIndexes: number[] = [];
@@ -113,12 +119,12 @@ export class BulletPool {
     bullet.spawnY = input.y;
     bullet.directionX = this.spawnDirection.x;
     bullet.directionY = this.spawnDirection.y;
-    bullet.velocityX = this.spawnDirection.x * BULLET_SPEED;
-    bullet.velocityY = this.spawnDirection.y * BULLET_SPEED;
+    bullet.velocityX = this.spawnDirection.x * this.bulletSpeed;
+    bullet.velocityY = this.spawnDirection.y * this.bulletSpeed;
     bullet.ageMs = 0;
     const skillModifiers = this.getSkillModifiers();
 
-    bullet.damage = BULLET_DEFAULT_DAMAGE + skillModifiers.bulletDamageBonus;
+    bullet.damage = this.bulletDefaultDamage + skillModifiers.bulletDamageBonus;
     bullet.pierceRemaining = skillModifiers.bulletPierceCount;
     // Emptying the array keeps its storage, so reuse never allocates.
     bullet.hitEnemySpawnIds.length = 0;
@@ -186,6 +192,7 @@ export class BulletPool {
 
     tailView.setDepth(FX_DEPTHS.BULLETS);
     bodyView.setDepth(FX_DEPTHS.BULLETS);
+    if (import.meta.env.DEV) bodyView.setScale(run?.player?.bulletScale ?? 1);
     tailView.setOrigin(tail.originX, tail.originY);
     tailView.setBlendMode(Phaser.BlendModes.ADD);
     tailView.setActive(false);
@@ -208,7 +215,7 @@ export class BulletPool {
       velocityX: 0,
       velocityY: 0,
       ageMs: 0,
-      damage: BULLET_DEFAULT_DAMAGE,
+      damage: this.bulletDefaultDamage,
       pierceRemaining: 0,
       hitEnemySpawnIds: [],
       collisionCategory: COLLISION_CATEGORIES.PLAYER_BULLET
@@ -511,7 +518,7 @@ export class BulletPool {
     bullet.bodyView.setRotation(rotation);
     bullet.tailView.setPosition(tailX, tailY);
     bullet.tailView.setRotation(rotation);
-    bullet.tailView.setScale(tailScaleX, 1);
+    bullet.tailView.setScale(tailScaleX, bullet.bodyView.scaleY);
     bullet.tailView.setAlpha(tailAlpha);
   }
 

@@ -1,0 +1,21 @@
+{
+  "name": "2 enemy and 5 repairs",
+  "enemies": [
+    {
+      "type": "chaser",
+      "count": 1
+    },
+    {
+      "type": "chaser"
+    }
+  ],
+  "pickups": [
+    {
+      "type": "repair",
+      "count": 5,
+      "startTimeMs": 1000,
+      "intervalMs": 1000
+    }
+  ],
+  "$schema": "../scenario.schema.json"
+}

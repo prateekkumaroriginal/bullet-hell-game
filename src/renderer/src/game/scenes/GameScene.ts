@@ -1,3 +1,5 @@
+import { run, createTimeline, initialState } from "@/sandbox/runtime";
+import { useEditor } from "@/sandbox/store";
 import Phaser from "phaser";
 import { GAME_SCENE_KEY } from "../config/scene-keys";
 import { PICKUP_ART } from "../config/pickup-art";
@@ -113,6 +115,7 @@ export class GameScene extends Phaser.Scene {
   private playerProgressionController?: PlayerProgressionController;
   private skillController?: SkillController;
   private waveController?: WaveController;
+  private timeline?: (elapsed: number) => void;
   private weaponController?: WeaponController;
   private readonly gameplayControllers: GameplayController[] = [];
   private readonly cleanupCallbacks: Array<() => void> = [];
@@ -252,6 +255,10 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.registerGameplayCommandListeners();
+    if (import.meta.env.DEV) {
+      useEditor.setState({ ready: true });
+      this.registerCleanup(() => useEditor.setState({ ready: false }));
+    }
     if (import.meta.env.DEV) {
       void import("../debug/install-hitbox-debug-overlay").then(
         ({ installHitboxDebugOverlay }) => {
@@ -457,6 +464,12 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
+    if (import.meta.env.DEV && run) {
+      const initial = initialState(run);
+      startingPlayerHealth = initial.hp;
+      startingPlayerProgression = initial.progression;
+      startingSkillStacks = initial.skills;
+    }
     const selectedStage = getStageDefinition(selectedStageId);
     const clampedStartingWave = Phaser.Math.Clamp(
       startingWave,
@@ -533,6 +546,9 @@ export class GameScene extends Phaser.Scene {
       () => this.getPlayerControllerOrThrow().gameObject,
       () => this.getSkillRuntimeModifiers()
     );
+    if (import.meta.env.DEV && run) {
+      this.timeline = createTimeline(run, arenaBounds, this.enemyController, this.healthPickupPool, this.experienceOrbPool);
+    }
     this.waveController = new WaveController(
       this,
       this.enemyController,
@@ -766,6 +782,10 @@ export class GameScene extends Phaser.Scene {
 
   private updateEnemies(delta: number): void {
     this.enemyController?.update(delta);
+    if (import.meta.env.DEV && this.timeline) {
+      this.timeline(this.sessionElapsedMs);
+      return;
+    }
     this.waveController?.update(delta);
   }
 
@@ -791,7 +811,7 @@ export class GameScene extends Phaser.Scene {
         this.experienceOrbPool?.spawn({
           x: deathDrop.x,
           y: deathDrop.y,
-          value: deathDrop.experienceValuePerOrb,
+          value: (import.meta.env.DEV ? run?.pickupSettings?.xpValue : undefined) ?? deathDrop.experienceValuePerOrb
         });
       }
 
@@ -1010,6 +1030,7 @@ export class GameScene extends Phaser.Scene {
     this.combatFx?.setThrusterTarget(null);
     this.comboController = undefined;
     this.weaponController = undefined;
+    if (import.meta.env.DEV) this.timeline = undefined;
     this.waveController = undefined;
     this.skillController = undefined;
     this.experienceOrbPool = undefined;

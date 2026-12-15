@@ -13,10 +13,10 @@ export const HEALTH_PICKUP_LIFETIME_MS = 12000;
 /** The final comet accelerates and the cross pulses during this window. */
 export const HEALTH_PICKUP_EXPIRY_WARNING_MS = 3000;
 
+export const COMET_LIFETIME_FRACTION = 0.5;
 export const HEALTH_PICKUP_VISUAL = {
   COLOR: 0x36ff27,
   GLOW_COLOR: 0x2dff6a,
-  COMET_END_MS: HEALTH_PICKUP_LIFETIME_MS / 2,
   COMET_FADE_MS: 400,
   FINAL_ORBIT_SPEED: 2,
   PULSE_PERIOD_MS: 500,
