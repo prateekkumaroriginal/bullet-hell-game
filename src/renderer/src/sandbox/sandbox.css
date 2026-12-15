@@ -1,0 +1,156 @@
+:is(.lab, .lab-confirm, .lab-options) {
+  --edge: #273449;
+  --ink: #eef4ff;
+  --muted: #a7b7cf;
+  --panel: #101928;
+  --highlight: #27374f;
+  --pad: clamp(1rem, 2.5vw, 3rem);
+  --gap: 1rem;
+  --field-width: 10rem;
+  --control: 2.5rem;
+  --rail: clamp(12rem, 21vw, 21rem);
+  --label: .83rem;
+  --corner: .35rem;
+  --icon: 1rem;
+  --inset: .85rem;
+  --reset-size: 1.5rem;
+  font: 500 .95rem "Geist Variable", sans-serif;
+  color: var(--ink);
+}
+.lab {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  background: radial-gradient(ellipse at top right, #19273d, #080e17 65%);
+  color-scheme: dark;
+}
+.lab :is(aside, nav, .lab-panel, .lab-body, section, article, .lab-field) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+  min-height: 0;
+}
+.lab aside {
+  width: var(--rail);
+  padding: var(--pad) var(--gap);
+  background: #050a12;
+  border-right: 1px solid var(--edge);
+}
+.lab h1 {
+  font: 400 clamp(2rem, 3.5vw, 4rem)/1 Anton, sans-serif;
+  text-transform: uppercase;
+  transform: skewX(-7deg);
+  padding-bottom: var(--gap);
+}
+.lab-kicker, .lab h2 {
+  font: 700 var(--label) "Chakra Petch", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .15em;
+  color: var(--muted);
+}
+.lab h2 { color: var(--ink); font-size: 1.1rem; }
+.lab nav, .lab-body { flex: 1; overflow-y: auto; }
+.lab nav { gap: .35rem; }
+.lab nav button { text-align: left; overflow-wrap: anywhere; }
+.lab .lab-panel { flex: 1; padding: var(--pad); }
+.lab :is(header, footer, .lab-tabs, .lab-row, .lab-check) {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: .65rem;
+}
+.lab :is(header, footer) { justify-content: space-between; }
+:is(.lab, .lab-confirm) :is(button:not([role=switch]), input) {
+  background: #080e19;
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  padding: .5rem .8rem;
+  min-height: var(--control);
+  min-width: 0;
+}
+:is(.lab, .lab-confirm) button { cursor: pointer; font-weight: 600; }
+:is(.lab, .lab-confirm) button:where(:not([role=switch], .primary)):hover, .lab [aria-pressed=true] { background: var(--highlight); }
+:is(.lab, .lab-confirm) button.primary { color: #080d16; background: linear-gradient(115deg, white, #b7c8e0); padding-inline: 2rem; white-space: nowrap; }
+:is(.lab, .lab-confirm) button.primary:hover { background: white; }
+.lab button:disabled { opacity: .45; }
+.lab input.lab-name { flex: 1; font: 700 1.45rem "Chakra Petch", sans-serif; background: transparent; }
+.lab .lab-tabs { border-bottom: 1px solid var(--edge); padding-bottom: var(--gap); }
+.lab .lab-body { gap: var(--pad); padding: .25rem; }
+.lab section, .lab-body article { flex-shrink: 0; }
+.lab article { padding: var(--gap); background: var(--panel); border: 1px solid var(--edge); border-radius: var(--corner); }
+.lab .lab-row { align-items: flex-end; flex-wrap: wrap; }
+.lab .lab-row > .lab-field { flex: 1; }
+.lab .lab-fields { display: flex; flex-wrap: wrap; gap: var(--gap); }
+.lab .lab-fields .lab-field { flex: 1 1 var(--field-width); }
+.lab .lab-row .lab-fields { flex: 3; }
+.lab .lab-row .lab-fields .lab-field { flex: 1; }
+.lab label { font-size: var(--label); color: var(--muted); }
+.lab input::placeholder { color: #8899b2; }
+.lab summary { display: flex; align-items: center; gap: .4rem; cursor: pointer; font-size: var(--label); }
+.lab details[open] summary, .lab footer { padding-block: var(--gap); }
+.lab footer { border-top: 1px solid var(--edge); padding-bottom: 0; }
+.lab p { color: var(--muted); font-size: var(--label); line-height: 1.6; }
+.lab details p { padding-top: var(--gap); }
+.lab p.lab-error { color: #ffa9aa; overflow-wrap: anywhere; }
+.lab-pause { flex-direction: column; align-items: center; justify-content: center; gap: var(--gap); background: #030911de; }
+.lab-pause button { width: var(--rail); }
+.lab .lab-field { gap: .25rem; }
+.lab-caption, .lab-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--reset-size);
+}
+.lab .lab-caption button.lab-reset {
+  display: grid;
+  place-items: center;
+  width: var(--reset-size);
+  min-height: var(--reset-size);
+  flex-shrink: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  border-color: transparent;
+}
+.lab .lab-caption button.lab-reset:hover { color: white; background: var(--edge); }
+.lab :is(summary, .lab-reset) svg { width: var(--icon); height: var(--icon); }
+.lab details[open] summary svg { transform: rotate(90deg); }
+.lab input[type=number]::-webkit-inner-spin-button,
+.lab input[type=number]::-webkit-outer-spin-button { appearance: none; }
+.lab button[role=combobox] { width: 100%; padding-inline: var(--inset); }
+.lab [role=combobox] svg { color: var(--muted); }
+.lab button[role=switch][data-state=unchecked] { background: #40506a; }
+.lab button[role=switch][data-state=checked] { background: var(--ink); }
+.lab [data-slot=switch-thumb] { background: #080e19; }
+/* Shadcn renders the list outside the editor. Keep its focus and checkmark behavior. */
+.lab-options {
+  --popover: var(--panel);
+  --popover-foreground: var(--ink);
+  --accent: var(--highlight);
+  --accent-foreground: var(--ink);
+  --menu-pad: .25rem;
+  --item-inset: calc(var(--inset) - var(--menu-pad));
+  width: var(--radix-select-trigger-width);
+  min-width: 0;
+}
+.lab-options [data-radix-select-viewport] { padding: var(--menu-pad); }
+.lab-options [role=option] {
+  min-height: calc(var(--control) - var(--menu-pad));
+  padding-inline: var(--item-inset) calc(var(--icon) + var(--inset) + var(--item-inset));
+  border-radius: var(--corner);
+  font-weight: 600;
+  cursor: pointer;
+}
+.lab-options [role=option] > span:first-child { right: var(--item-inset); }
+.lab-options, .lab-confirm {
+  background: var(--panel);
+  border: 1px solid #354864;
+  border-radius: var(--corner);
+  box-shadow: 0 1rem 3rem #0007;
+}
+.lab-confirm [data-slot=dialog-description] { color: var(--muted); overflow-wrap: anywhere; }
+.lab-actions { gap: .65rem; justify-content: flex-end; }
+:is(.lab, .lab-confirm) :focus-visible { outline: 2px solid #a8c8f4; outline-offset: 1px; }

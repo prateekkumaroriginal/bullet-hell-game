@@ -1,3 +1,4 @@
+import { run } from "@/sandbox/runtime";
 import {
   GAMEPLAY_EVENTS,
   onGameplayEvent,
@@ -20,7 +21,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
   const removeGameStartedListener = onGameplayEvent(
     GAMEPLAY_EVENTS.GAME_STARTED,
     (gameSession) => {
-      void writeActiveRunSave(
+      if (!import.meta.env.DEV || !run) void writeActiveRunSave(
         gameSession.selectedStageId,
         gameSession.currentWave,
         gameSession.playerHealth,
@@ -33,7 +34,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
         currentWave: gameSession.currentWave,
         totalWaves: gameSession.totalWaves,
       });
-      showPopupOnce(POPUP_IDS.CONTROLS);
+      if (!import.meta.env.DEV || !run) showPopupOnce(POPUP_IDS.CONTROLS);
     },
   );
   const removeGameOverListener = onGameplayEvent(
@@ -41,7 +42,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
     (gameSession) => {
       const totalWaves = useGameUiStore.getState().gameSession.totalWaves;
 
-      void deleteActiveRunSave();
+      if (!import.meta.env.DEV || !run) void deleteActiveRunSave();
       useGameUiStore.getState().setRunStats(gameSession.runStats);
       useGameUiStore.getState().setGameSession({
         phase: GAME_SESSION_PHASES.GAME_OVER,
@@ -88,18 +89,19 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
   const removeSkillAcquiredListener = onGameplayEvent(
     GAMEPLAY_EVENTS.SKILL_ACQUIRED,
     ({ skillId }) => {
-      void markSkillUnlocked(skillId);
+      if (!import.meta.env.DEV || !run) void markSkillUnlocked(skillId);
     }
   );
   const removeEnemyDiscoveredListener = onGameplayEvent(
     GAMEPLAY_EVENTS.ENEMY_DISCOVERED,
     ({ enemyTypeId }) => {
-      void markEnemyDiscovered(enemyTypeId);
+      if (!import.meta.env.DEV || !run) void markEnemyDiscovered(enemyTypeId);
     }
   );
   const removeStageCompleteListener = onGameplayEvent(
     GAMEPLAY_EVENTS.STAGE_COMPLETE,
     (gameSession) => {
+      if (import.meta.env.DEV && run) return;
       void (async () => {
         await deleteActiveRunSave();
         const profileSave = await markStageCleared(gameSession.selectedStageId);
@@ -120,7 +122,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
   const removeWaveCompletedListener = onGameplayEvent(
     GAMEPLAY_EVENTS.WAVE_COMPLETED,
     (waveProgress) => {
-      void writeActiveRunSave(
+      if (!import.meta.env.DEV || !run) void writeActiveRunSave(
         waveProgress.selectedStageId,
         waveProgress.nextWave,
         waveProgress.playerHealth,

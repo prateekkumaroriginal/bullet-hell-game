@@ -35,3 +35,13 @@ const electronApi = {
 } as const;
 
 contextBridge.exposeInMainWorld("electron", electronApi);
+
+if (import.meta.env.DEV) {
+  contextBridge.exposeInMainWorld("scenarioFiles", {
+    launchId: process.env.VOID_SCENARIO,
+    list: () => ipcRenderer.invoke("scenario:list"),
+    load: id => ipcRenderer.invoke("scenario:load", id),
+    save: (id, data, replace) => ipcRenderer.invoke("scenario:save", id, data, replace),
+    remove: id => ipcRenderer.invoke("scenario:remove", id)
+  } satisfies import("../shared/scenario").ScenarioFiles);
+}

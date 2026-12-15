@@ -105,7 +105,8 @@ export class EnemyAttackController {
         enemy.y,
         enemy.radius,
         enemy.volleyAngle,
-        pattern.bulletSpeed
+        pattern.bulletSpeed,
+        enemy.attack?.bulletDamage
       );
       this.feedback.enemyFired(
         enemy.x + Math.cos(enemy.volleyAngle) * enemy.radius,

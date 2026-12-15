@@ -56,6 +56,7 @@ export type Enemy = {
   poolIndex: number;
   spawnId: number;
   typeId: EnemyTypeId;
+  contactDamage?: number;
   x: number;
   y: number;
   radius: number;
@@ -132,7 +133,7 @@ export class EnemyPool {
     return this.activeEnemies;
   }
 
-  spawn(enemyTypeId: EnemyTypeId): EnemySpawnToken | null {
+  spawn(source: EnemyTypeId | EnemyDefinition): EnemySpawnToken | null {
     const enemyIndex = this.freeEnemyIndexes.pop();
 
     if (enemyIndex === undefined) {
@@ -140,7 +141,7 @@ export class EnemyPool {
     }
 
     const enemy = this.enemies[enemyIndex];
-    const enemyDefinition = ENEMY_DEFINITIONS[enemyTypeId];
+    const enemyDefinition = typeof source === "string" ? ENEMY_DEFINITIONS[source] : source;
     const spawnPosition = this.getRandomEdgeSpawnPosition(enemyDefinition.radius);
 
     this.applyEnemyDefinition(enemy, enemyDefinition);
@@ -305,6 +306,7 @@ export class EnemyPool {
     enemy: Enemy,
     enemyDefinition: EnemyDefinition,
   ): void {
+    enemy.contactDamage = enemyDefinition.contactDamage;
     enemy.typeId = enemyDefinition.id;
     enemy.radius = enemyDefinition.radius;
     enemy.health = enemyDefinition.maxHealth;
