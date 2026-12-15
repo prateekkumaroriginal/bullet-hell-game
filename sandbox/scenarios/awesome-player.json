@@ -1,0 +1,16 @@
+{
+  "name": "Awesome player",
+  "player": {
+    "maxHp": 1000,
+    "bulletCooldownMs": 50,
+    "invincible": true
+  },
+  "enemies": [
+    {
+      "type": "pulsar",
+      "count": 500,
+      "intervalMs": 100
+    }
+  ],
+  "$schema": "../scenario.schema.json"
+}

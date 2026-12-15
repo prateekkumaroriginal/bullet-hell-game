@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "player": {
+      "type": "object",
+      "properties": {
+        "hp": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "maxHp": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "damage": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "bulletSpeed": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "bulletScale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10
+        },
+        "bulletCooldownMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600000
+        },
+        "hitInvulnerabilityMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600000
+        },
+        "dashDistance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "dashDurationMs": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 3600000
+        },
+        "dashCooldownMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600000
+        },
+        "dashInvulnerabilityMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600000
+        },
+        "level": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "xp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "invincible": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "skills": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "rapidFire",
+          "heavyShot",
+          "fleetFooted",
+          "magnetCore",
+          "reinforcedHull",
+          "spreadShot",
+          "piercingRounds",
+          "orbitDrones",
+          "arcRounds"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5
+      }
+    },
+    "enemies": {
+      "maxItems": 128,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "hp": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 100000
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "contactDamage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "bulletDamage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "bulletSpeed": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "attackCooldownMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600000
+          },
+          "firstVolleyDelayMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600000
+          },
+          "firstVolleyJitterMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600000
+          },
+          "windupMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600000
+          },
+          "healthDropChance": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "experienceOrbCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "experienceValuePerOrb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "chaser",
+              "rusher",
+              "tank",
+              "gunner",
+              "pulsar",
+              "warden",
+              "bastion"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 1000
+          },
+          "startTimeMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600000
+          },
+          "intervalMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600000
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "pickups": {
+      "maxItems": 128,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "repair",
+              "xp"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 1000
+          },
+          "startTimeMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600000
+          },
+          "intervalMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600000
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "pickupSettings": {
+      "type": "object",
+      "properties": {
+        "heal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "lifetimeMs": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 3600000
+        },
+        "repairCollectRadius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "repairAttractRadius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "repairAttractSpeed": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "xpValue": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "xpCollectRadius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "xpAttractRadius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "xpAttractSpeed": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false
+}

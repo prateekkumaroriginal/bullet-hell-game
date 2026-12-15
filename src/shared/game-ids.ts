@@ -23,3 +23,5 @@ export const SKILL_IDS = {
 } as const;
 
 export type SkillId = (typeof SKILL_IDS)[keyof typeof SKILL_IDS];
+
+export const SKILL_MAX_STACK_COUNT = 5;

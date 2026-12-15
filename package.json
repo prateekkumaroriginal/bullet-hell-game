@@ -4,6 +4,7 @@
   "description": "Desktop bullet hell game.",
   "main": "out/main/index.js",
   "scripts": {
+    "sandbox": "node scripts/sandbox.mjs",
     "dev": "node scripts/start-electron.mjs dev",
     "electron:sandbox": "node scripts/fix-electron-sandbox.mjs",
     "build": "tsc --noEmit && electron-vite build",

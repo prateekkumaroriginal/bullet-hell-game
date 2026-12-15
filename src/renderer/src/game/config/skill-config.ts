@@ -1,12 +1,12 @@
 import {
+  SKILL_MAX_STACK_COUNT,
   SKILL_IDS,
   type SkillId
 } from "../../../../shared/game-ids";
 
-export { SKILL_IDS, type SkillId };
+export { SKILL_IDS, SKILL_MAX_STACK_COUNT, type SkillId };
 
 export const SKILL_CHOICE_COUNT = 3;
-export const SKILL_MAX_STACK_COUNT = 5;
 export const SKILL_STAR_COUNT = SKILL_MAX_STACK_COUNT;
 export const MIN_FIRE_COOLDOWN_MULTIPLIER = 0.28;
 

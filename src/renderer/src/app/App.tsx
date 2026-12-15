@@ -12,6 +12,8 @@ import {
 } from "@/game/state/game-session-state";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
 
+const Sandbox = import.meta.env.DEV ? lazy(() => import("@/sandbox/Sandbox")) : null;
+
 const DebugBar = import.meta.env.DEV
   ? lazy(() =>
       import("@/components/game/DebugBar").then((module) => ({
@@ -52,7 +54,11 @@ export const App = () => {
       )}
       <Popups />
       <Toaster expand richColors />
-      <GameScreens />
+      {Sandbox ? (
+        <Suspense fallback={null}>
+          <Sandbox><GameScreens /></Sandbox>
+        </Suspense>
+      ) : <GameScreens />}
     </main>
   );
 };

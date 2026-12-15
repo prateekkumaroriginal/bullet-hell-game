@@ -66,6 +66,7 @@ export type Enemy = {
   poolIndex: number;
   spawnId: number;
   typeId: EnemyTypeId;
+  contactDamage?: number;
   x: number;
   y: number;
   radius: number;
@@ -155,7 +156,7 @@ export class EnemyPool {
     return this.activeBossEnemy;
   }
 
-  spawn(enemyTypeId: EnemyTypeId): EnemySpawnToken | null {
+  spawn(source: EnemyTypeId | EnemyDefinition): EnemySpawnToken | null {
     const enemyIndex = this.freeEnemyIndexes.pop();
 
     if (enemyIndex === undefined) {
@@ -163,7 +164,7 @@ export class EnemyPool {
     }
 
     const enemy = this.enemies[enemyIndex];
-    const enemyDefinition: EnemyDefinition = ENEMY_DEFINITIONS[enemyTypeId];
+    const enemyDefinition: EnemyDefinition = typeof source === "string" ? ENEMY_DEFINITIONS[source] : source;
     const isBoss = enemyDefinition.boss !== undefined;
     // A boss always arrives at the top centre, so the fight opens the same
     // way every time; everything else comes in from a random edge.
@@ -415,6 +416,7 @@ export class EnemyPool {
     enemy: Enemy,
     enemyDefinition: EnemyDefinition,
   ): void {
+    enemy.contactDamage = enemyDefinition.contactDamage;
     enemy.typeId = enemyDefinition.id;
     enemy.radius = enemyDefinition.radius;
     enemy.health = enemyDefinition.maxHealth;
