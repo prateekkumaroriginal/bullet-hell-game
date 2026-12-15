@@ -150,6 +150,7 @@ export type EnemyMovementDefinition =
     };
 
 export type EnemyAttackDefinition = {
+  bulletDamage?: number;
   /** Time between volleys. */
   cooldownMs: number;
   /** Wait after spawning before the first volley. */
@@ -185,6 +186,7 @@ export type BossDefinition = {
 };
 
 export type EnemyDefinition = {
+  contactDamage?: number;
   id: EnemyTypeId;
   name: string;
   intel: {

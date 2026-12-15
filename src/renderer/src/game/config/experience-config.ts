@@ -3,6 +3,11 @@ export const PLAYER_STARTING_EXPERIENCE = 0;
 export const PLAYER_BASE_EXPERIENCE_TO_LEVEL = 5;
 export const PLAYER_EXPERIENCE_TO_LEVEL_STEP = 5;
 
+export function experienceToLevel(level: number) {
+  return PLAYER_BASE_EXPERIENCE_TO_LEVEL +
+    (level - PLAYER_STARTING_LEVEL) * PLAYER_EXPERIENCE_TO_LEVEL_STEP;
+}
+
 export const EXPERIENCE_ORB_POOL_SIZE = 96;
 export const EXPERIENCE_ORB_COLLECT_RADIUS = 24;
 export const EXPERIENCE_ORB_ATTRACT_RADIUS = 60;

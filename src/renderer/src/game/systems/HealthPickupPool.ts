@@ -1,7 +1,9 @@
+import { run } from "@/sandbox/runtime";
 import Phaser from "phaser";
 import { COLLISION_CATEGORIES, canCollide } from "../config/collision-config";
 import { FX_DEPTHS } from "../config/fx-config";
 import {
+  COMET_LIFETIME_FRACTION,
   HEALTH_PICKUP_ATTRACT_RADIUS,
   HEALTH_PICKUP_ATTRACT_SPEED,
   HEALTH_PICKUP_COLLECT_RADIUS,
@@ -34,6 +36,17 @@ type HealthPickup = {
  * never allocates or destroys game objects mid-fight.
  */
 export class HealthPickupPool implements GameplayController {
+  private readonly healthPickupAttractRadius =
+    (import.meta.env.DEV ? run?.pickupSettings?.repairAttractRadius : undefined) ?? HEALTH_PICKUP_ATTRACT_RADIUS;
+  private readonly healthPickupAttractSpeed =
+    (import.meta.env.DEV ? run?.pickupSettings?.repairAttractSpeed : undefined) ?? HEALTH_PICKUP_ATTRACT_SPEED;
+  private readonly healthPickupCollectRadius =
+    (import.meta.env.DEV ? run?.pickupSettings?.repairCollectRadius : undefined) ?? HEALTH_PICKUP_COLLECT_RADIUS;
+  private readonly healthPickupHealAmount =
+    (import.meta.env.DEV ? run?.pickupSettings?.heal : undefined) ?? HEALTH_PICKUP_HEAL_AMOUNT;
+  private readonly healthPickupLifetimeMs =
+    (import.meta.env.DEV ? run?.pickupSettings?.lifetimeMs : undefined) ?? HEALTH_PICKUP_LIFETIME_MS;
+
   private readonly pickups: HealthPickup[];
   private readonly activePickups: HealthPickup[] = [];
   private readonly freePickupIndexes: number[] = [];
@@ -56,11 +69,11 @@ export class HealthPickupPool implements GameplayController {
   }
 
   /** Does nothing when every pickup is already in the arena. */
-  spawn(x: number, y: number): void {
+  spawn(x: number, y: number): boolean {
     const pickupIndex = this.freePickupIndexes.pop();
 
     if (pickupIndex === undefined) {
-      return;
+      return false;
     }
 
     const pickup = this.pickups[pickupIndex];
@@ -71,6 +84,7 @@ export class HealthPickupPool implements GameplayController {
     this.syncView(pickup);
     this.setVisible(pickup, true);
     this.activePickups.push(pickup);
+    return true;
   }
 
   update(delta: number): void {
@@ -83,7 +97,7 @@ export class HealthPickupPool implements GameplayController {
 
       pickup.ageMs += delta;
 
-      if (pickup.ageMs >= HEALTH_PICKUP_LIFETIME_MS) {
+      if (pickup.ageMs >= this.healthPickupLifetimeMs) {
         this.deactivate(pickupIndex);
         continue;
       }
@@ -100,11 +114,11 @@ export class HealthPickupPool implements GameplayController {
 
     const player = playerController.gameObject;
     const collectDistanceSquared =
-      HEALTH_PICKUP_COLLECT_RADIUS * HEALTH_PICKUP_COLLECT_RADIUS;
+      this.healthPickupCollectRadius * this.healthPickupCollectRadius;
     const attractDistanceSquared =
-      HEALTH_PICKUP_ATTRACT_RADIUS * HEALTH_PICKUP_ATTRACT_RADIUS;
+      this.healthPickupAttractRadius * this.healthPickupAttractRadius;
     const attractStep =
-      HEALTH_PICKUP_ATTRACT_SPEED * (delta / MILLISECONDS_PER_SECOND);
+      this.healthPickupAttractSpeed * (delta / MILLISECONDS_PER_SECOND);
 
     for (
       let pickupIndex = this.activePickups.length - 1;
@@ -117,7 +131,7 @@ export class HealthPickupPool implements GameplayController {
       const distanceSquared = toPlayerX * toPlayerX + toPlayerY * toPlayerY;
 
       if (distanceSquared <= collectDistanceSquared) {
-        playerController.heal(HEALTH_PICKUP_HEAL_AMOUNT);
+        playerController.heal(this.healthPickupHealAmount);
         this.feedback.healthCollected(player.x, player.y);
         this.deactivate(pickupIndex);
         continue;
@@ -170,7 +184,7 @@ export class HealthPickupPool implements GameplayController {
     const { ageMs, crossView, cometView, x, y } = pickup;
     const art = PICKUP_ART.NEON;
     const visual = HEALTH_PICKUP_VISUAL;
-    const warningMs = Math.max(0, ageMs - (HEALTH_PICKUP_LIFETIME_MS - HEALTH_PICKUP_EXPIRY_WARNING_MS));
+    const warningMs = Math.max(0, ageMs - (this.healthPickupLifetimeMs - HEALTH_PICKUP_EXPIRY_WARNING_MS));
 
     // Speed up only the warning portion so the comet never jumps along its orbit.
     const orbitMs = ageMs + warningMs * (visual.FINAL_ORBIT_SPEED - 1);
@@ -179,7 +193,7 @@ export class HealthPickupPool implements GameplayController {
     crossView.setPosition(x, y).setFrame(frame)
       .setAlpha(Phaser.Math.Linear(visual.PULSE_MIN_ALPHA, 1, pulse));
 
-    const fade = Phaser.Math.Clamp((visual.COMET_END_MS - ageMs) / visual.COMET_FADE_MS, 0, 1);
+    const fade = Phaser.Math.Clamp((this.healthPickupLifetimeMs * COMET_LIFETIME_FRACTION - ageMs) / visual.COMET_FADE_MS, 0, 1);
     if (fade > 0) {
       cometView.setPosition(x, y).setFrame(frame + art.frameCount).setAlpha(fade);
     } else if (cometView.visible) {
