@@ -1,0 +1,12 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "Dash and repair",
+  "player": { "hp": 20, "dashCooldownMs": 0 },
+  "enemies": [
+    { "type": "gunner", "count": 5, "startTimeMs": 2000, "intervalMs": 2000 }
+  ],
+  "pickups": [
+    { "type": "repair", "count": 3 },
+    { "type": "xp", "count": 5, "intervalMs": 1000 }
+  ]
+}

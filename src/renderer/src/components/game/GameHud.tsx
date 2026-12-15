@@ -1,3 +1,4 @@
+import { run } from "@/sandbox/runtime";
 import { type CSSProperties, useEffect } from "react";
 import { BossBar, ComboMeter, DamageVignette, DashMeter } from "./HudEffects";
 import { HudPlate } from "./HudPlate";
@@ -88,7 +89,12 @@ export const GameHud = () => {
           <DashMeter />
         </section>
 
-        <section aria-label="Wave status" className="absolute right-8 top-7 flex flex-col items-end gap-2">
+        {import.meta.env.DEV && run ? (
+          <section className="absolute right-8 top-7 flex flex-col items-end gap-1 text-slate-200">
+            <strong>{run.name}</strong>
+            <span className="text-xs tracking-widest">R · RESTART　 ESC · PAUSE</span>
+          </section>
+        ) : <section aria-label="Wave status" className="absolute right-8 top-7 flex flex-col items-end gap-2">
           <HudPlate
             anchor="end"
             corner={wave.total}
@@ -103,7 +109,7 @@ export const GameHud = () => {
             <span className="hud-plate__label">Wave</span>
             <span className="hud-plate__value">{wave.current}</span>
           </HudPlate>
-        </section>
+        </section>}
 
         <ComboMeter />
         <BossBar />

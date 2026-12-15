@@ -1,0 +1,21 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "Pickup lab",
+  "player": {
+    "hp": 10,
+    "xp": 4,
+    "invincible": true
+  },
+  "pickups": [
+    {
+      "type": "repair",
+      "count": 4,
+      "intervalMs": 1500
+    },
+    {
+      "type": "xp",
+      "count": 3,
+      "startTimeMs": 1000
+    }
+  ]
+}
