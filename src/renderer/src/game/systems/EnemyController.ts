@@ -1,6 +1,9 @@
 import { run } from "@/sandbox/runtime";
 import Phaser from "phaser";
-import { BULLET_HIT_RADIUS } from "../config/bullet-config";
+import {
+  BULLET_HIT_RADIUS,
+  BULLET_RICOCHET_RANGE
+} from "../config/bullet-config";
 import {
   getEnemyDefinition,
   type EnemyDefinition,
@@ -16,7 +19,7 @@ import { COLLISION_CATEGORIES, canCollide } from "../config/collision-config";
 import { CHAIN_ARC_DAMAGE, CHAIN_ARC_RANGE } from "../config/orbital-config";
 import { type CombatFeedback } from "../fx/combat-feedback";
 import { ArenaBounds } from "./ArenaBounds";
-import { type BulletPool } from "./BulletPool";
+import { type Bullet, type BulletPool } from "./BulletPool";
 import { EnemyAttackController } from "./EnemyAttackController";
 import { EnemyBulletPool, type EnemyBullet } from "./EnemyBulletPool";
 import {
@@ -147,12 +150,13 @@ export class EnemyController implements GameplayController {
           continue;
         }
 
-        // A piercing bullet spends one charge and flies on; a bullet with no
-        // charges left stops here.
+        // A piercing bullet spends one charge and flies on. Once it cannot
+        // pierce, it bounces to a nearby enemy if it has a ricochet left and
+        // one is in range. Otherwise it stops here.
         if (bullet.pierceRemaining > 0) {
           bullet.pierceRemaining -= 1;
           bullet.hitEnemySpawnIds.push(enemy.spawnId);
-        } else {
+        } else if (!this.tryRicochet(bulletPool, bullet, enemy)) {
           bulletPool.deactivate(bullet);
         }
 
@@ -362,6 +366,57 @@ export class EnemyController implements GameplayController {
       fromX = targetX;
       fromY = targetY;
     }
+  }
+
+  /**
+   * Sends the bullet from the enemy it just hit toward the closest enemy it
+   * has not hit yet. Returns false when it has no bounces left or nothing is
+   * within `BULLET_RICOCHET_RANGE`, so the caller can stop the bullet.
+   */
+  private tryRicochet(
+    bulletPool: BulletPool,
+    bullet: Bullet,
+    hitEnemy: Enemy
+  ): boolean {
+    if (bullet.ricochetRemaining <= 0) {
+      return false;
+    }
+
+    let target: Enemy | null = null;
+    let targetDistanceSquared = BULLET_RICOCHET_RANGE * BULLET_RICOCHET_RANGE;
+
+    for (const candidate of this.enemyPool.active) {
+      if (
+        candidate === hitEnemy ||
+        candidate.isSpawning ||
+        !canCollide(bullet.collisionCategory, candidate.collisionCategory) ||
+        bullet.hitEnemySpawnIds.includes(candidate.spawnId)
+      ) {
+        continue;
+      }
+
+      const distanceSquared = Phaser.Math.Distance.Squared(
+        hitEnemy.x,
+        hitEnemy.y,
+        candidate.x,
+        candidate.y
+      );
+
+      if (distanceSquared <= targetDistanceSquared) {
+        target = candidate;
+        targetDistanceSquared = distanceSquared;
+      }
+    }
+
+    if (!target) {
+      return false;
+    }
+
+    bullet.ricochetRemaining -= 1;
+    bullet.hitEnemySpawnIds.push(hitEnemy.spawnId);
+    bulletPool.redirect(bullet, target.x - bullet.x, target.y - bullet.y);
+
+    return true;
   }
 
   resolvePlayerContact(playerController: PlayerController): void {
