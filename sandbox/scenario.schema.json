@@ -101,6 +101,8 @@
           "reinforcedHull",
           "spreadShot",
           "piercingRounds",
+          "repeater",
+          "ricochetRounds",
           "orbitDrones",
           "arcRounds"
         ]

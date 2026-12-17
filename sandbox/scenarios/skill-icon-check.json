@@ -1,0 +1,20 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "Skill icon check",
+  "player": { "invincible": true, "bulletCooldownMs": 400 },
+  "skills": {
+    "fleetFooted": 1,
+    "spreadShot": 1,
+    "piercingRounds": 1,
+    "repeater": 1,
+    "ricochetRounds": 1
+  },
+  "enemies": [
+    { "type": "tank", "count": 8, "startTimeMs": 2000, "intervalMs": 1500 },
+    { "type": "chaser", "count": 30, "startTimeMs": 3000, "intervalMs": 800 }
+  ],
+  "pickups": [
+    { "type": "xp", "count": 40, "startTimeMs": 500, "intervalMs": 2500 }
+  ],
+  "pickupSettings": { "xpValue": 500, "xpAttractRadius": 2000 }
+}
