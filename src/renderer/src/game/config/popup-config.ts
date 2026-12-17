@@ -30,7 +30,9 @@ export const POPUP_IDS = {
   SKILL_MAGNET_CORE: "skill.magnet-core.picked",
   SKILL_REINFORCED_HULL: "skill.reinforced-hull.picked",
   SKILL_SPREAD_SHOT: "skill.spread-shot.picked",
-  SKILL_PIERCING_ROUNDS: "skill.piercing-rounds.picked"
+  SKILL_PIERCING_ROUNDS: "skill.piercing-rounds.picked",
+  SKILL_REPEATER: "skill.repeater.picked",
+  SKILL_RICOCHET_ROUNDS: "skill.ricochet-rounds.picked"
 } as const;
 
 /**
@@ -55,6 +57,8 @@ type SkillPopupId = (typeof POPUP_IDS)[
   | "SKILL_REINFORCED_HULL"
   | "SKILL_SPREAD_SHOT"
   | "SKILL_PIERCING_ROUNDS"
+  | "SKILL_REPEATER"
+  | "SKILL_RICOCHET_ROUNDS"
 ];
 
 export type PopupDefinition = {
@@ -154,6 +158,14 @@ export const POPUP_DEFINITIONS = {
   [POPUP_IDS.SKILL_PIERCING_ROUNDS]: createSkillPopupDefinition(
     POPUP_IDS.SKILL_PIERCING_ROUNDS,
     SKILL_IDS.PIERCING_ROUNDS
+  ),
+  [POPUP_IDS.SKILL_REPEATER]: createSkillPopupDefinition(
+    POPUP_IDS.SKILL_REPEATER,
+    SKILL_IDS.REPEATER
+  ),
+  [POPUP_IDS.SKILL_RICOCHET_ROUNDS]: createSkillPopupDefinition(
+    POPUP_IDS.SKILL_RICOCHET_ROUNDS,
+    SKILL_IDS.RICOCHET_ROUNDS
   )
 } satisfies Record<PopupId, PopupDefinition>;
 
@@ -164,5 +176,7 @@ export const SKILL_POPUP_ID_BY_SKILL = {
   [SKILL_IDS.MAGNET_CORE]: POPUP_IDS.SKILL_MAGNET_CORE,
   [SKILL_IDS.REINFORCED_HULL]: POPUP_IDS.SKILL_REINFORCED_HULL,
   [SKILL_IDS.SPREAD_SHOT]: POPUP_IDS.SKILL_SPREAD_SHOT,
-  [SKILL_IDS.PIERCING_ROUNDS]: POPUP_IDS.SKILL_PIERCING_ROUNDS
+  [SKILL_IDS.PIERCING_ROUNDS]: POPUP_IDS.SKILL_PIERCING_ROUNDS,
+  [SKILL_IDS.REPEATER]: POPUP_IDS.SKILL_REPEATER,
+  [SKILL_IDS.RICOCHET_ROUNDS]: POPUP_IDS.SKILL_RICOCHET_ROUNDS
 } as const satisfies Record<SkillId, SkillPopupId>;

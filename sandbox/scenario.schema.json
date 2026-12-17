@@ -100,7 +100,9 @@
           "magnetCore",
           "reinforcedHull",
           "spreadShot",
-          "piercingRounds"
+          "piercingRounds",
+          "repeater",
+          "ricochetRounds"
         ]
       },
       "additionalProperties": {
