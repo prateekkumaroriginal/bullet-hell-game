@@ -20,6 +20,8 @@ export const SKILL_IDS = {
   REINFORCED_HULL: "reinforcedHull",
   SPREAD_SHOT: "spreadShot",
   PIERCING_ROUNDS: "piercingRounds",
+  REPEATER: "repeater",
+  RICOCHET_ROUNDS: "ricochetRounds",
   ORBIT_DRONES: "orbitDrones",
   ARC_ROUNDS: "arcRounds"
 } as const;
