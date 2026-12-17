@@ -1,0 +1,10 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "Repeater and ricochet",
+  "player": { "invincible": true, "bulletCooldownMs": 500 },
+  "skills": { "repeater": 2, "ricochetRounds": 3 },
+  "enemies": [
+    { "type": "tank", "count": 6 },
+    { "type": "pulsar", "count": 4, "startTimeMs": 1000 }
+  ]
+}
