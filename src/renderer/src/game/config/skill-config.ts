@@ -26,6 +26,8 @@ export const SKILL_STAT_IDS = {
   MAX_HEALTH_BONUS: "maxHealthBonus",
   PROJECTILE_COUNT_BONUS: "projectileCountBonus",
   BULLET_PIERCE_COUNT: "bulletPierceCount",
+  BURST_COUNT_BONUS: "burstCountBonus",
+  BULLET_RICOCHET_COUNT: "bulletRicochetCount",
   ORBITAL_COUNT: "orbitalCount",
   CHAIN_COUNT: "chainCount"
 } as const;
@@ -93,6 +95,18 @@ export const SKILL_STAT_DEFINITIONS = {
     baseValue: 0,
     format: SKILL_STAT_FORMATS.FLAT,
     label: "pierce"
+  },
+  /** Extra bullets per shot, fired one after another down the aim line. */
+  [SKILL_STAT_IDS.BURST_COUNT_BONUS]: {
+    baseValue: 0,
+    format: SKILL_STAT_FORMATS.FLAT,
+    label: "bullet"
+  },
+  /** How many times a bullet can bounce to another nearby enemy. */
+  [SKILL_STAT_IDS.BULLET_RICOCHET_COUNT]: {
+    baseValue: 0,
+    format: SKILL_STAT_FORMATS.FLAT,
+    label: "ricochet"
   },
   /** Drones circling the ship. */
   [SKILL_STAT_IDS.ORBITAL_COUNT]: {
@@ -197,6 +211,22 @@ export const SKILL_DEFINITIONS = [
     detail: "One shot, several targets.",
     pickupMessage: "Bullets now punch through one more enemy before stopping. Line targets up to hit them all.",
     effects: [{ stat: SKILL_STAT_IDS.BULLET_PIERCE_COUNT, perRank: 1 }]
+  },
+  {
+    id: SKILL_IDS.REPEATER,
+    name: "Repeater",
+    summary: "Fires an extra bullet in a line.",
+    detail: "Each shot becomes a longer burst.",
+    pickupMessage: "Every shot now sends one more bullet down the same line, right behind the last. All of them land on whatever you aim at.",
+    effects: [{ stat: SKILL_STAT_IDS.BURST_COUNT_BONUS, perRank: 1 }]
+  },
+  {
+    id: SKILL_IDS.RICOCHET_ROUNDS,
+    name: "Ricochet Rounds",
+    summary: "Bullets bounce to a nearby enemy.",
+    detail: "Hits jump through tight groups.",
+    pickupMessage: "Bullets now bounce to one more nearby enemy after a hit. Targets that stand too far apart are out of reach.",
+    effects: [{ stat: SKILL_STAT_IDS.BULLET_RICOCHET_COUNT, perRank: 1 }]
   },
   {
     id: SKILL_IDS.ORBIT_DRONES,
