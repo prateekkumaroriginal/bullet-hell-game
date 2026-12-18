@@ -98,7 +98,11 @@
           "heavyShot",
           "fleetFooted",
           "magnetCore",
-          "reinforcedHull"
+          "reinforcedHull",
+          "spreadShot",
+          "piercingRounds",
+          "repeater",
+          "ricochetRounds"
         ]
       },
       "additionalProperties": {

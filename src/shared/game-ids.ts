@@ -13,7 +13,11 @@ export const SKILL_IDS = {
   HEAVY_SHOT: "heavyShot",
   FLEET_FOOTED: "fleetFooted",
   MAGNET_CORE: "magnetCore",
-  REINFORCED_HULL: "reinforcedHull"
+  REINFORCED_HULL: "reinforcedHull",
+  SPREAD_SHOT: "spreadShot",
+  PIERCING_ROUNDS: "piercingRounds",
+  REPEATER: "repeater",
+  RICOCHET_ROUNDS: "ricochetRounds"
 } as const;
 
 export type SkillId = (typeof SKILL_IDS)[keyof typeof SKILL_IDS];

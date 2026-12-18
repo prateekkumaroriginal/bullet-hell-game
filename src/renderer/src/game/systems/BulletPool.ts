@@ -50,6 +50,16 @@ export type Bullet = {
   velocityY: number;
   ageMs: number;
   damage: number;
+  /** Enemies this bullet can still pass through. At 0 the next hit stops it. */
+  pierceRemaining: number;
+  /** Bounces this bullet still has. Used only once it can no longer pierce. */
+  ricochetRemaining: number;
+  /**
+   * Spawn ids of the enemies already hit. A piercing bullet overlaps the same
+   * enemy for several frames, and must only damage it once. A ricochet also
+   * never returns to an enemy on this list.
+   */
+  hitEnemySpawnIds: number[];
   collisionCategory: CollisionCategory;
 };
 
@@ -115,8 +125,13 @@ export class BulletPool {
     bullet.velocityX = this.spawnDirection.x * this.bulletSpeed;
     bullet.velocityY = this.spawnDirection.y * this.bulletSpeed;
     bullet.ageMs = 0;
-    bullet.damage =
-      this.bulletDefaultDamage + this.getSkillModifiers().bulletDamageBonus;
+    const skillModifiers = this.getSkillModifiers();
+
+    bullet.damage = this.bulletDefaultDamage + skillModifiers.bulletDamageBonus;
+    bullet.pierceRemaining = skillModifiers.bulletPierceCount;
+    bullet.ricochetRemaining = skillModifiers.bulletRicochetCount;
+    // Emptying the array keeps its storage, so reuse never allocates.
+    bullet.hitEnemySpawnIds.length = 0;
     this.updateBulletViews(bullet);
     bullet.bodyView.setActive(true);
     bullet.bodyView.setVisible(true);
@@ -154,6 +169,29 @@ export class BulletPool {
 
     this.activeBullets.length = 0;
     this.freeBulletIndexes.length = 0;
+  }
+
+  /**
+   * Turns an active bullet toward a new heading without changing its speed.
+   * The tail restarts from here, so it regrows along the new path instead of
+   * pointing back through empty space.
+   */
+  redirect(bullet: Bullet, directionX: number, directionY: number): void {
+    this.spawnDirection.set(directionX, directionY);
+
+    if (this.spawnDirection.lengthSq() === 0) {
+      return;
+    }
+
+    this.spawnDirection.normalize();
+    bullet.spawnX = bullet.x;
+    bullet.spawnY = bullet.y;
+    bullet.directionX = this.spawnDirection.x;
+    bullet.directionY = this.spawnDirection.y;
+    bullet.velocityX = this.spawnDirection.x * this.bulletSpeed;
+    bullet.velocityY = this.spawnDirection.y * this.bulletSpeed;
+    bullet.ageMs = 0;
+    this.updateBulletViews(bullet);
   }
 
   deactivate(bullet: Bullet): void {
@@ -205,6 +243,9 @@ export class BulletPool {
       velocityY: 0,
       ageMs: 0,
       damage: this.bulletDefaultDamage,
+      pierceRemaining: 0,
+      ricochetRemaining: 0,
+      hitEnemySpawnIds: [],
       collisionCategory: COLLISION_CATEGORIES.PLAYER_BULLET
     };
   }

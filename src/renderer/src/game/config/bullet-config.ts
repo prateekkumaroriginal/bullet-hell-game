@@ -6,6 +6,12 @@ export const BULLET_DESPAWN_PADDING = 32;
 export const BULLET_DEFAULT_DIRECTION_X = 0;
 export const BULLET_DEFAULT_DIRECTION_Y = -1;
 export const BULLET_HIT_RADIUS = 5;
+/** Angle between neighbouring bullets when one shot fires several. */
+export const BULLET_SPREAD_STEP_RADIANS = 0.15;
+/** Delay between the bullets of one burst. They follow each other down the aim line. */
+export const BULLET_BURST_INTERVAL_MS = 70;
+/** How far from the enemy it just hit a bullet may look for its next target. */
+export const BULLET_RICOCHET_RANGE = 240;
 
 export const BULLET_PROJECTILE_DESIGN = {
   textures: {

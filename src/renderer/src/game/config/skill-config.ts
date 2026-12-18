@@ -23,7 +23,11 @@ export const SKILL_STAT_IDS = {
   MOVE_SPEED_MULTIPLIER: "moveSpeedMultiplier",
   EXPERIENCE_COLLECT_RADIUS_BONUS: "experienceCollectRadiusBonus",
   EXPERIENCE_ATTRACT_RADIUS_BONUS: "experienceAttractRadiusBonus",
-  MAX_HEALTH_BONUS: "maxHealthBonus"
+  MAX_HEALTH_BONUS: "maxHealthBonus",
+  PROJECTILE_COUNT_BONUS: "projectileCountBonus",
+  BULLET_PIERCE_COUNT: "bulletPierceCount",
+  BURST_COUNT_BONUS: "burstCountBonus",
+  BULLET_RICOCHET_COUNT: "bulletRicochetCount"
 } as const;
 
 export type SkillStatId = (typeof SKILL_STAT_IDS)[keyof typeof SKILL_STAT_IDS];
@@ -77,6 +81,30 @@ export const SKILL_STAT_DEFINITIONS = {
     baseValue: 0,
     format: SKILL_STAT_FORMATS.FLAT,
     label: "max health"
+  },
+  /** Extra bullets per shot, fanned out around the aim direction. */
+  [SKILL_STAT_IDS.PROJECTILE_COUNT_BONUS]: {
+    baseValue: 0,
+    format: SKILL_STAT_FORMATS.FLAT,
+    label: "projectile"
+  },
+  /** How many enemies a bullet passes through before the one that stops it. */
+  [SKILL_STAT_IDS.BULLET_PIERCE_COUNT]: {
+    baseValue: 0,
+    format: SKILL_STAT_FORMATS.FLAT,
+    label: "pierce"
+  },
+  /** Extra bullets per shot, fired one after another down the aim line. */
+  [SKILL_STAT_IDS.BURST_COUNT_BONUS]: {
+    baseValue: 0,
+    format: SKILL_STAT_FORMATS.FLAT,
+    label: "bullet"
+  },
+  /** How many times a bullet can bounce to another nearby enemy. */
+  [SKILL_STAT_IDS.BULLET_RICOCHET_COUNT]: {
+    baseValue: 0,
+    format: SKILL_STAT_FORMATS.FLAT,
+    label: "ricochet"
   }
 } as const satisfies Record<SkillStatId, SkillStatDefinition>;
 
@@ -153,6 +181,38 @@ export const SKILL_DEFINITIONS = [
     detail: "Gain room for one more mistake.",
     pickupMessage: "Maximum health increased. It gives breathing room, not permission to stop dodging.",
     effects: [{ stat: SKILL_STAT_IDS.MAX_HEALTH_BONUS, perRank: 20 }]
+  },
+  {
+    id: SKILL_IDS.SPREAD_SHOT,
+    name: "Spread Shot",
+    summary: "Fires an extra bullet.",
+    detail: "Each shot fans out wider.",
+    pickupMessage: "Every shot now fires one more bullet in a fan. Get close to land them all on one target.",
+    effects: [{ stat: SKILL_STAT_IDS.PROJECTILE_COUNT_BONUS, perRank: 1 }]
+  },
+  {
+    id: SKILL_IDS.PIERCING_ROUNDS,
+    name: "Piercing Rounds",
+    summary: "Bullets pass through enemies.",
+    detail: "One shot, several targets.",
+    pickupMessage: "Bullets now punch through one more enemy before stopping. Line targets up to hit them all.",
+    effects: [{ stat: SKILL_STAT_IDS.BULLET_PIERCE_COUNT, perRank: 1 }]
+  },
+  {
+    id: SKILL_IDS.REPEATER,
+    name: "Repeater",
+    summary: "Fires an extra bullet in a line.",
+    detail: "Each shot becomes a longer burst.",
+    pickupMessage: "Every shot now sends one more bullet down the same line, right behind the last. All of them land on whatever you aim at.",
+    effects: [{ stat: SKILL_STAT_IDS.BURST_COUNT_BONUS, perRank: 1 }]
+  },
+  {
+    id: SKILL_IDS.RICOCHET_ROUNDS,
+    name: "Ricochet Rounds",
+    summary: "Bullets bounce to a nearby enemy.",
+    detail: "Hits jump through tight groups.",
+    pickupMessage: "Bullets now bounce to one more nearby enemy after a hit. Targets that stand too far apart are out of reach.",
+    effects: [{ stat: SKILL_STAT_IDS.BULLET_RICOCHET_COUNT, perRank: 1 }]
   }
 ] as const satisfies readonly SkillDefinition[];
 

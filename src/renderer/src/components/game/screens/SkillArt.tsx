@@ -1,4 +1,10 @@
 import type { ReactNode } from "react";
+import {
+  SHOE_BODY_PATH,
+  SHOE_INK_PATH,
+  SHOE_LIGHT_PATH,
+  SHOE_TRACE_SCALE
+} from "./skill-art-shoe-paths";
 import { SKILL_IDS, type SkillId } from "@/game/config/skill-config";
 
 type SkillArtProps = {
@@ -17,6 +23,35 @@ const ART_VIEW_BOX = "0 0 120 120";
  */
 const LIGHT = "var(--skill-art-light, #ffffff)";
 const INK = "var(--skill-art-ink, #121212)";
+
+// The one projectile every weapon skill shares. It points up with the base of
+// its body at the origin, so each icon only positions, turns and scales it.
+const BULLET = (
+  <>
+    <path d="M-13 0V-28A13 15 0 0 1 13-28V0z" fill="currentColor" />
+    <path d="M-13 5h26v8h-26z" fill="currentColor" />
+    <path
+      d="M-5.5-27Q-5.5-35 0-37.5"
+      fill="none"
+      stroke={LIGHT}
+      strokeLinecap="round"
+      strokeWidth="3.6"
+    />
+  </>
+);
+
+// The generic enemy used wherever an icon needs a target: a spiked drone with
+// one angry eye, drawn around the origin with a body radius of 10.
+const DRONE = (
+  <>
+    <path d="M3 -9L0 -17.8L-3 -9zM8.1 -4.7L10 -10L4.7 -8.1zM9 3L17.8 0L9 -3zM4.7 8.1L10 10L8.1 4.7zM-3 9L0 17.8L3 9zM-8.1 4.7L-10 10L-4.7 8.1zM-9 -3L-17.8 0L-9 3zM-4.7 -8.1L-10 -10L-8.1 -4.7z" fill="currentColor" />
+    <circle fill="currentColor" r="10" />
+    <circle cy="0.8" fill={INK} r="6.2" />
+    <circle cy="0.8" fill={LIGHT} r="4.6" />
+    <circle cy="1.8" fill={INK} r="2" />
+    <path d="M-5.8-1.4A6.2 6.2 0 0 1 5.8-1.4L0 1z" fill={INK} />
+  </>
+);
 
 const SKILL_ART_BY_ID = {
   [SKILL_IDS.HEAVY_SHOT]: (
@@ -42,27 +77,13 @@ const SKILL_ART_BY_ID = {
       />
     </g>
   ),
+  // A high-top with ankle wings.
   [SKILL_IDS.FLEET_FOOTED]: (
-    <>
-      <path
-        d="M10 92C26 50 62 26 112 18c-8 16-20 26-36 31 12 1 22-1 31-5-9 18-24 28-44 31 8 2 16 2 23 0-12 14-36 21-76 17z"
-        fill={LIGHT}
-      />
-      <path
-        d="M28 80c14-22 34-36 62-44M34 86c16-10 34-16 52-18M40 90c12-4 24-6 36-6"
-        fill="none"
-        opacity="0.6"
-        stroke={INK}
-        strokeLinecap="round"
-        strokeWidth="2.5"
-      />
-      <path
-        d="M4 104h30M14 112h34"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeWidth="4"
-      />
-    </>
+    <g transform={`scale(${SHOE_TRACE_SCALE})`}>
+      <path d={SHOE_LIGHT_PATH} fill={LIGHT} />
+      <path d={SHOE_BODY_PATH} fill="currentColor" />
+      <path d={SHOE_INK_PATH} fill={INK} stroke={INK} strokeWidth="1.5" />
+    </g>
   ),
   [SKILL_IDS.MAGNET_CORE]: (
     <>
@@ -110,6 +131,51 @@ const SKILL_ART_BY_ID = {
         strokeLinecap="round"
         strokeWidth="10"
       />
+    </>
+  ),
+  // Two bullets side by side, flying apart.
+  [SKILL_IDS.SPREAD_SHOT]: (
+    <>
+      <g transform="translate(37 40) rotate(30) scale(1.2) translate(0 15)">{BULLET}</g>
+      <g transform="translate(80 83) rotate(62) scale(1.2) translate(0 15)">{BULLET}</g>
+    </>
+  ),
+  // One bullet that has gone straight through two drones.
+  [SKILL_IDS.PIERCING_ROUNDS]: (
+    <>
+      <g transform="translate(36 90) scale(1.4)">{DRONE}</g>
+      <g transform="translate(73 53) scale(1.4)">{DRONE}</g>
+      <path
+        d="M6 114 90 30"
+        stroke={LIGHT}
+        strokeLinecap="round"
+        strokeWidth="5"
+      />
+      <path d="M19.4 102.8 21.0 98.2 16.2 98.1 20.5 96.0 17.2 92.4 21.8 94.0 21.9 89.2 24.0 93.5 27.6 90.2 26.0 94.8 30.8 94.9 26.5 97.0 29.8 100.6 25.2 99.0 25.1 103.8 23.0 99.5zM38.4 83.8 40.0 79.2 35.2 79.1 39.5 77.0 36.2 73.4 40.8 75.0 40.9 70.2 43.0 74.5 46.6 71.2 45.0 75.8 49.8 75.9 45.5 78.0 48.8 81.6 44.2 80.0 44.1 84.8 42.0 80.5zM56.4 65.8 58.0 61.2 53.2 61.1 57.5 59.0 54.2 55.4 58.8 57.0 58.9 52.2 61.0 56.5 64.6 53.2 63.0 57.8 67.8 57.9 63.5 60.0 66.8 63.6 62.2 62.0 62.1 66.8 60.0 62.5zM75.4 46.8 77.0 42.2 72.2 42.1 76.5 40.0 73.2 36.4 77.8 38.0 77.9 33.2 80.0 37.5 83.6 34.2 82.0 38.8 86.8 38.9 82.5 41.0 85.8 44.6 81.2 43.0 81.1 47.8 79.0 43.5z" fill={LIGHT} />
+      <g transform="translate(101 19) rotate(45) scale(0.62) translate(0 15)">{BULLET}</g>
+    </>
+  ),
+  // Two bullets, one behind the other on the same line.
+  [SKILL_IDS.REPEATER]: (
+    <>
+      <g transform="translate(83 37) rotate(45) translate(0 15)">{BULLET}</g>
+      <g transform="translate(38 82) rotate(45) translate(0 15)">{BULLET}</g>
+    </>
+  ),
+  // One bullet glancing off a drone toward the next one.
+  [SKILL_IDS.RICOCHET_ROUNDS]: (
+    <>
+      <g transform="translate(80 72) scale(1.9)">{DRONE}</g>
+      <g transform="translate(22 22) scale(1.05)">{DRONE}</g>
+      <path d="M2 108 9 118 62 78 59 72z" fill={LIGHT} />
+      <path
+        d="M60 74 47 50"
+        stroke={LIGHT}
+        strokeLinecap="round"
+        strokeWidth="3.5"
+      />
+      <path d="M66.2 83.4 60.4 79.3 58.1 86.0 57.0 79.0 50.6 82.2 54.7 76.4 48.0 74.1 55.0 73.0 51.8 66.6 57.6 70.7 59.9 64.0 61.0 71.0 67.4 67.8 63.3 73.6 70.0 75.9 63.0 77.0z" fill={LIGHT} />
+      <g transform="translate(40 40) rotate(-35) scale(0.42) translate(0 15)">{BULLET}</g>
     </>
   )
 } as const satisfies Record<SkillId, ReactNode>;
