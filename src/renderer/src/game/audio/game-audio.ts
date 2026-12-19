@@ -69,6 +69,12 @@ export const combatAudio: CombatFeedback & {
   enemyFired: () => {
     audioEngine.playSfx(SFX_IDS.ENEMY_FIRE);
   },
+  bossPhaseChanged: () => {
+    audioEngine.playSfx(SFX_IDS.BOSS_PHASE);
+  },
+  bossDefeated: () => {
+    audioEngine.playSfx(SFX_IDS.BOSS_DEFEATED);
+  },
   playerDamaged: () => {
     audioEngine.playSfx(SFX_IDS.PLAYER_DAMAGED);
   },
@@ -186,7 +192,11 @@ export function bindGameAudio(): () => void {
     }),
     onGameplayEvent(GAMEPLAY_EVENTS.WAVE_ANNOUNCEMENT_CHANGED, (announcement) => {
       if (announcement.isVisible) {
-        audioEngine.playSfx(SFX_IDS.WAVE_START);
+        audioEngine.playSfx(
+          announcement.bossName === null
+            ? SFX_IDS.WAVE_START
+            : SFX_IDS.BOSS_WARNING
+        );
       }
     })
   ];

@@ -21,7 +21,8 @@ export const GAMEPLAY_EVENTS = {
   SKILL_ACQUIRED: "skill:acquired",
   ENEMY_DISCOVERED: "enemy:discovered",
   COMBO_CHANGED: "combo:changed",
-  PLAYER_DASHED: "player:dashed"
+  PLAYER_DASHED: "player:dashed",
+  BOSS_CHANGED: "boss:changed"
 } as const;
 
 export type GameplayEventName = (typeof GAMEPLAY_EVENTS)[keyof typeof GAMEPLAY_EVENTS];
@@ -104,7 +105,20 @@ export type WaveAnnouncementChangedPayload = {
   waveNumber: number;
   totalWaves: number;
   isVisible: boolean;
+  /** Set when the wave is a boss fight; the announcement names the boss. */
+  bossName: string | null;
 };
+
+/** The boss in the arena, for the HUD health bar. Null when there is none. */
+export type BossChangedPayload = {
+  enemyTypeId: EnemyTypeId;
+  name: string;
+  health: number;
+  maxHealth: number;
+  /** 1-based, so it can be shown as-is. */
+  phaseNumber: number;
+  phaseCount: number;
+} | null;
 
 export type SkillAcquiredPayload = {
   skillId: SkillId;
@@ -144,6 +158,7 @@ export type GameplayEventPayloads = {
   [GAMEPLAY_EVENTS.ENEMY_DISCOVERED]: EnemyDiscoveredPayload;
   [GAMEPLAY_EVENTS.COMBO_CHANGED]: ComboChangedPayload;
   [GAMEPLAY_EVENTS.PLAYER_DASHED]: PlayerDashedPayload;
+  [GAMEPLAY_EVENTS.BOSS_CHANGED]: BossChangedPayload;
 };
 
 type GameplayEventListener<EventName extends GameplayEventName> = (

@@ -46,6 +46,40 @@ export const ComboMeter = () => {
 };
 
 /**
+ * The boss's health, top centre. It only renders while a boss is in the arena
+ * and only updates when the boss is hit or changes phase.
+ */
+export const BossBar = () => {
+  const boss = useGameUiStore((state) => state.boss);
+
+  if (!boss) {
+    return null;
+  }
+
+  return (
+    <section
+      aria-label="Boss status"
+      className="absolute inset-x-0 top-7 flex justify-center"
+    >
+      <HudPlate
+        anchor="start"
+        fill={boss.maxHealth > 0 ? boss.health / boss.maxHealth : 0}
+        label={boss.name}
+        size="small"
+        tone="boss"
+        valueText={`${boss.health} of ${boss.maxHealth}, phase ${boss.phaseNumber} of ${boss.phaseCount}`}
+      >
+        <span>{boss.name}</span>
+        <span className="hud-plate__spacer" />
+        <span>
+          Phase {boss.phaseNumber} / {boss.phaseCount}
+        </span>
+      </HudPlate>
+    </section>
+  );
+};
+
+/**
  * Dash readiness. Phaser sends one event per dash; the refill is a CSS
  * animation of the plate's fill, restarted by React's `key`. The animation is
  * held whenever the game is not running, so it stays in step with the real
