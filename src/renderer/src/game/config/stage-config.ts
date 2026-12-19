@@ -87,6 +87,11 @@ export const STAGE_DEFINITIONS = [
         ],
         spawnCooldownMs: 520,
       },
+      // Boss wave: the Bastion on its own.
+      {
+        spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.BASTION, count: 1 }],
+        spawnCooldownMs: 1000
+      }
     ],
   },
   {
