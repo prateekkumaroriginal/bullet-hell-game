@@ -289,6 +289,11 @@ export const STAGE_DEFINITIONS = [
         ],
         spawnCooldownMs: 480,
       },
+      // Final boss wave: the Void Heart on its own.
+      {
+        spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.VOID_HEART, count: 1 }],
+        spawnCooldownMs: 1000
+      }
     ],
   },
 ] as const satisfies readonly StageDefinition[];
