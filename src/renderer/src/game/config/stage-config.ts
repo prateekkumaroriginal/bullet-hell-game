@@ -116,7 +116,7 @@ export const STAGE_DEFINITIONS = [
             enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
             count: 2,
             delayMs: 2000,
-            spawnCooldownMs: 1500,
+            spawnCooldownMs: 1500
           }
         ],
         spawnCooldownMs: 660,
@@ -134,7 +134,7 @@ export const STAGE_DEFINITIONS = [
             enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
             count: 3,
             delayMs: 1800,
-            spawnCooldownMs: 1400,
+            spawnCooldownMs: 1400
           },
           {
             enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
@@ -158,7 +158,7 @@ export const STAGE_DEFINITIONS = [
             enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
             count: 4,
             delayMs: 1600,
-            spawnCooldownMs: 1300,
+            spawnCooldownMs: 1300
           },
           {
             enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
@@ -194,8 +194,8 @@ export const STAGE_DEFINITIONS = [
             enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
             count: 2,
             delayMs: 1800,
-            spawnCooldownMs: 1500,
-          },
+            spawnCooldownMs: 1500
+          }
         ],
         spawnCooldownMs: 720,
       },
@@ -218,7 +218,7 @@ export const STAGE_DEFINITIONS = [
             enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
             count: 3,
             delayMs: 2000,
-            spawnCooldownMs: 1400,
+            spawnCooldownMs: 1400
           },
           {
             enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
@@ -248,7 +248,7 @@ export const STAGE_DEFINITIONS = [
             enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
             count: 4,
             delayMs: 1800,
-            spawnCooldownMs: 1300,
+            spawnCooldownMs: 1300
           },
           {
             enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
@@ -278,7 +278,7 @@ export const STAGE_DEFINITIONS = [
             enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
             count: 5,
             delayMs: 1600,
-            spawnCooldownMs: 1200,
+            spawnCooldownMs: 1200
           },
           {
             enemyTypeId: ENEMY_TYPE_IDS.PULSAR,
