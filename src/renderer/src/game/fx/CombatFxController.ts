@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import { HEALTH_PICKUP_VISUAL } from "../config/health-pickup-config";
-import { CHAIN_ARC_FX } from "../config/orbital-config";
 import { ENEMY_BULLET_FX_COLOR } from "../config/enemy-bullet-config";
 import {
   ENEMY_TYPE_IDS,
@@ -49,12 +48,6 @@ type Ring = {
   preset: RingFxPreset;
 };
 
-/** One pooled lightning segment between two enemies. */
-type Arc = {
-  image: Phaser.GameObjects.Image;
-  remainingMs: number;
-};
-
 type Followable = {
   x: number;
   y: number;
@@ -90,7 +83,6 @@ export class CombatFxController implements CombatFeedback {
   private desaturationFilter: Phaser.Filters.ColorMatrix | null = null;
   private readonly allEmitters: Phaser.GameObjects.Particles.ParticleEmitter[];
   private readonly rings: Ring[] = [];
-  private readonly arcs: Arc[] = [];
   private readonly muzzleAngle = { min: 0, max: 0 };
   readonly phaseEcho: PhaseEcho;
   private thrusterTarget: Followable | null = null;
@@ -263,10 +255,6 @@ export class CombatFxController implements CombatFeedback {
     for (let ringIndex = 0; ringIndex < RING_POOL_SIZE; ringIndex += 1) {
       this.rings.push(this.createRing());
     }
-
-    for (let arcIndex = 0; arcIndex < CHAIN_ARC_FX.POOL_SIZE; arcIndex += 1) {
-      this.arcs.push(this.createArc());
-    }
   }
 
   /** Freeze all effects in place (pause menu, skill select, pop-ups). */
@@ -304,7 +292,6 @@ export class CombatFxController implements CombatFeedback {
 
     this.updateThruster();
     this.updateRings(delta);
-    this.updateArcs(delta);
   }
 
   /** Remove everything currently on screen, e.g. when starting a new run. */
@@ -316,11 +303,6 @@ export class CombatFxController implements CombatFeedback {
 
     for (const ring of this.rings) {
       this.deactivateRing(ring);
-    }
-
-    for (const arc of this.arcs) {
-      arc.remainingMs = 0;
-      arc.image.setVisible(false);
     }
 
     this.setDesaturation(0);
@@ -336,14 +318,9 @@ export class CombatFxController implements CombatFeedback {
       ring.image.destroy();
     }
 
-    for (const arc of this.arcs) {
-      arc.image.destroy();
-    }
-
     this.setDesaturation(0);
 
     this.rings.length = 0;
-    this.arcs.length = 0;
     this.thrusterTarget = null;
   }
 
@@ -503,29 +480,6 @@ export class CombatFxController implements CombatFeedback {
     this.experienceEmitter.explode(EXPERIENCE_FX.COLLECT_PARTICLE_COUNT, x, y);
   }
 
-  /**
-   * Phaser concept: the arc is one small glow image stretched into a beam.
-   * Placing it at the midpoint, rotating it to face the target and setting its
-   * display width to the distance draws a line with no Graphics redraw.
-   */
-  chainArced(fromX: number, fromY: number, toX: number, toY: number): void {
-    const arc = this.arcs.find((candidate) => candidate.remainingMs <= 0);
-
-    if (!arc) {
-      return;
-    }
-
-    arc.remainingMs = CHAIN_ARC_FX.DURATION_MS;
-    arc.image.setPosition((fromX + toX) / 2, (fromY + toY) / 2);
-    arc.image.setRotation(Math.atan2(toY - fromY, toX - fromX));
-    arc.image.setDisplaySize(
-      Math.hypot(toX - fromX, toY - fromY),
-      CHAIN_ARC_FX.THICKNESS
-    );
-    arc.image.setAlpha(1);
-    arc.image.setVisible(true);
-  }
-
   healthCollected(x: number, y: number): void {
     this.healEmitter.explode(HEALTH_PICKUP_VISUAL.COLLECT_PARTICLE_COUNT, x, y);
     this.playRing(
@@ -669,34 +623,6 @@ export class CombatFxController implements CombatFeedback {
     ring.image.setScale(preset.startScale * sizeScale);
     ring.image.setAlpha(preset.startAlpha);
     ring.image.setVisible(true);
-  }
-
-  private updateArcs(delta: number): void {
-    for (const arc of this.arcs) {
-      if (arc.remainingMs <= 0) {
-        continue;
-      }
-
-      arc.remainingMs -= delta;
-
-      if (arc.remainingMs <= 0) {
-        arc.image.setVisible(false);
-        continue;
-      }
-
-      arc.image.setAlpha(arc.remainingMs / CHAIN_ARC_FX.DURATION_MS);
-    }
-  }
-
-  private createArc(): Arc {
-    const image = this.scene.add.image(0, 0, FX_TEXTURE_KEYS.SPARK);
-
-    image.setTint(CHAIN_ARC_FX.COLOR);
-    image.setBlendMode(Phaser.BlendModes.ADD);
-    image.setDepth(FX_DEPTHS.PARTICLES);
-    image.setVisible(false);
-
-    return { image, remainingMs: 0 };
   }
 
   private deactivateRing(ring: Ring): void {

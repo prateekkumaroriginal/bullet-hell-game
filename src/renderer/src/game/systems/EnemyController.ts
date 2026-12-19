@@ -16,7 +16,6 @@ import {
   PLAYER_RADIUS
 } from "../config/player-config";
 import { COLLISION_CATEGORIES, canCollide } from "../config/collision-config";
-import { CHAIN_ARC_DAMAGE, CHAIN_ARC_RANGE } from "../config/orbital-config";
 import { type CombatFeedback } from "../fx/combat-feedback";
 import { ArenaBounds } from "./ArenaBounds";
 import { type Bullet, type BulletPool } from "./BulletPool";
@@ -38,11 +37,6 @@ export class EnemyController implements GameplayController {
   private readonly enemyBulletPool: EnemyBulletPool;
   private readonly attackController: EnemyAttackController;
   private readonly feedback: CombatFeedback;
-  /** Scratch lists reused every frame so chaining never allocates. */
-  private readonly chainOriginX: number[] = [];
-  private readonly chainOriginY: number[] = [];
-  private readonly chainOriginSpawnIds: number[] = [];
-  private readonly chainVisitedSpawnIds: number[] = [];
   private isBossDefeatPending = false;
   /** What the HUD boss bar last showed, so it is only told about changes. */
   private publishedBossSpawnId = 0;
@@ -105,17 +99,8 @@ export class EnemyController implements GameplayController {
     this.publishBossState();
   }
 
-  /**
-   * `chainCount` is how many more enemies each bullet hit arcs on to (the Arc
-   * Rounds skill); 0 means plain hits.
-   */
-  resolveBulletHits(bulletPool: BulletPool, chainCount: number): EnemyDeathDrop[] {
+  resolveBulletHits(bulletPool: BulletPool): EnemyDeathDrop[] {
     const deathDrops: EnemyDeathDrop[] = [];
-
-    this.chainOriginX.length = 0;
-    this.chainOriginY.length = 0;
-    this.chainOriginSpawnIds.length = 0;
-
     const bullets = bulletPool.active;
     const enemies = this.enemyPool.active;
     for (let enemyIndex = enemies.length - 1; enemyIndex >= 0; enemyIndex -= 1) {
@@ -160,14 +145,6 @@ export class EnemyController implements GameplayController {
           bulletPool.deactivate(bullet);
         }
 
-        // Arcs are resolved after this loop: they can kill other enemies, and
-        // removing enemies mid-loop would skip or repeat entries.
-        if (chainCount > 0) {
-          this.chainOriginX.push(enemy.x);
-          this.chainOriginY.push(enemy.y);
-          this.chainOriginSpawnIds.push(enemy.spawnId);
-        }
-
         this.collectDeathDrop(
           this.enemyPool.damageActive(enemyIndex, bullet.damage),
           deathDrops
@@ -175,20 +152,6 @@ export class EnemyController implements GameplayController {
 
         break;
       }
-    }
-
-    for (
-      let originIndex = 0;
-      originIndex < this.chainOriginSpawnIds.length;
-      originIndex += 1
-    ) {
-      this.resolveChain(
-        this.chainOriginX[originIndex],
-        this.chainOriginY[originIndex],
-        this.chainOriginSpawnIds[originIndex],
-        chainCount,
-        deathDrops
-      );
     }
 
     return deathDrops;
@@ -298,74 +261,6 @@ export class EnemyController implements GameplayController {
       phaseNumber: boss.bossPhaseIndex + 1,
       phaseCount: boss.bossPhases?.length ?? 1
     });
-  }
-
-  /**
-   * One chain: from the enemy a bullet hit, jump to the nearest enemy in
-   * range, then from that one to the next, never visiting an enemy twice.
-   */
-  private resolveChain(
-    originX: number,
-    originY: number,
-    originSpawnId: number,
-    chainCount: number,
-    deathDrops: EnemyDeathDrop[]
-  ): void {
-    const enemies = this.enemyPool.active;
-    const rangeSquared = CHAIN_ARC_RANGE * CHAIN_ARC_RANGE;
-    let fromX = originX;
-    let fromY = originY;
-
-    this.chainVisitedSpawnIds.length = 0;
-    this.chainVisitedSpawnIds.push(originSpawnId);
-
-    for (let jump = 0; jump < chainCount; jump += 1) {
-      let nearestIndex = -1;
-      let nearestDistanceSquared = rangeSquared;
-
-      for (let enemyIndex = 0; enemyIndex < enemies.length; enemyIndex += 1) {
-        const enemy = enemies[enemyIndex];
-
-        if (
-          enemy.isSpawning ||
-          this.chainVisitedSpawnIds.includes(enemy.spawnId)
-        ) {
-          continue;
-        }
-
-        const distanceSquared = Phaser.Math.Distance.Squared(
-          fromX,
-          fromY,
-          enemy.x,
-          enemy.y
-        );
-
-        if (distanceSquared <= nearestDistanceSquared) {
-          nearestDistanceSquared = distanceSquared;
-          nearestIndex = enemyIndex;
-        }
-      }
-
-      if (nearestIndex === -1) {
-        return;
-      }
-
-      const target = enemies[nearestIndex];
-      // Read the position now: a kill resets the pooled enemy's coordinates.
-      const targetX = target.x;
-      const targetY = target.y;
-
-      this.chainVisitedSpawnIds.push(target.spawnId);
-      this.feedback.chainArced(fromX, fromY, targetX, targetY);
-
-      this.collectDeathDrop(
-        this.enemyPool.damageActive(nearestIndex, CHAIN_ARC_DAMAGE),
-        deathDrops
-      );
-
-      fromX = targetX;
-      fromY = targetY;
-    }
   }
 
   /**
