@@ -3,6 +3,7 @@ import Phaser from "phaser";
 import {
   ENEMY_INTRO_DELAY_MS,
   getEnemyDefinition,
+  isBossEnemyType,
   type EnemyTypeId
 } from "../config/enemy-config";
 import {
@@ -45,6 +46,7 @@ export class WaveController implements GameplayController {
     private readonly onWaveComplete: (nextWaveNumber: number) => void,
     private readonly onStageComplete: () => void,
     private readonly onEnemyIntroReady: (enemyTypeId: EnemyTypeId) => boolean,
+    private readonly onBossIntroStarted: () => void,
     startingWaveNumber: number,
   ) {
     this.currentWaveIndex = startingWaveNumber - 1;
@@ -92,15 +94,30 @@ export class WaveController implements GameplayController {
     this.publishWaveState();
     this.showWaveAnnouncement();
 
+    // A boss freezes the game, Phaser's timers included, so its announcement
+    // is ended from outside by finishAnnouncement instead.
+    if (this.getCurrentWaveBossTypeId() !== null) {
+      this.onBossIntroStarted();
+      return;
+    }
+
     this.announcementTimer = this.scene.time.delayedCall(
       WAVE_ANNOUNCEMENT_DURATION_MS,
       () => {
-        this.isAnnouncingWave = false;
-        this.announcementTimer = undefined;
-        this.hideWaveAnnouncement();
-        this.beginCurrentWaveSpawns();
+        this.finishAnnouncement();
       },
     );
+  }
+
+  finishAnnouncement(): void {
+    if (!this.isAnnouncingWave) {
+      return;
+    }
+
+    this.isAnnouncingWave = false;
+    this.announcementTimer = undefined;
+    this.hideWaveAnnouncement();
+    this.beginCurrentWaveSpawns();
   }
 
   private beginCurrentWaveSpawns(): void {
@@ -364,7 +381,7 @@ export class WaveController implements GameplayController {
       waveNumber: this.currentWaveIndex + 1,
       totalWaves: this.totalWaves,
       isVisible: true,
-      bossName: this.getCurrentWaveBossName()
+      bossTypeId: this.getCurrentWaveBossTypeId()
     });
   }
 
@@ -374,17 +391,15 @@ export class WaveController implements GameplayController {
       waveNumber: this.currentWaveIndex + 1,
       totalWaves: this.totalWaves,
       isVisible: false,
-      bossName: this.getCurrentWaveBossName()
+      bossTypeId: this.getCurrentWaveBossTypeId()
     });
   }
 
   /** A wave is a boss wave when one of the enemies it spawns is a boss. */
-  private getCurrentWaveBossName(): string | null {
-    for (const spawn of this.getCurrentWave().spawns) {
-      const enemyDefinition = getEnemyDefinition(spawn.enemyTypeId);
-
-      if (enemyDefinition.boss) {
-        return enemyDefinition.name;
+  private getCurrentWaveBossTypeId(): EnemyTypeId | null {
+    for (const { enemyTypeId } of this.getCurrentWave().spawns) {
+      if (isBossEnemyType(enemyTypeId)) {
+        return enemyTypeId;
       }
     }
 

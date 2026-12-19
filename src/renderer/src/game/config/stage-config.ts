@@ -35,18 +35,9 @@ export const STAGE_DEFINITIONS = [
         spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.CHASER, count: 10 }],
         spawnCooldownMs: 700,
       },
-      // Boss wave: the Warden, with a thin trickle of Chasers to keep the
-      // experience (and repair drops) coming during the fight.
+      // Boss wave: the Warden on its own.
       {
-        spawns: [
-          { enemyTypeId: ENEMY_TYPE_IDS.WARDEN, count: 1 },
-          {
-            enemyTypeId: ENEMY_TYPE_IDS.CHASER,
-            count: 4,
-            delayMs: 7000,
-            spawnCooldownMs: 5000
-          }
-        ],
+        spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.WARDEN, count: 1 }],
         spawnCooldownMs: 1000
       }
     ],
@@ -96,24 +87,9 @@ export const STAGE_DEFINITIONS = [
         ],
         spawnCooldownMs: 520,
       },
-      // Boss wave: the Bastion sits in the middle; Chasers and a pair of
-      // Tanks push the player around its rings.
+      // Boss wave: the Bastion on its own.
       {
-        spawns: [
-          { enemyTypeId: ENEMY_TYPE_IDS.BASTION, count: 1 },
-          {
-            enemyTypeId: ENEMY_TYPE_IDS.CHASER,
-            count: 6,
-            delayMs: 8000,
-            spawnCooldownMs: 5000
-          },
-          {
-            enemyTypeId: ENEMY_TYPE_IDS.TANK,
-            count: 2,
-            delayMs: 16000,
-            spawnCooldownMs: 14000
-          }
-        ],
+        spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.BASTION, count: 1 }],
         spawnCooldownMs: 1000
       }
     ],
@@ -193,24 +169,9 @@ export const STAGE_DEFINITIONS = [
         ],
         spawnCooldownMs: 500,
       },
-      // Boss wave: Cinder needs room to lunge, so its escorts are few and
-      // ranged: Gunners that punish standing still.
+      // Boss wave: Cinder on its own.
       {
-        spawns: [
-          { enemyTypeId: ENEMY_TYPE_IDS.CINDER, count: 1 },
-          {
-            enemyTypeId: ENEMY_TYPE_IDS.GUNNER,
-            count: 4,
-            delayMs: 10000,
-            spawnCooldownMs: 9000
-          },
-          {
-            enemyTypeId: ENEMY_TYPE_IDS.RUSHER,
-            count: 6,
-            delayMs: 14000,
-            spawnCooldownMs: 6000
-          }
-        ],
+        spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.CINDER, count: 1 }],
         spawnCooldownMs: 1000
       }
     ],
@@ -328,24 +289,9 @@ export const STAGE_DEFINITIONS = [
         ],
         spawnCooldownMs: 480,
       },
-      // Final boss wave: the Void Heart holds the centre and pulls the
-      // player in, while Chasers and Tanks close from the edges.
+      // Final boss wave: the Void Heart on its own.
       {
-        spawns: [
-          { enemyTypeId: ENEMY_TYPE_IDS.VOID_HEART, count: 1 },
-          {
-            enemyTypeId: ENEMY_TYPE_IDS.CHASER,
-            count: 8,
-            delayMs: 9000,
-            spawnCooldownMs: 4500
-          },
-          {
-            enemyTypeId: ENEMY_TYPE_IDS.TANK,
-            count: 3,
-            delayMs: 18000,
-            spawnCooldownMs: 12000
-          }
-        ],
+        spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.VOID_HEART, count: 1 }],
         spawnCooldownMs: 1000
       }
     ],
