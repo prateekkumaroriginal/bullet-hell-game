@@ -103,8 +103,7 @@
           "piercingRounds",
           "repeater",
           "ricochetRounds",
-          "orbitDrones",
-          "arcRounds"
+          "orbitDrones"
         ]
       },
       "additionalProperties": {
