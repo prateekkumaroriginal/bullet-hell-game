@@ -1,4 +1,11 @@
-import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  type ComponentProps,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode
+} from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Button } from "@/components/ui/button";
 import { playUiConfirmSound, playUiFocusSound } from "@/game/audio/game-audio";
@@ -84,6 +91,16 @@ export const ScreenMenuGrid = ({
   <div className={cn(screenMenuGridVariants({ variant }), className)}>{children}</div>
 );
 
+/** Hovering a menu item focuses it, so mouse and keyboard share one highlight. */
+const focusHoveredItem = (event: MouseEvent<HTMLElement>): void => {
+  // Tick only when the highlight actually moves, not on every re-entry.
+  if (document.activeElement !== event.currentTarget) {
+    playUiFocusSound();
+  }
+
+  event.currentTarget.focus();
+};
+
 export const ScreenButton = ({
   children,
   className,
@@ -100,12 +117,7 @@ export const ScreenButton = ({
       onClick?.(event);
     }}
     onMouseEnter={(event) => {
-      // Tick only when the highlight actually moves, not on every re-entry.
-      if (document.activeElement !== event.currentTarget) {
-        playUiFocusSound();
-      }
-
-      event.currentTarget.focus();
+      focusHoveredItem(event);
       onMouseEnter?.(event);
     }}
     size="screen"
@@ -115,13 +127,58 @@ export const ScreenButton = ({
   </Button>
 );
 
+/**
+ * A menu row with its own controls inside. It looks and navigates like a
+ * ScreenButton but is a div, because a button cannot contain other buttons.
+ */
+export const ScreenControlRow = ({
+  autoFocus,
+  children,
+  className,
+  ...props
+}: ComponentProps<"div">) => {
+  const rowRef = useRef<HTMLDivElement>(null);
+
+  // React only applies autoFocus to form controls, so a div focuses itself.
+  useEffect(() => {
+    if (autoFocus) {
+      rowRef.current?.focus();
+    }
+  }, [autoFocus]);
+
+  return (
+    <Button
+      asChild
+      className={cn("cursor-default active:not-aria-[haspopup]:translate-y-0", className)}
+      size="screen"
+      variant="screen"
+    >
+      <div
+        {...props}
+        data-screen-button="true"
+        onMouseDown={(event) => {
+          // Keep focus on the row, not the control inside it, or the keyboard
+          // would lose its place in the menu after a click.
+          event.preventDefault();
+          event.currentTarget.focus();
+        }}
+        onMouseEnter={focusHoveredItem}
+        ref={rowRef}
+        tabIndex={0}
+      >
+        {children}
+      </div>
+    </Button>
+  );
+};
+
 function handleScreenNavigationKeyDown(event: KeyboardEvent<HTMLElement>): void {
   if (!MENU_NAVIGATION_KEYS.has(event.key)) {
     return;
   }
 
   const buttons = Array.from(
-    event.currentTarget.querySelectorAll<HTMLButtonElement>(SCREEN_BUTTON_SELECTOR)
+    event.currentTarget.querySelectorAll<HTMLElement>(SCREEN_BUTTON_SELECTOR)
   );
 
   if (buttons.length === 0) {
@@ -130,7 +187,7 @@ function handleScreenNavigationKeyDown(event: KeyboardEvent<HTMLElement>): void 
 
   event.preventDefault();
 
-  const focusedButtonIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
+  const focusedButtonIndex = buttons.indexOf(document.activeElement as HTMLElement);
   const startingButtonIndex =
     focusedButtonIndex === MISSING_FOCUSED_BUTTON_INDEX
       ? FIRST_BUTTON_INDEX

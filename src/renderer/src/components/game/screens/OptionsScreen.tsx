@@ -1,4 +1,5 @@
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
+import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import { playUiFocusSound } from "@/game/audio/game-audio";
 import {
   OPTION_ROW_KINDS,
@@ -12,9 +13,17 @@ import {
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
 import { useSettingsStore } from "@/game/state/use-settings-store";
 import { cn } from "@/lib/utils";
-import { ScreenButton, ScreenFrame, ScreenMenuGrid, ScreenTitle } from "./ScreenPrimitives";
+import {
+  ScreenButton,
+  ScreenControlRow,
+  ScreenFrame,
+  ScreenMenuGrid,
+  ScreenTitle
+} from "./ScreenPrimitives";
 
 const VOLUME_STEP = 1;
+const VOLUME_ARROW_STROKE_WIDTH = 3;
+const PRIMARY_POINTER_BUTTON = 0;
 const VOLUME_DECREASE_KEYS = new Set(["ArrowLeft", "a", "A"]);
 const VOLUME_INCREASE_KEYS = new Set(["ArrowRight", "d", "D"]);
 const VOLUME_PIPS = Array.from({ length: VOLUME_STEP_MAX }, (_, pipIndex) => pipIndex);
@@ -53,10 +62,30 @@ const OptionToggle = ({
   );
 };
 
+const VolumeArrow = ({
+  icon: Icon,
+  isAtLimit,
+  onClick
+}: {
+  icon: LucideIcon;
+  isAtLimit: boolean;
+  onClick: () => void;
+}) => (
+  <button
+    className="grid h-full w-[1.8em] cursor-pointer place-items-center opacity-70 transition-opacity hover:opacity-100 disabled:cursor-default disabled:opacity-25"
+    disabled={isAtLimit}
+    onClick={onClick}
+    tabIndex={-1}
+    type="button"
+  >
+    <Icon className="size-[1.2em]" strokeWidth={VOLUME_ARROW_STROKE_WIDTH} />
+  </button>
+);
+
 /**
- * A volume row is a ScreenButton acting as a slider. Left/Right (or A/D)
- * change the level; Enter, Space or a click steps it up and wraps back to
- * silent after the top, so it also works with the mouse alone.
+ * A volume row is a slider. Left/Right (or A/D) and the two arrows change it by
+ * one step. Pressing a bar sets that level, and dragging keeps following the
+ * pointer, down to silent past the left end.
  */
 const OptionVolume = ({
   autoFocus,
@@ -68,15 +97,19 @@ const OptionVolume = ({
   settingKey: VolumeSettingKey;
 }) => {
   const volumeStep = useSettingsStore((state) => state[settingKey]);
-  const setVolume = useSettingsStore((state) => state.setVolume);
 
   const changeVolume = (nextVolumeStep: number) => {
-    setVolume(settingKey, nextVolumeStep);
+    const previousVolumeStep = useSettingsStore.getState()[settingKey];
+
+    useSettingsStore.getState().setVolume(settingKey, nextVolumeStep);
+
     // A tick at the new level lets the player hear what they just chose.
-    playUiFocusSound();
+    if (useSettingsStore.getState()[settingKey] !== previousVolumeStep) {
+      playUiFocusSound();
+    }
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const isDecrease = VOLUME_DECREASE_KEYS.has(event.key);
 
     if (!isDecrease && !VOLUME_INCREASE_KEYS.has(event.key)) {
@@ -89,35 +122,69 @@ const OptionVolume = ({
     changeVolume(volumeStep + (isDecrease ? -VOLUME_STEP : VOLUME_STEP));
   };
 
+  const setVolumeFromPointer = (event: PointerEvent<HTMLDivElement>) => {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+
+    changeVolume(Math.ceil(((event.clientX - left) / width) * VOLUME_STEP_MAX));
+  };
+
   return (
-    <ScreenButton
+    <ScreenControlRow
       aria-label={label}
       aria-valuemax={VOLUME_STEP_MAX}
       aria-valuemin={VOLUME_STEP_MIN}
       aria-valuenow={volumeStep}
       autoFocus={autoFocus}
       className="justify-between"
-      onClick={() => {
-        changeVolume(
-          volumeStep >= VOLUME_STEP_MAX ? VOLUME_STEP_MIN : volumeStep + VOLUME_STEP
-        );
-      }}
       onKeyDown={handleKeyDown}
       role="slider"
     >
       <span>{label}</span>
-      <span aria-hidden="true" className="flex items-center gap-1">
-        {VOLUME_PIPS.map((pipIndex) => (
-          <span
-            className={cn(
-              "h-4 w-1.5 -skew-x-12 bg-current",
-              pipIndex >= volumeStep && "opacity-25"
-            )}
-            key={pipIndex}
-          />
-        ))}
-      </span>
-    </ScreenButton>
+      <div aria-hidden="true" className="flex h-full items-center">
+        <VolumeArrow
+          icon={ChevronLeft}
+          isAtLimit={volumeStep <= VOLUME_STEP_MIN}
+          onClick={() => {
+            changeVolume(volumeStep - VOLUME_STEP);
+          }}
+        />
+        <div
+          className="flex h-full cursor-pointer touch-none items-center"
+          onPointerDown={(event) => {
+            if (event.button !== PRIMARY_POINTER_BUTTON) {
+              return;
+            }
+
+            // Capture keeps the drag going when the pointer leaves the bars.
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setVolumeFromPointer(event);
+          }}
+          onPointerMove={(event) => {
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+              setVolumeFromPointer(event);
+            }
+          }}
+        >
+          {VOLUME_PIPS.map((pipIndex) => (
+            <span className="grid w-2.5 place-items-center" key={pipIndex}>
+              <span
+                className={cn(
+                  "h-4 w-1.5 -skew-x-12 bg-current",
+                  pipIndex >= volumeStep && "opacity-25"
+                )}
+              />
+            </span>
+          ))}
+        </div>
+        <VolumeArrow
+          icon={ChevronRight}
+          isAtLimit={volumeStep >= VOLUME_STEP_MAX}
+          onClick={() => {
+            changeVolume(volumeStep + VOLUME_STEP);
+          }}
+        />
+      </div>
+    </ScreenControlRow>
   );
 };
 
