@@ -1,0 +1,21 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "Void Heart fight",
+  "player": {
+    "level": 6,
+    "xp": 29
+  },
+  "skills": {
+    "rapidFire": 1,
+    "heavyShot": 1,
+    "spreadShot": 1,
+    "reinforcedHull": 1,
+    "fleetFooted": 1
+  },
+  "enemies": [
+    {
+      "type": "voidheart",
+      "startTimeMs": 1000
+    }
+  ]
+}

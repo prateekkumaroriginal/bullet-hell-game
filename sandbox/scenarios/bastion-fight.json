@@ -1,0 +1,20 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "Bastion fight",
+  "player": {
+    "level": 5,
+    "xp": 4
+  },
+  "skills": {
+    "rapidFire": 1,
+    "heavyShot": 1,
+    "spreadShot": 1,
+    "reinforcedHull": 1
+  },
+  "enemies": [
+    {
+      "type": "bastion",
+      "startTimeMs": 1000
+    }
+  ]
+}

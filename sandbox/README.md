@@ -2,6 +2,8 @@
 
 Open **Sandbox** on the development title screen or run `pnpm sandbox pickup-lab` to jump into a preset. Use **R** to restart and **Esc** to pause. Choose **Edit scenario** to change the starting conditions. Runs continue after the last event until you leave or die. They do not update checkpoints or unlocks.
 
+Each boss has a preset: `warden-fight`, `bastion-fight`, `cinder-fight` and `void-heart-fight`. The player starts at the level and XP they would have when reaching that boss in its stage, with one skill per level gained.
+
 Save writes a file in [scenarios](./scenarios). Duplicate creates a new draft. Save it to keep the copy. Editing a saved name keeps its original filename. Run uses the current draft without saving it.
 
 For an agent, try “$sandbox create a wounded player with five Gunners starting at two seconds, one every half second, and a guaranteed repair at four seconds.”

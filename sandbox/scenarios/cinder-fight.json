@@ -1,0 +1,20 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "Cinder fight",
+  "player": {
+    "level": 5,
+    "xp": 19
+  },
+  "skills": {
+    "rapidFire": 1,
+    "heavyShot": 1,
+    "spreadShot": 1,
+    "reinforcedHull": 1
+  },
+  "enemies": [
+    {
+      "type": "cinder",
+      "startTimeMs": 1000
+    }
+  ]
+}
