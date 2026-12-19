@@ -212,10 +212,6 @@ export class GameScene extends Phaser.Scene {
     healthCollected: (x, y) => {
       this.combatFx?.healthCollected(x, y);
       combatAudio.healthCollected(x, y);
-    },
-    chainArced: (fromX, fromY, toX, toY) => {
-      this.combatFx?.chainArced(fromX, fromY, toX, toY);
-      combatAudio.chainArced(fromX, fromY, toX, toY);
     }
   };
 
@@ -807,10 +803,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    const deathDrops = this.enemyController.resolveBulletHits(
-      this.weaponController.bullets,
-      this.getSkillRuntimeModifiers().chainCount
-    );
+    const deathDrops = this.enemyController.resolveBulletHits(this.weaponController.bullets);
 
     this.orbitalController?.resolveEnemyHits(this.enemyController, deathDrops);
     this.enemyController.resolveBossDefeat(deathDrops);

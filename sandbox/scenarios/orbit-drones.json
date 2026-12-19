@@ -1,0 +1,43 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "Orbit drones",
+  "player": {
+    "bulletCooldownMs": 450,
+    "invincible": true
+  },
+  "skills": {
+    "orbitDrones": 3
+  },
+  "enemies": [
+    {
+      "type": "chaser",
+      "count": 40,
+      "startTimeMs": 1000,
+      "intervalMs": 600
+    },
+    {
+      "type": "tank",
+      "count": 12,
+      "startTimeMs": 4000,
+      "intervalMs": 400
+    },
+    {
+      "type": "rusher",
+      "count": 10,
+      "startTimeMs": 12000,
+      "intervalMs": 1200
+    }
+  ],
+  "pickups": [
+    {
+      "type": "xp",
+      "count": 20,
+      "startTimeMs": 6000,
+      "intervalMs": 4000
+    }
+  ],
+  "pickupSettings": {
+    "xpValue": 2,
+    "xpAttractRadius": 200
+  }
+}
