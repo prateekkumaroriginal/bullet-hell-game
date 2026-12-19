@@ -24,11 +24,15 @@ export class WeaponController implements GameplayController {
 
   private readonly bulletPool: BulletPool;
   private readonly fireDirection = new Phaser.Math.Vector2();
+  /**
+   * Time until the next bullet of any kind: the next Repeater bullet while a
+   * round is firing, otherwise the next round.
+   */
   private fireCooldownRemainingMs = 0;
-  /** Aim of the shot that started the current burst. */
+  /** Aim of the shot that started the current round. */
   private readonly burstDirection = new Phaser.Math.Vector2();
+  /** Repeater bullets still to fire in the current round. */
   private burstShotsRemaining = 0;
-  private burstDelayRemainingMs = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -42,11 +46,21 @@ export class WeaponController implements GameplayController {
     this.bulletPool = new BulletPool(scene, arenaBounds, getSkillModifiers);
   }
 
+  /**
+   * One timer drives both the rounds and the Repeater bullets inside them, and
+   * the fire cooldown only starts after a round's last bullet. So the gap
+   * between rounds is the same with or without Repeater, and a round can never
+   * be cut short by the next one, however low Rapid Fire takes the cooldown.
+   */
   update(delta: number): void {
-    this.updateBurst(delta);
-
+    // Sandbox "zero cooldown": one bullet every update, Repeater bullets included.
     if (import.meta.env.DEV && this.bulletFireCooldownMs === 0) {
-      this.fireAtCursor();
+      if (this.burstShotsRemaining > 0) {
+        this.fireBurstBullet();
+      } else {
+        this.fireAtCursor();
+      }
+
       this.bulletPool.update(delta);
       return;
     }
@@ -59,8 +73,14 @@ export class WeaponController implements GameplayController {
         return;
       }
 
-      this.fireAtCursor();
-      this.fireCooldownRemainingMs += fireCooldownMs;
+      if (this.burstShotsRemaining > 0) {
+        this.fireBurstBullet();
+      } else {
+        this.fireAtCursor();
+      }
+
+      this.fireCooldownRemainingMs +=
+        this.burstShotsRemaining > 0 ? BULLET_BURST_INTERVAL_MS : fireCooldownMs;
     }
 
     this.bulletPool.update(delta);
@@ -122,48 +142,34 @@ export class WeaponController implements GameplayController {
       this.fireDirection.y
     );
 
-    // Repeater: queue the follow-up bullets. A new shot replaces whatever is
-    // left of the previous burst, so the queue can never grow without limit.
+    // Repeater: the rest of this round follows down the same line.
     this.burstDirection.copy(this.fireDirection);
     this.burstShotsRemaining = this.getSkillModifiers().burstCountBonus;
-    this.burstDelayRemainingMs = BULLET_BURST_INTERVAL_MS;
   }
 
   /**
-   * Fires the queued burst bullets, one every `BULLET_BURST_INTERVAL_MS`. Each
-   * keeps the direction of the shot that started the burst, so the bullets
-   * travel in a line behind one another instead of fanning or sitting side by
-   * side. It counts gameplay time, so pausing also pauses a burst.
+   * Fires one Repeater bullet. It keeps the direction of the shot that started
+   * the round, so the bullets travel in a line behind one another instead of
+   * fanning or sitting side by side.
    */
-  private updateBurst(delta: number): void {
-    if (this.burstShotsRemaining <= 0) {
-      return;
-    }
+  private fireBurstBullet(): void {
+    const player = this.getPlayer();
+    const muzzleX = player.x + this.burstDirection.x * PLAYER_BULLET_MUZZLE_OFFSET;
+    const muzzleY = player.y + this.burstDirection.y * PLAYER_BULLET_MUZZLE_OFFSET;
 
-    this.burstDelayRemainingMs -= delta;
-
-    while (this.burstDelayRemainingMs <= 0 && this.burstShotsRemaining > 0) {
-      const player = this.getPlayer();
-      const muzzleX =
-        player.x + this.burstDirection.x * PLAYER_BULLET_MUZZLE_OFFSET;
-      const muzzleY =
-        player.y + this.burstDirection.y * PLAYER_BULLET_MUZZLE_OFFSET;
-
-      this.bulletPool.spawn({
-        x: muzzleX,
-        y: muzzleY,
-        directionX: this.burstDirection.x,
-        directionY: this.burstDirection.y
-      });
-      this.feedback.weaponFired(
-        muzzleX,
-        muzzleY,
-        this.burstDirection.x,
-        this.burstDirection.y
-      );
-      this.burstShotsRemaining -= 1;
-      this.burstDelayRemainingMs += BULLET_BURST_INTERVAL_MS;
-    }
+    this.bulletPool.spawn({
+      x: muzzleX,
+      y: muzzleY,
+      directionX: this.burstDirection.x,
+      directionY: this.burstDirection.y
+    });
+    this.feedback.weaponFired(
+      muzzleX,
+      muzzleY,
+      this.burstDirection.x,
+      this.burstDirection.y
+    );
+    this.burstShotsRemaining -= 1;
   }
 
   private getFireCooldownMs(): number {
