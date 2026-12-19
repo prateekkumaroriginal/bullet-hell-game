@@ -21,6 +21,9 @@ export const SCREEN_BACKDROP = {
   SHADOW_OPACITY: 0.85
 } as const;
 
+/** Darkens the game behind menus and the boss intro. */
+export const SCREEN_SCRIM = `linear-gradient(rgba(5,7,11,${SCREEN_BACKDROP.SCRIM_OPACITY_TOP}), rgba(5,7,11,${SCREEN_BACKDROP.SCRIM_OPACITY_BOTTOM}))`;
+
 export const SAVE_ERROR_DIALOG = {
   CORRUPTED_ACTIVE_RUN_MESSAGE: "Saved run could not be loaded.",
 } as const;

@@ -196,7 +196,7 @@ export function bindGameAudio(): () => void {
     onGameplayEvent(GAMEPLAY_EVENTS.WAVE_ANNOUNCEMENT_CHANGED, (announcement) => {
       if (announcement.isVisible) {
         audioEngine.playSfx(
-          announcement.bossName === null
+          announcement.bossTypeId === null
             ? SFX_IDS.WAVE_START
             : SFX_IDS.BOSS_WARNING
         );

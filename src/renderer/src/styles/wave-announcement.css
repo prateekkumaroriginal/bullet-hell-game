@@ -1,0 +1,317 @@
+/*
+ * Wave and boss announcements. Sizes are design pixels multiplied by
+ * --announcement-unit (see announcement-config.ts). Every animation lasts the
+ * whole announcement, so the entrance, hold and exit are keyframes of one
+ * timeline and both end empty. Only transform and clip-path move.
+ */
+.announcement {
+  container-type: size;
+}
+
+.announcement[data-held="true"] * {
+  animation-play-state: paused;
+}
+
+/* ---------- Wave: flyover ---------- */
+
+.wave-flyover {
+  --flyover-drift: calc(34 * var(--announcement-unit));
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  display: grid;
+  justify-items: center;
+  text-transform: uppercase;
+  will-change: transform;
+  animation: wave-flyover-pass var(--announcement-duration) both;
+}
+
+.wave-flyover__label {
+  color: var(--game-ink);
+  font-size: calc(28 * var(--announcement-unit));
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.6em;
+  text-indent: 0.6em;
+}
+
+.wave-flyover__number {
+  color: transparent;
+  font-family: "Anton", Impact, sans-serif;
+  font-size: calc(580 * var(--announcement-unit));
+  line-height: 1;
+  -webkit-text-stroke: calc(5 * var(--announcement-unit)) var(--game-danger);
+}
+
+@keyframes wave-flyover-pass {
+  0% {
+    transform: translateY(calc(-50% - 110cqh));
+    animation-timing-function: cubic-bezier(0.1, 0.7, 0.3, 1);
+  }
+  13% {
+    transform: translateY(calc(-50% - var(--flyover-drift)));
+    animation-timing-function: linear;
+  }
+  85% {
+    transform: translateY(calc(-50% + var(--flyover-drift)));
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  100% {
+    transform: translateY(calc(-50% + 110cqh));
+  }
+}
+
+/* ---------- Boss: slash cut-in ----------
+ * The name and the boss arrive fast, stand still, then leave fast. Large shapes
+ * must not creep during the hold: at under a pixel per frame it looks like
+ * stutter, however high the frame rate is.
+ */
+
+.boss-scrim {
+  position: absolute;
+  inset: 0;
+  animation: boss-scrim-fade var(--announcement-duration) linear both;
+}
+
+.boss-slash,
+.boss-slash__overlay,
+.boss-slash__edge {
+  --slash-angle: 11.5deg;
+  /* The slash sits above the middle, clear of the ship's starting spot. */
+  --slash-center: calc(50% - 60 * var(--announcement-unit));
+  position: absolute;
+  left: 50%;
+  /* Wider than any window, so the rotated ends are never on screen. */
+  --slash-width: max(140cqw, 200cqh);
+  width: var(--slash-width);
+  transform: translate(-50%, -50%) rotate(var(--slash-angle));
+}
+
+.boss-slash,
+.boss-slash__overlay {
+  top: var(--slash-center);
+  height: calc(300 * var(--announcement-unit));
+}
+
+.boss-slash {
+  overflow: hidden;
+  background: var(--game-danger);
+  animation: boss-slash-open var(--announcement-duration) both;
+}
+
+.boss-slash__edge {
+  --edge-offset: calc(197 * var(--announcement-unit));
+  height: calc(6 * var(--announcement-unit));
+  background: var(--game-ink);
+  animation: boss-slash-edge var(--announcement-duration) both;
+}
+
+.boss-slash__edge--top {
+  top: calc(var(--slash-center) - var(--edge-offset));
+}
+
+.boss-slash__edge--bottom {
+  top: calc(var(--slash-center) + var(--edge-offset));
+}
+
+.boss-slash__content {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: calc(1280 * var(--announcement-unit));
+  transform: translateX(-50%);
+}
+
+.boss-slash__text {
+  position: absolute;
+  inset-block: 0;
+  left: calc(150 * var(--announcement-unit));
+  display: flex;
+  align-items: center;
+  color: var(--game-void);
+  text-transform: uppercase;
+  white-space: nowrap;
+  will-change: transform;
+  animation: boss-slash-text var(--announcement-duration) both;
+}
+
+.boss-slash__name {
+  font-family: "Anton", Impact, sans-serif;
+  font-size: calc(var(--boss-name-size) * var(--announcement-unit));
+  line-height: 1;
+}
+
+.boss-slash__art {
+  --art-size: calc(520 * var(--announcement-unit));
+  position: absolute;
+  top: 50%;
+  right: calc(10 * var(--announcement-unit));
+  width: var(--art-size);
+  max-width: none;
+  height: var(--art-size);
+  object-fit: contain;
+  will-change: transform;
+  animation: boss-slash-charge var(--announcement-duration) both;
+}
+
+/* Long and soft, so each frame overlaps the last one and they do not strobe. */
+.boss-slash__streak {
+  position: absolute;
+  left: 0;
+  width: calc(520 * var(--announcement-unit));
+  height: calc(3 * var(--announcement-unit));
+  background: linear-gradient(90deg, rgb(5 7 11 / 0.5), transparent);
+  will-change: transform;
+  animation: boss-slash-streak 900ms linear infinite;
+}
+
+@keyframes boss-scrim-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  6%,
+  93% {
+    opacity: 1;
+  }
+}
+
+/*
+ * A thin line shoots across and opens into the full slash; reversed to leave.
+ * About an eighth of the slash hangs off each side of the window, so the line
+ * starts opening the moment it crosses the edge instead of waiting for its end.
+ */
+@keyframes boss-slash-open {
+  0% {
+    clip-path: inset(49% 88% 49% 0);
+    animation-timing-function: linear;
+  }
+  4.5% {
+    clip-path: inset(48% 13% 48% 0);
+    animation-timing-function: cubic-bezier(0.15, 0.8, 0.2, 1);
+  }
+  13%,
+  86% {
+    clip-path: inset(0);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.4);
+  }
+  92.5% {
+    clip-path: inset(48% 0 48% 13%);
+    animation-timing-function: linear;
+  }
+  97%,
+  100% {
+    clip-path: inset(49% 0 49% 88%);
+  }
+}
+
+@keyframes boss-slash-edge {
+  0%,
+  3% {
+    clip-path: inset(0 0 0 100%);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  13%,
+  85% {
+    clip-path: inset(0);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
+  }
+  94%,
+  100% {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* Invisible while the slash is a thin line, or the letters would cut it up. */
+@keyframes boss-slash-text {
+  0%,
+  4.5% {
+    opacity: 0;
+    transform: translateX(calc(-260 * var(--announcement-unit)));
+    animation-timing-function: cubic-bezier(0.15, 0.85, 0.25, 1);
+  }
+  17%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  91.5%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* Boss art is drawn nose up; -90deg points it at the name it charges through. */
+@keyframes boss-slash-charge {
+  0%,
+  4.5% {
+    transform: translate(calc(900 * var(--announcement-unit)), -50%) rotate(-90deg);
+    animation-timing-function: cubic-bezier(0.15, 0.85, 0.25, 1);
+  }
+  20%,
+  72% {
+    transform: translate(0, -50%) rotate(-90deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
+  }
+  /* Winds up before it charges. */
+  79% {
+    transform: translate(calc(70 * var(--announcement-unit)), -50%) rotate(-90deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+  89%,
+  100% {
+    transform: translate(calc(-1700 * var(--announcement-unit)), -50%) rotate(-90deg);
+  }
+}
+
+@keyframes boss-slash-streak {
+  from {
+    transform: translateX(var(--slash-width));
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* ---------- Reduced motion: hold still, only fade ---------- */
+
+@keyframes announcement-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  14%,
+  75% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave-flyover,
+  .boss-slash,
+  .boss-slash__edge {
+    animation-name: announcement-fade;
+  }
+
+  .boss-slash__overlay {
+    animation: announcement-fade var(--announcement-duration) both;
+  }
+
+  .wave-flyover {
+    transform: translateY(-50%);
+  }
+
+  .boss-slash__text {
+    animation: none;
+  }
+
+  .boss-slash__art {
+    animation: none;
+    transform: translateY(-50%) rotate(-90deg);
+  }
+
+  .boss-slash__streak {
+    display: none;
+  }
+}
