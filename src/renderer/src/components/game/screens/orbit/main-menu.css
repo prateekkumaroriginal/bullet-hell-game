@@ -8,10 +8,9 @@
   --orbit-title-size: 11.2;
   --orbit-button-height: 4.46;
   --orbit-button-width: 24;
-  --orbit-label-size: 1.98;
-  --orbit-label-indent: 2.2;
-  --orbit-item-gap: 0.33;
-  --orbit-active-offset: 0.8;
+  --orbit-label-size: 1.75;
+  --orbit-label-indent: 2;
+  --orbit-item-gap: 0.6;
   --game-accent: var(--orbit-silver);
   --panel-ink: #c6d0df;
   --silver-fill: linear-gradient(110deg, white, var(--orbit-silver) 75%, #aebdce);
@@ -85,33 +84,18 @@
   width: calc(var(--orbit-button-width) * var(--unit));
 }
 
+/* Only the size differs from the other menus: the rows share the screen with
+ * the logo, so they scale with it. */
 .main-menu .screen-button {
   justify-content: flex-start;
   height: calc(var(--orbit-button-height) * var(--unit));
   padding-inline: calc(var(--orbit-label-indent) * var(--unit));
-  font:
-    700 calc(var(--orbit-label-size) * var(--unit)) "Chakra Petch",
-    sans-serif;
-  letter-spacing: 0.15em;
-  color: #c6d0df;
-  transition:
-    color var(--game-sweep-duration),
-    translate var(--game-sweep-duration);
-}
-
-.main-menu .screen-button::before {
-  background: linear-gradient(90deg, #2631464a, transparent);
+  font-size: calc(var(--orbit-label-size) * var(--unit));
 }
 
 .orbit-dialog .screen-button::after,
 [data-screen-root] .screen-button::after {
   background: var(--silver-fill);
-}
-
-.main-menu .screen-button:is(:hover, :focus-within),
-.main-menu__buttons:not(:focus-within):not(:has(button:hover)) .screen-button:first-child {
-  color: #060911;
-  translate: calc(var(--orbit-active-offset) * var(--unit));
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -131,23 +115,28 @@
   --orbit-title-size: 10.5;
   --orbit-button-height: 3.85;
 }
+.main-menu__content:has(.screen-button:nth-child(6)) {
+  --orbit-title-size: 9.8;
+  --orbit-button-height: 3.4;
+}
 
-.main-menu .screen-button:focus-within::after,
+/* With nothing hovered or focused, the first button stays lit. */
 .main-menu__buttons:not(:focus-within):not(:has(button:hover))
   .screen-button:first-child::after {
   transform: skewX(var(--game-skew)) scaleX(1);
 }
 
-[data-screen-root]:not([data-screen="main"]) .screen-button {
+[data-screen-root] .screen-button {
   font-style: normal;
   color: var(--panel-ink);
   letter-spacing: 0.12em;
 }
-[data-screen-root]:not([data-screen="main"]) .screen-button::before {
+[data-screen-root] .screen-button::before {
   background: var(--row-glass);
 }
 [data-screen-root]
-  .screen-button:is(:hover, :focus-within, [data-active="true"]):not(:disabled) {
+  .screen-button:is(:hover, :focus-within, [data-active="true"]):not(:disabled),
+.main-menu__buttons:not(:focus-within):not(:has(button:hover)) .screen-button:first-child {
   color: var(--game-void);
 }
 [data-screen-root] .screen-button:focus-within::after {
