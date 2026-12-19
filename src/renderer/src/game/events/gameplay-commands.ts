@@ -13,6 +13,7 @@ export const GAMEPLAY_COMMANDS = {
   SELECT_SKILL: "game-command:select-skill",
   BLOCK_GAMEPLAY_FOR_POPUP: "game-command:block-gameplay-for-popup",
   COMPLETE_POPUP_DISMISSAL: "game-command:complete-popup-dismissal",
+  COMPLETE_BOSS_INTRO: "game-command:complete-boss-intro",
 } as const;
 
 export type GameplayCommandName =
@@ -40,6 +41,7 @@ export type GameplayCommandPayloads = {
   [GAMEPLAY_COMMANDS.SELECT_SKILL]: SelectSkillCommandPayload;
   [GAMEPLAY_COMMANDS.BLOCK_GAMEPLAY_FOR_POPUP]: undefined;
   [GAMEPLAY_COMMANDS.COMPLETE_POPUP_DISMISSAL]: undefined;
+  [GAMEPLAY_COMMANDS.COMPLETE_BOSS_INTRO]: undefined;
 };
 
 type GameplayCommandListener<CommandName extends GameplayCommandName> = (
