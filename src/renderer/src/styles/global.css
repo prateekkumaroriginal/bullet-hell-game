@@ -594,6 +594,10 @@ html {
   --enemy-glow: rgb(255 138 31 / 0.55);
 }
 
+.archive-enemy[data-enemy="voidheart"] {
+  --enemy-glow: rgb(255 61 240 / 0.55);
+}
+
 /* Short and never fully invisible, so the new entry reads on the first frame. */
 .archive-detail {
   animation: archive-detail-in 120ms ease-out both;

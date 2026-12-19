@@ -75,6 +75,9 @@ export const combatAudio: CombatFeedback & {
   bossPhaseChanged: () => {
     audioEngine.playSfx(SFX_IDS.BOSS_PHASE);
   },
+  bossPulled: () => {
+    audioEngine.playSfx(SFX_IDS.BOSS_PULL);
+  },
   bossDefeated: () => {
     audioEngine.playSfx(SFX_IDS.BOSS_DEFEATED);
   },
