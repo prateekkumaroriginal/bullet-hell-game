@@ -586,6 +586,10 @@ html {
   --enemy-glow: rgb(255 45 61 / 0.55);
 }
 
+.archive-enemy[data-enemy="bastion"] {
+  --enemy-glow: rgb(162 77 255 / 0.55);
+}
+
 /* Short and never fully invisible, so the new entry reads on the first frame. */
 .archive-detail {
   animation: archive-detail-in 120ms ease-out both;

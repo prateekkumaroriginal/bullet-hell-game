@@ -186,7 +186,8 @@
               "tank",
               "gunner",
               "pulsar",
-              "warden"
+              "warden",
+              "bastion"
             ]
           },
           "count": {
