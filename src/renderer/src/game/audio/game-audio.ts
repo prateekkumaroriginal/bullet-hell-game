@@ -69,6 +69,9 @@ export const combatAudio: CombatFeedback & {
   enemyFired: () => {
     audioEngine.playSfx(SFX_IDS.ENEMY_FIRE);
   },
+  enemyLunged: () => {
+    audioEngine.playSfx(SFX_IDS.ENEMY_LUNGE);
+  },
   bossPhaseChanged: () => {
     audioEngine.playSfx(SFX_IDS.BOSS_PHASE);
   },

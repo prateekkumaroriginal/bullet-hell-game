@@ -169,6 +169,11 @@ export const STAGE_DEFINITIONS = [
         ],
         spawnCooldownMs: 500,
       },
+      // Boss wave: Cinder on its own.
+      {
+        spawns: [{ enemyTypeId: ENEMY_TYPE_IDS.CINDER, count: 1 }],
+        spawnCooldownMs: 1000
+      }
     ],
   },
   {
