@@ -55,6 +55,11 @@ export const BOSS_PHASE_CHANGE_PAUSE_MS = 1400;
 
 export const ENEMY_SEPARATION_RADIUS_MULTIPLIER = 1.175;
 export const ENEMY_SEPARATION_STRENGTH = 0.5;
+/**
+ * Two overlapping ships normally take one share each of the push that
+ * separates them. A boss takes none, so the other ship takes both.
+ */
+export const ENEMY_SEPARATION_FULL_PUSH_SHARE = 2;
 export const ENEMY_OVERLAP_FALLBACK_DISTANCE = 1;
 
 export const ENEMY_MOVEMENT_KINDS = {
