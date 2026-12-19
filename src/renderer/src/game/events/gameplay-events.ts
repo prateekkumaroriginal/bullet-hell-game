@@ -105,8 +105,8 @@ export type WaveAnnouncementChangedPayload = {
   waveNumber: number;
   totalWaves: number;
   isVisible: boolean;
-  /** Set when the wave is a boss fight; the announcement names the boss. */
-  bossName: string | null;
+  /** Set when the wave is a boss fight; the announcement shows the boss. */
+  bossTypeId: EnemyTypeId | null;
 };
 
 /** The boss in the arena, for the HUD health bar. Null when there is none. */

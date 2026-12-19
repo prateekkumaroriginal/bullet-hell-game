@@ -4,8 +4,10 @@ import {
   COMBO_MIN_DISPLAY_COUNT
 } from "@/game/config/combo-config";
 import { PLAYER_DASH_KEY_LABEL } from "@/game/config/player-config";
-import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
-import { useGameUiStore } from "@/game/state/use-game-ui-store";
+import {
+  selectIsGameTimeRunning,
+  useGameUiStore
+} from "@/game/state/use-game-ui-store";
 import { HudPlate } from "./HudPlate";
 
 const LOW_HEALTH_RATIO = 0.3;
@@ -88,9 +90,7 @@ export const BossBar = () => {
 export const DashMeter = () => {
   const useCount = useGameUiStore((state) => state.dash.useCount);
   const cooldownMs = useGameUiStore((state) => state.dash.cooldownMs);
-  const isRunning = useGameUiStore(
-    (state) => state.gameSession.phase === GAME_SESSION_PHASES.PLAYING
-  );
+  const isRunning = useGameUiStore(selectIsGameTimeRunning);
 
   return (
     <div

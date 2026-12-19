@@ -12,6 +12,7 @@ import {
 } from "../config/stage-config";
 import { getWaveEnemyCount } from "../config/wave-config";
 import {
+  GAME_SESSION_PHASES,
   INITIAL_GAME_SESSION_STATE,
   INITIAL_WAVE_NUMBER,
   type GameSessionPhase,
@@ -123,7 +124,7 @@ const INITIAL_WAVE_ANNOUNCEMENT_STATE: WaveAnnouncementState = {
   waveNumber: INITIAL_WAVE_NUMBER,
   totalWaves: DEFAULT_STAGE.waves.length,
   isVisible: false,
-  bossName: null
+  bossTypeId: null
 };
 
 const INITIAL_COMBO_STATE: ComboState = {
@@ -313,3 +314,15 @@ export const useGameUiStore = create<GameUiState>((set) => ({
     set({ isOptionsOpen: false });
   }
 }));
+
+/**
+ * Whether game time is moving. CSS animations that mirror game timers must hold
+ * whenever this is false. The boss intro freezes the game without leaving the
+ * playing phase.
+ */
+export const selectIsGameTimeRunning = ({
+  gameSession,
+  waveAnnouncement
+}: GameUiState): boolean =>
+  gameSession.phase === GAME_SESSION_PHASES.PLAYING &&
+  !(waveAnnouncement.isVisible && waveAnnouncement.bossTypeId !== null);
