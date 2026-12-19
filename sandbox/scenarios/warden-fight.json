@@ -1,0 +1,18 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "Warden fight",
+  "player": {
+    "level": 3,
+    "xp": 6
+  },
+  "skills": {
+    "rapidFire": 1,
+    "heavyShot": 1
+  },
+  "enemies": [
+    {
+      "type": "warden",
+      "startTimeMs": 1000
+    }
+  ]
+}

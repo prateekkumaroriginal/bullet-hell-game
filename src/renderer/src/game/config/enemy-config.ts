@@ -331,7 +331,7 @@ export const ENEMY_DEFINITIONS = {
       threat: "Boss"
     },
     radius: 58,
-    maxHealth: 45,
+    maxHealth: 60,
     experienceOrbCount: 12,
     experienceValuePerOrb: 1,
     healthDropChance: 0,
