@@ -2,7 +2,9 @@ import { run } from "@/sandbox/runtime";
 import Phaser from "phaser";
 import {
   ENEMY_INTRO_DELAY_MS,
-  type EnemyTypeId,
+  getEnemyDefinition,
+  isBossEnemyType,
+  type EnemyTypeId
 } from "../config/enemy-config";
 import {
   getWaveEnemyCount,
@@ -32,6 +34,8 @@ export class WaveController implements GameplayController {
   private readonly enemyIntroTimers: Phaser.Time.TimerEvent[] = [];
   private readonly introducedEnemyTypeIds = new Set<EnemyTypeId>();
   private readonly discoveredEnemyTypeIds = new Set<EnemyTypeId>();
+  /** The current wave's boss once it has spawned; null in an ordinary wave. */
+  private bossSpawnToken: EnemySpawnToken | null = null;
   private advanceTimer?: Phaser.Time.TimerEvent;
   private announcementTimer?: Phaser.Time.TimerEvent;
 
@@ -42,6 +46,7 @@ export class WaveController implements GameplayController {
     private readonly onWaveComplete: (nextWaveNumber: number) => void,
     private readonly onStageComplete: () => void,
     private readonly onEnemyIntroReady: (enemyTypeId: EnemyTypeId) => boolean,
+    private readonly onBossIntroStarted: () => void,
     startingWaveNumber: number,
   ) {
     this.currentWaveIndex = startingWaveNumber - 1;
@@ -79,6 +84,7 @@ export class WaveController implements GameplayController {
   }
 
   private startCurrentWave(): void {
+    this.bossSpawnToken = null;
     this.spawnedEnemyCount = 0;
     this.isWaitingForNextWave = false;
     this.isAnnouncingWave = true;
@@ -88,15 +94,30 @@ export class WaveController implements GameplayController {
     this.publishWaveState();
     this.showWaveAnnouncement();
 
+    // A boss freezes the game, Phaser's timers included, so its announcement
+    // is ended from outside by finishAnnouncement instead.
+    if (this.getCurrentWaveBossTypeId() !== null) {
+      this.onBossIntroStarted();
+      return;
+    }
+
     this.announcementTimer = this.scene.time.delayedCall(
       WAVE_ANNOUNCEMENT_DURATION_MS,
       () => {
-        this.isAnnouncingWave = false;
-        this.announcementTimer = undefined;
-        this.hideWaveAnnouncement();
-        this.beginCurrentWaveSpawns();
+        this.finishAnnouncement();
       },
     );
+  }
+
+  finishAnnouncement(): void {
+    if (!this.isAnnouncingWave) {
+      return;
+    }
+
+    this.isAnnouncingWave = false;
+    this.announcementTimer = undefined;
+    this.hideWaveAnnouncement();
+    this.beginCurrentWaveSpawns();
   }
 
   private beginCurrentWaveSpawns(): void {
@@ -130,6 +151,10 @@ export class WaveController implements GameplayController {
 
       if (!enemySpawnToken) {
         return;
+      }
+
+      if (getEnemyDefinition(enemySpawnToken.typeId).boss) {
+        this.bossSpawnToken = enemySpawnToken;
       }
 
       spawnedGroupEnemyCount += 1;
@@ -233,10 +258,28 @@ export class WaveController implements GameplayController {
   }
 
   private hasCurrentWaveFinished(): boolean {
+    if (this.isAnnouncingWave) {
+      return false;
+    }
+
+    // A boss wave ends with its boss. Escorts that had not arrived yet never
+    // will, so the player is not left waiting on an empty arena.
+    if (this.isBossDefeated()) {
+      this.clearSpawnTimers();
+
+      return this.enemyController.activeEnemyCount === 0;
+    }
+
     return (
-      !this.isAnnouncingWave &&
       this.spawnedEnemyCount >= getWaveEnemyCount(this.getCurrentWave()) &&
       this.enemyController.activeEnemyCount === 0
+    );
+  }
+
+  private isBossDefeated(): boolean {
+    return (
+      this.bossSpawnToken !== null &&
+      !this.enemyController.isEnemySpawnActive(this.bossSpawnToken)
     );
   }
 
@@ -295,10 +338,11 @@ export class WaveController implements GameplayController {
   private publishWaveState(): void {
     const currentWave = this.getCurrentWave();
     const enemiesTotal = getWaveEnemyCount(currentWave);
-    const enemiesRemaining =
-      enemiesTotal -
-      this.spawnedEnemyCount +
-      this.enemyController.activeEnemyCount;
+    const enemiesRemaining = this.isBossDefeated()
+      ? this.enemyController.activeEnemyCount
+      : enemiesTotal -
+        this.spawnedEnemyCount +
+        this.enemyController.activeEnemyCount;
 
     const nextWaveState: WaveChangedPayload = {
       current: this.currentWaveIndex + 1,
@@ -330,6 +374,7 @@ export class WaveController implements GameplayController {
       waveNumber: this.currentWaveIndex + 1,
       totalWaves: this.totalWaves,
       isVisible: true,
+      bossTypeId: this.getCurrentWaveBossTypeId()
     });
   }
 
@@ -339,6 +384,18 @@ export class WaveController implements GameplayController {
       waveNumber: this.currentWaveIndex + 1,
       totalWaves: this.totalWaves,
       isVisible: false,
+      bossTypeId: this.getCurrentWaveBossTypeId()
     });
+  }
+
+  /** A wave is a boss wave when one of the enemies it spawns is a boss. */
+  private getCurrentWaveBossTypeId(): EnemyTypeId | null {
+    for (const { enemyTypeId } of this.getCurrentWave().spawns) {
+      if (isBossEnemyType(enemyTypeId)) {
+        return enemyTypeId;
+      }
+    }
+
+    return null;
   }
 }

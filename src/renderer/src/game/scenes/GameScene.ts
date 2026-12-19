@@ -70,6 +70,13 @@ import { SkillController, type SkillChoice } from "../systems/SkillController";
 import { WaveController } from "../systems/WaveController";
 import { WeaponController } from "../systems/WeaponController";
 
+/** Phases that stop Phaser's timers, so waves and spawns wait. */
+const CLOCK_STOPPED_PHASES: ReadonlySet<GameSessionPhase> = new Set([
+  GAME_SESSION_PHASES.PAUSED,
+  GAME_SESSION_PHASES.POPUP,
+  GAME_SESSION_PHASES.SKILL_SELECT
+]);
+
 /**
  * Phases where the world is on hold: effects freeze in place instead of
  * playing out. Skill select is deliberately not here: the level-up burst must
@@ -123,6 +130,7 @@ export class GameScene extends Phaser.Scene {
   private activeSkillChoices: readonly SkillChoice[] = [];
   private hasDestroyedSceneResources = false;
   private currentSessionPhase: GameSessionPhase = GAME_SESSION_PHASES.IDLE;
+  private isBossIntroActive = false;
   private selectedStageId: StageId | null = null;
 
   private get sessionPhase(): GameSessionPhase {
@@ -137,16 +145,49 @@ export class GameScene extends Phaser.Scene {
    */
   private set sessionPhase(nextPhase: GameSessionPhase) {
     this.currentSessionPhase = nextPhase;
+    this.syncGameClock();
+  }
 
-    if (nextPhase === GAME_SESSION_PHASES.PAUSED) {
-      this.game.loop.sleep();
+  /**
+   * The boss intro freezes the game like the pause menu does, but keeps the
+   * session "playing". It is a separate flag so that pausing or a popup in the
+   * middle of the intro returns to the intro, not to a running game.
+   */
+  private setBossIntroActive(isActive: boolean): void {
+    this.isBossIntroActive = isActive;
+    this.syncGameClock();
+  }
+
+  /** Runs or stops Phaser's timers and render loop to match the session. */
+  private syncGameClock(): void {
+    const { loop, events } = this.game;
+
+    this.time.paused =
+      this.isBossIntroActive || CLOCK_STOPPED_PHASES.has(this.sessionPhase);
+
+    if (this.sessionPhase === GAME_SESSION_PHASES.PAUSED) {
+      loop.sleep();
       return;
     }
 
-    if (!this.game.loop.running) {
+    if (this.isBossIntroActive) {
+      // A run can start on the boss wave, before the ship was ever drawn. Draw
+      // the current frame first, then stop on it.
+      events.off(Phaser.Core.Events.POST_RENDER, this.sleepForBossIntro, this);
+      events.once(Phaser.Core.Events.POST_RENDER, this.sleepForBossIntro, this);
+      return;
+    }
+
+    if (!loop.running) {
       // Drop the time spent asleep so the first frame back gets a normal delta.
-      this.game.loop.resetDelta();
-      this.game.loop.wake();
+      loop.resetDelta();
+      loop.wake();
+    }
+  }
+
+  private sleepForBossIntro(): void {
+    if (this.isBossIntroActive) {
+      this.game.loop.sleep();
     }
   }
 
@@ -175,6 +216,14 @@ export class GameScene extends Phaser.Scene {
     enemyFired: (x, y, typeId) => {
       this.combatFx?.enemyFired(x, y, typeId);
       combatAudio.enemyFired(x, y, typeId);
+    },
+    bossPhaseChanged: (x, y, typeId, radius) => {
+      this.combatFx?.bossPhaseChanged(x, y, typeId, radius);
+      combatAudio.bossPhaseChanged(x, y, typeId, radius);
+    },
+    bossDefeated: (x, y, typeId, radius) => {
+      this.combatFx?.bossDefeated(x, y, typeId, radius);
+      combatAudio.bossDefeated(x, y, typeId, radius);
     },
     playerDamaged: (x, y) => {
       this.combatFx?.playerDamaged(x, y);
@@ -317,10 +366,15 @@ export class GameScene extends Phaser.Scene {
       );
     }
 
-    this.combatFx?.setFrozen(FX_FROZEN_PHASES.has(this.sessionPhase));
+    this.combatFx?.setFrozen(
+      this.isBossIntroActive || FX_FROZEN_PHASES.has(this.sessionPhase)
+    );
     this.combatFx?.update(delta);
 
-    if (this.sessionPhase !== GAME_SESSION_PHASES.PLAYING) {
+    if (
+      this.isBossIntroActive ||
+      this.sessionPhase !== GAME_SESSION_PHASES.PLAYING
+    ) {
       return;
     }
 
@@ -334,6 +388,8 @@ export class GameScene extends Phaser.Scene {
     this.updatePlayer(delta);
     this.updateWeapons(delta);
     this.updateEnemies(delta);
+    // The sandbox timeline just announced a boss, so the rest of the frame waits.
+    if (import.meta.env.DEV && this.isBossIntroActive) return;
     this.resolveCombatCollisions(delta);
     this.updateGameOverState();
     this.updateEffects(delta);
@@ -412,6 +468,11 @@ export class GameScene extends Phaser.Scene {
       }),
     );
     this.registerCleanup(
+      onGameplayCommand(GAMEPLAY_COMMANDS.COMPLETE_BOSS_INTRO, () => {
+        this.completeBossIntro();
+      }),
+    );
+    this.registerCleanup(
       onGameplayCommand(GAMEPLAY_COMMANDS.BLOCK_GAMEPLAY_FOR_POPUP, () => {
         this.blockGameplayForPopup();
       }),
@@ -465,7 +526,6 @@ export class GameScene extends Phaser.Scene {
     this.clearSkillSelectionState();
     useGameUiStore.getState().resetGameUiState();
     this.combatFx?.clear();
-    this.time.paused = false;
     this.sessionPhase = GAME_SESSION_PHASES.PLAYING;
     this.selectedStageId = selectedStageId;
     this.sessionOutro = null;
@@ -531,7 +591,9 @@ export class GameScene extends Phaser.Scene {
       () => this.getSkillRuntimeModifiers()
     );
     if (import.meta.env.DEV && run) {
-      this.timeline = createTimeline(run, arenaBounds, this.enemyController, this.healthPickupPool, this.experienceOrbPool);
+      this.timeline = createTimeline(run, arenaBounds, this.enemyController, this.healthPickupPool, this.experienceOrbPool, () => {
+        this.setBossIntroActive(true);
+      });
     }
     this.waveController = new WaveController(
       this,
@@ -557,6 +619,9 @@ export class GameScene extends Phaser.Scene {
         const popupId = getEnemyPopupId(enemyTypeId);
 
         return showPopupOnce(popupId) !== null || hasSeenPopup(popupId);
+      },
+      () => {
+        this.setBossIntroActive(true);
       },
       clampedStartingWave,
     );
@@ -596,7 +661,6 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.sessionPhase = GAME_SESSION_PHASES.PAUSED;
-    this.time.paused = true;
     emitGameplayEvent(GAMEPLAY_EVENTS.GAME_PAUSED, undefined);
   }
 
@@ -606,7 +670,6 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.sessionPhase = GAME_SESSION_PHASES.PLAYING;
-    this.time.paused = false;
     emitGameplayEvent(GAMEPLAY_EVENTS.GAME_RESUMED, undefined);
   }
 
@@ -624,7 +687,6 @@ export class GameScene extends Phaser.Scene {
     if (offeredAtLevel === undefined) {
       this.clearSkillSelectionState();
       this.sessionPhase = GAME_SESSION_PHASES.PLAYING;
-      this.time.paused = false;
       emitGameplayEvent(GAMEPLAY_EVENTS.SKILL_SELECTION_ENDED, undefined);
       return;
     }
@@ -639,7 +701,6 @@ export class GameScene extends Phaser.Scene {
 
     this.sessionPhase = GAME_SESSION_PHASES.SKILL_SELECT;
     this.levelUpIntroRemainingMs = LEVEL_UP_INTRO_MS;
-    this.time.paused = true;
     // No camera scrolling in this game, so world position == screen position.
     const player = this.getPlayerControllerOrThrow().gameObject;
 
@@ -680,7 +741,6 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.sessionPhase = GAME_SESSION_PHASES.POPUP;
-    this.time.paused = true;
   }
 
   private completePopupDismissal(): void {
@@ -689,7 +749,15 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.sessionPhase = GAME_SESSION_PHASES.PLAYING;
-    this.time.paused = false;
+  }
+
+  private completeBossIntro(): void {
+    if (!this.isBossIntroActive) {
+      return;
+    }
+
+    this.waveController?.finishAnnouncement();
+    this.setBossIntroActive(false);
   }
 
   private returnToMenu(): void {
@@ -718,7 +786,6 @@ export class GameScene extends Phaser.Scene {
     // Also removes the grey game-over filter so the menu is in full colour.
     this.combatFx?.clear();
     this.sessionOutro = null;
-    this.time.paused = false;
     this.sessionPhase = GAME_SESSION_PHASES.IDLE;
     this.selectedStageId = null;
   }
@@ -781,6 +848,7 @@ export class GameScene extends Phaser.Scene {
     const deathDrops = this.enemyController.resolveBulletHits(this.weaponController.bullets);
 
     this.orbitalController?.resolveEnemyHits(this.enemyController, deathDrops);
+    this.enemyController.resolveBossDefeat(deathDrops);
 
     for (const deathDrop of deathDrops) {
       for (
@@ -974,7 +1042,6 @@ export class GameScene extends Phaser.Scene {
     this.arenaRenderer?.destroy();
     this.arenaRenderer = undefined;
     this.arenaBounds = undefined;
-    this.time.paused = false;
     this.clearSkillSelectionState();
     this.sessionOutro = null;
     this.sessionPhase = GAME_SESSION_PHASES.IDLE;
@@ -992,12 +1059,13 @@ export class GameScene extends Phaser.Scene {
 
     this.sessionPhase = nextPhase;
     this.sessionOutro = null;
-    this.time.paused = false;
     this.clearSkillSelectionState();
     this.destroyGameplayControllers();
   }
 
   private destroyGameplayControllers(): void {
+    this.setBossIntroActive(false);
+
     for (
       let controllerIndex = this.gameplayControllers.length - 1;
       controllerIndex >= 0;

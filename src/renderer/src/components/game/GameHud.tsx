@@ -1,19 +1,14 @@
 import { run } from "@/sandbox/runtime";
 import { type CSSProperties, useEffect } from "react";
-import { ComboMeter, DamageVignette, DashMeter } from "./HudEffects";
+import { BossBar, ComboMeter, DamageVignette, DashMeter } from "./HudEffects";
 import { HudPlate } from "./HudPlate";
+import { WaveAnnouncement } from "./WaveAnnouncement";
 import { PLAYER_TEXTURE_URL } from "@/game/config/player-config";
 import { HUD_TOGGLE_KEY_CODE } from "@/game/config/settings-config";
-import { WAVE_ANNOUNCEMENT_DURATION_MS } from "@/game/config/wave-config";
 import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
 import { useSettingsStore } from "@/game/state/use-settings-store";
 import { cn } from "@/lib/utils";
-
-const WAVE_ANNOUNCEMENT_TEXT_SHADOW =
-  "0 0 3px rgba(255,255,255,0.95), 0 0 10px rgba(255,22,54,0.98), 0 0 26px rgba(155,0,22,0.92), 0 0 54px rgba(80,0,8,0.78)";
-const WAVE_ANNOUNCEMENT_ARC_FILTER =
-  "drop-shadow(0 0 3px rgba(255,255,255,0.95)) drop-shadow(0 0 10px rgba(255,22,54,0.98)) drop-shadow(0 0 28px rgba(120,0,14,0.92))";
 
 /** Ship silhouette tinted by the text colour, so it flips with the plate text. */
 const shipIconStyle = {
@@ -28,8 +23,11 @@ export const GameHud = () => {
   const playerHealth = useGameUiStore((state) => state.playerHealth);
   const playerProgression = useGameUiStore((state) => state.playerProgression);
   const wave = useGameUiStore((state) => state.wave);
-  const waveAnnouncement = useGameUiStore((state) => state.waveAnnouncement);
-  const isHudVisible = useSettingsStore((state) => state.isHudVisible);
+  const isHudEnabled = useSettingsStore((state) => state.isHudVisible);
+  const isAnnouncing = useGameUiStore((state) => state.waveAnnouncement.isVisible);
+  // Announcements get the screen to themselves. Enemies only spawn once the
+  // announcement ends, so no health or wave information is missed.
+  const isHudVisible = isHudEnabled && !isAnnouncing;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -55,6 +53,7 @@ export const GameHud = () => {
   return (
     <div className="pointer-events-none absolute inset-0 z-10 text-white">
       <DamageVignette />
+      <WaveAnnouncement />
 
       <div
         aria-hidden={!isHudVisible}
@@ -112,66 +111,10 @@ export const GameHud = () => {
         </section>}
 
         <ComboMeter />
+        <BossBar />
 
         <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/24 to-transparent" />
       </div>
-
-      {waveAnnouncement.isVisible && (
-        <section
-          className="absolute inset-0 grid place-items-center"
-          key={waveAnnouncement.id}
-        >
-          <div
-            className="wave-announcement relative grid w-[min(30rem,calc(100vw-2rem))] place-items-center text-center"
-            style={
-              {
-                "--wave-announcement-duration": `${WAVE_ANNOUNCEMENT_DURATION_MS}ms`,
-              } as CSSProperties
-            }
-          >
-            <svg
-              aria-hidden="true"
-              className="absolute top-2 h-52 w-80 max-w-[74vw] overflow-visible"
-              preserveAspectRatio="none"
-              style={{ filter: WAVE_ANNOUNCEMENT_ARC_FILTER }}
-              viewBox="0 0 320 208"
-            >
-              <path
-                className="fill-none stroke-white"
-                d="M 92 20 C 48 48 32 92 40 148"
-                strokeLinecap="round"
-                strokeWidth="4"
-                vectorEffect="non-scaling-stroke"
-              />
-              <path
-                className="fill-none stroke-white"
-                d="M 228 20 C 272 48 288 92 280 148"
-                strokeLinecap="round"
-                strokeWidth="4"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-            <div
-              className="relative text-3xl font-black uppercase italic tracking-[0.34em] text-white max-md:text-xl"
-              style={{ textShadow: WAVE_ANNOUNCEMENT_TEXT_SHADOW }}
-            >
-              Wave
-            </div>
-            <div
-              className="relative mt-2 font-mono text-[8.5rem] font-black italic leading-[0.78] text-white max-md:text-[5.75rem]"
-              style={{ textShadow: WAVE_ANNOUNCEMENT_TEXT_SHADOW }}
-            >
-              {waveAnnouncement.waveNumber}
-            </div>
-            <div
-              className="relative mt-6 whitespace-nowrap text-5xl font-black uppercase italic tracking-[0.14em] text-white max-md:text-3xl"
-              style={{ textShadow: WAVE_ANNOUNCEMENT_TEXT_SHADOW }}
-            >
-              Incoming !!!
-            </div>
-          </div>
-        </section>
-      )}
     </div>
   );
 };

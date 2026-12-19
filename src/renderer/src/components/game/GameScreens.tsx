@@ -8,7 +8,7 @@ import {
 import { LEVEL_UP_INTRO_MS } from "@/game/config/level-up-config";
 import { RESULT_SCREEN } from "@/game/config/session-outro-config";
 import { cn } from "@/lib/utils";
-import { SCREEN_BACKDROP } from "@/game/config/screen-ui-config";
+import { SCREEN_BACKDROP, SCREEN_SCRIM } from "@/game/config/screen-ui-config";
 import {
   GAME_SESSION_PHASES,
   type GameSessionPhase,
@@ -46,7 +46,7 @@ const BACKDROP_FADE_MS_BY_SCREEN: Partial<Record<OverlayScreen, number>> = {
 };
 
 const screenBackdropStyle = {
-  background: `linear-gradient(rgba(5,7,11,${SCREEN_BACKDROP.SCRIM_OPACITY_TOP}), rgba(5,7,11,${SCREEN_BACKDROP.SCRIM_OPACITY_BOTTOM}))`,
+  background: SCREEN_SCRIM,
   boxShadow: `inset 0 0 ${SCREEN_BACKDROP.SHADOW_BLUR}px rgba(0,0,0,${SCREEN_BACKDROP.SHADOW_OPACITY})`
 } satisfies CSSProperties;
 

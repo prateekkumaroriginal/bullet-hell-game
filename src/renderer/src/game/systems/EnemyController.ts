@@ -4,7 +4,12 @@ import {
   BULLET_HIT_RADIUS,
   BULLET_RICOCHET_RANGE
 } from "../config/bullet-config";
-import { type EnemyDefinition, type EnemyTypeId } from "../config/enemy-config";
+import {
+  getEnemyDefinition,
+  type EnemyDefinition,
+  type EnemyTypeId
+} from "../config/enemy-config";
+import { emitGameplayEvent, GAMEPLAY_EVENTS } from "../events/gameplay-events";
 import {
   PLAYER_BULLET_HURT_RADIUS,
   PLAYER_ENEMY_CONTACT_DAMAGE,
@@ -32,6 +37,11 @@ export class EnemyController implements GameplayController {
   private readonly enemyBulletPool: EnemyBulletPool;
   private readonly attackController: EnemyAttackController;
   private readonly feedback: CombatFeedback;
+  private isBossDefeatPending = false;
+  /** What the HUD boss bar last showed, so it is only told about changes. */
+  private publishedBossSpawnId = 0;
+  private publishedBossHealth = 0;
+  private publishedBossPhaseIndex = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -40,7 +50,18 @@ export class EnemyController implements GameplayController {
     feedback: CombatFeedback
   ) {
     this.feedback = feedback;
-    this.enemyPool = new EnemyPool(scene, arenaBounds, getPlayer, feedback);
+    this.enemyPool = new EnemyPool(
+      scene,
+      arenaBounds,
+      getPlayer,
+      feedback,
+      (boss) => {
+        // A phase change wipes the screen: the new phase starts clean, and
+        // the player is not punished for bullets from a pattern that ended.
+        this.enemyBulletPool.clear();
+        feedback.bossPhaseChanged(boss.x, boss.y, boss.typeId, boss.radius);
+      }
+    );
     this.enemyBulletPool = new EnemyBulletPool(scene, arenaBounds);
     this.attackController = new EnemyAttackController(
       this.enemyBulletPool,
@@ -75,6 +96,7 @@ export class EnemyController implements GameplayController {
     this.enemyPool.update(delta);
     this.attackController.update(delta, this.enemyPool.active);
     this.enemyBulletPool.update(delta);
+    this.publishBossState();
   }
 
   resolveBulletHits(bulletPool: BulletPool): EnemyDeathDrop[] {
@@ -123,11 +145,10 @@ export class EnemyController implements GameplayController {
           bulletPool.deactivate(bullet);
         }
 
-        const deathDrop = this.enemyPool.damageActive(enemyIndex, bullet.damage);
-
-        if (deathDrop) {
-          deathDrops.push(deathDrop);
-        }
+        this.collectDeathDrop(
+          this.enemyPool.damageActive(enemyIndex, bullet.damage),
+          deathDrops
+        );
 
         break;
       }
@@ -168,13 +189,78 @@ export class EnemyController implements GameplayController {
       }
 
       enemy.contactHitCooldownRemainingMs = hitCooldownMs;
-
-      const deathDrop = this.enemyPool.damageActive(enemyIndex, damage);
-
-      if (deathDrop) {
-        deathDrops.push(deathDrop);
-      }
+      this.collectDeathDrop(
+        this.enemyPool.damageActive(enemyIndex, damage),
+        deathDrops
+      );
     }
+  }
+
+  /**
+   * Call once per frame after every damage source has been resolved. When a
+   * boss died this frame, the fight is over: its bullets vanish and whatever
+   * escorts are left go down with it, adding their drops to `deathDrops`.
+   *
+   * It is a separate step because the damage loops walk the enemy list, and
+   * emptying that list in the middle of a loop would corrupt it.
+   */
+  resolveBossDefeat(deathDrops: EnemyDeathDrop[]): void {
+    if (!this.isBossDefeatPending) {
+      return;
+    }
+
+    this.isBossDefeatPending = false;
+    this.enemyBulletPool.clear();
+    this.enemyPool.killAllActive(deathDrops);
+  }
+
+  private collectDeathDrop(
+    deathDrop: EnemyDeathDrop | undefined,
+    deathDrops: EnemyDeathDrop[]
+  ): void {
+    if (!deathDrop) {
+      return;
+    }
+
+    deathDrops.push(deathDrop);
+
+    if (deathDrop.wasBoss) {
+      this.isBossDefeatPending = true;
+    }
+  }
+
+  /** Tells the HUD about the boss, but only when something it shows changed. */
+  private publishBossState(): void {
+    const boss = this.enemyPool.activeBoss;
+
+    if (!boss) {
+      if (this.publishedBossSpawnId !== 0) {
+        this.publishedBossSpawnId = 0;
+        emitGameplayEvent(GAMEPLAY_EVENTS.BOSS_CHANGED, null);
+      }
+
+      return;
+    }
+
+    if (
+      boss.spawnId === this.publishedBossSpawnId &&
+      boss.health === this.publishedBossHealth &&
+      boss.bossPhaseIndex === this.publishedBossPhaseIndex
+    ) {
+      return;
+    }
+
+    this.publishedBossSpawnId = boss.spawnId;
+    this.publishedBossHealth = boss.health;
+    this.publishedBossPhaseIndex = boss.bossPhaseIndex;
+    emitGameplayEvent(GAMEPLAY_EVENTS.BOSS_CHANGED, {
+      enemyTypeId: boss.typeId,
+      name: getEnemyDefinition(boss.typeId).name,
+      health: Math.max(0, boss.health),
+      maxHealth: boss.maxHealth,
+      phaseNumber: boss.bossPhaseIndex + 1,
+      phaseCount: boss.bossPhases?.length ?? 1
+    });
   }
 
   /**

@@ -4,8 +4,10 @@ import {
   COMBO_MIN_DISPLAY_COUNT
 } from "@/game/config/combo-config";
 import { PLAYER_DASH_KEY_LABEL } from "@/game/config/player-config";
-import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
-import { useGameUiStore } from "@/game/state/use-game-ui-store";
+import {
+  selectIsGameTimeRunning,
+  useGameUiStore
+} from "@/game/state/use-game-ui-store";
 import { HudPlate } from "./HudPlate";
 
 const LOW_HEALTH_RATIO = 0.3;
@@ -46,6 +48,40 @@ export const ComboMeter = () => {
 };
 
 /**
+ * The boss's health, top centre. It only renders while a boss is in the arena
+ * and only updates when the boss is hit or changes phase.
+ */
+export const BossBar = () => {
+  const boss = useGameUiStore((state) => state.boss);
+
+  if (!boss) {
+    return null;
+  }
+
+  return (
+    <section
+      aria-label="Boss status"
+      className="absolute inset-x-0 top-7 flex justify-center"
+    >
+      <HudPlate
+        anchor="start"
+        fill={boss.maxHealth > 0 ? boss.health / boss.maxHealth : 0}
+        label={boss.name}
+        size="small"
+        tone="boss"
+        valueText={`${boss.health} of ${boss.maxHealth}, phase ${boss.phaseNumber} of ${boss.phaseCount}`}
+      >
+        <span>{boss.name}</span>
+        <span className="hud-plate__spacer" />
+        <span>
+          Phase {boss.phaseNumber} / {boss.phaseCount}
+        </span>
+      </HudPlate>
+    </section>
+  );
+};
+
+/**
  * Dash readiness. Phaser sends one event per dash; the refill is a CSS
  * animation of the plate's fill, restarted by React's `key`. The animation is
  * held whenever the game is not running, so it stays in step with the real
@@ -54,9 +90,7 @@ export const ComboMeter = () => {
 export const DashMeter = () => {
   const useCount = useGameUiStore((state) => state.dash.useCount);
   const cooldownMs = useGameUiStore((state) => state.dash.cooldownMs);
-  const isRunning = useGameUiStore(
-    (state) => state.gameSession.phase === GAME_SESSION_PHASES.PLAYING
-  );
+  const isRunning = useGameUiStore(selectIsGameTimeRunning);
 
   return (
     <div

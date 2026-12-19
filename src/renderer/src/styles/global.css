@@ -7,6 +7,7 @@
 @import "@fontsource/chakra-petch/700.css";
 @import "@fontsource/chakra-petch/700-italic.css";
 @import "@fontsource/anton/400.css";
+@import "./wave-announcement.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -148,112 +149,6 @@ html {
   }
 }
 
-@keyframes wave-announcement-visibility {
-  0% {
-    opacity: 0;
-  }
-  14% {
-    opacity: 1;
-  }
-  75% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes wave-announcement-scale {
-  0% {
-    transform: scale(0.76);
-  }
-  4% {
-    transform: scale(0.93);
-  }
-  8% {
-    transform: scale(1.02);
-  }
-  11% {
-    transform: scale(1.065);
-  }
-  14% {
-    transform: scale(var(--wave-announcement-max-scale));
-  }
-  17.8% {
-    transform: scale(1.075);
-  }
-  21.6% {
-    transform: scale(1.065);
-  }
-  25.4% {
-    transform: scale(1.055);
-  }
-  29.25% {
-    transform: scale(var(--wave-announcement-rest-scale));
-  }
-  33.1% {
-    transform: scale(1.055);
-  }
-  36.9% {
-    transform: scale(1.065);
-  }
-  40.7% {
-    transform: scale(1.075);
-  }
-  44.5% {
-    transform: scale(var(--wave-announcement-max-scale));
-  }
-  48.3% {
-    transform: scale(1.075);
-  }
-  52.1% {
-    transform: scale(1.065);
-  }
-  55.9% {
-    transform: scale(1.055);
-  }
-  59.75% {
-    transform: scale(var(--wave-announcement-rest-scale));
-  }
-  63.6% {
-    transform: scale(1.055);
-  }
-  67.4% {
-    transform: scale(1.065);
-  }
-  71.2% {
-    transform: scale(1.075);
-  }
-  75% {
-    transform: scale(var(--wave-announcement-max-scale));
-  }
-  81.5% {
-    transform: scale(1.095);
-  }
-  88% {
-    transform: scale(1.1);
-  }
-  94% {
-    transform: scale(1.11);
-  }
-  100% {
-    transform: scale(1.12);
-  }
-}
-
-.wave-announcement {
-  --wave-announcement-max-scale: 1.08;
-  --wave-announcement-rest-scale: 1.05;
-  backface-visibility: hidden;
-  transform-origin: center;
-  will-change: opacity, transform;
-  animation:
-    wave-announcement-visibility var(--wave-announcement-duration)
-      cubic-bezier(0.45, 0, 0.2, 1) both,
-    wave-announcement-scale var(--wave-announcement-duration)
-      linear both;
-}
-
 @keyframes tutorial-popup-modal-enter {
   0% {
     filter: blur(var(--tutorial-popup-modal-enter-blur));
@@ -334,26 +229,6 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  @keyframes wave-announcement-visibility {
-    0% {
-      opacity: 0;
-    }
-    14%,
-    75% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 0;
-    }
-  }
-
-  @keyframes wave-announcement-scale {
-    0%,
-    100% {
-      transform: scale(1);
-    }
-  }
-
   .tutorial-popup-modal-enter[data-state="open"],
   .tutorial-popup-modal-enter[data-state="closed"],
   .tutorial-popup-modal-overlay,
@@ -582,6 +457,10 @@ html {
   --enemy-glow: rgb(61 107 255 / 0.55);
 }
 
+.archive-enemy[data-enemy="warden"] {
+  --enemy-glow: rgb(255 45 61 / 0.55);
+}
+
 /* Short and never fully invisible, so the new entry reads on the first frame. */
 .archive-detail {
   animation: archive-detail-in 120ms ease-out both;
@@ -650,6 +529,13 @@ html {
 
 .hud-plate[data-tone="wave"] {
   --hud-plate-accent: var(--game-danger);
+}
+
+.hud-plate[data-tone="boss"] {
+  --hud-plate-accent: var(--game-danger);
+  --hud-plate-width: min(28rem, 34vw);
+  --hud-plate-height: 1.9rem;
+  font-size: 0.8rem;
 }
 
 .hud-plate[data-tone="dash"] {
