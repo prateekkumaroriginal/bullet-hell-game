@@ -31,6 +31,7 @@ export class EnemyController implements GameplayController {
   private readonly enemyPool: EnemyPool;
   private readonly enemyBulletPool: EnemyBulletPool;
   private readonly attackController: EnemyAttackController;
+  private readonly feedback: CombatFeedback;
 
   constructor(
     scene: Phaser.Scene,
@@ -38,6 +39,7 @@ export class EnemyController implements GameplayController {
     getPlayer: () => PlayerGameObject,
     feedback: CombatFeedback
   ) {
+    this.feedback = feedback;
     this.enemyPool = new EnemyPool(scene, arenaBounds, getPlayer, feedback);
     this.enemyBulletPool = new EnemyBulletPool(scene, arenaBounds);
     this.attackController = new EnemyAttackController(
@@ -132,6 +134,47 @@ export class EnemyController implements GameplayController {
     }
 
     return deathDrops;
+  }
+
+  /**
+   * Damages every solid enemy touching the circle, at most once per
+   * `hitCooldownMs` for each enemy. Used by hazards that linger, such as orbit
+   * drones, which would otherwise hit on every frame of contact.
+   */
+  resolveContactHits(
+    x: number,
+    y: number,
+    radius: number,
+    damage: number,
+    hitCooldownMs: number,
+    deathDrops: EnemyDeathDrop[]
+  ): void {
+    const enemies = this.enemyPool.active;
+
+    for (let enemyIndex = enemies.length - 1; enemyIndex >= 0; enemyIndex -= 1) {
+      const enemy = enemies[enemyIndex];
+
+      if (enemy.isSpawning || enemy.contactHitCooldownRemainingMs > 0) {
+        continue;
+      }
+
+      const hitDistance = enemy.radius + radius;
+
+      if (
+        Phaser.Math.Distance.Squared(x, y, enemy.x, enemy.y) >
+        hitDistance * hitDistance
+      ) {
+        continue;
+      }
+
+      enemy.contactHitCooldownRemainingMs = hitCooldownMs;
+
+      const deathDrop = this.enemyPool.damageActive(enemyIndex, damage);
+
+      if (deathDrop) {
+        deathDrops.push(deathDrop);
+      }
+    }
   }
 
   /**

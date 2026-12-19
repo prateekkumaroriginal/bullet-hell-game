@@ -27,7 +27,8 @@ export const SKILL_STAT_IDS = {
   PROJECTILE_COUNT_BONUS: "projectileCountBonus",
   BULLET_PIERCE_COUNT: "bulletPierceCount",
   BURST_COUNT_BONUS: "burstCountBonus",
-  BULLET_RICOCHET_COUNT: "bulletRicochetCount"
+  BULLET_RICOCHET_COUNT: "bulletRicochetCount",
+  ORBITAL_COUNT: "orbitalCount"
 } as const;
 
 export type SkillStatId = (typeof SKILL_STAT_IDS)[keyof typeof SKILL_STAT_IDS];
@@ -105,6 +106,12 @@ export const SKILL_STAT_DEFINITIONS = {
     baseValue: 0,
     format: SKILL_STAT_FORMATS.FLAT,
     label: "ricochet"
+  },
+  /** Drones circling the ship. */
+  [SKILL_STAT_IDS.ORBITAL_COUNT]: {
+    baseValue: 0,
+    format: SKILL_STAT_FORMATS.FLAT,
+    label: "drone"
   }
 } as const satisfies Record<SkillStatId, SkillStatDefinition>;
 
@@ -213,6 +220,14 @@ export const SKILL_DEFINITIONS = [
     detail: "Hits jump through tight groups.",
     pickupMessage: "Bullets now bounce to one more nearby enemy after a hit. Targets that stand too far apart are out of reach.",
     effects: [{ stat: SKILL_STAT_IDS.BULLET_RICOCHET_COUNT, perRank: 1 }]
+  },
+  {
+    id: SKILL_IDS.ORBIT_DRONES,
+    name: "Orbit Drones",
+    summary: "A drone circles your ship.",
+    detail: "It shreds whatever gets close.",
+    pickupMessage: "A drone now circles your ship and damages enemies it touches. It does not stop bullets.",
+    effects: [{ stat: SKILL_STAT_IDS.ORBITAL_COUNT, perRank: 1 }]
   }
 ] as const satisfies readonly SkillDefinition[];
 

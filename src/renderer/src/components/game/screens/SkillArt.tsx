@@ -177,6 +177,30 @@ const SKILL_ART_BY_ID = {
       <path d="M66.2 83.4 60.4 79.3 58.1 86.0 57.0 79.0 50.6 82.2 54.7 76.4 48.0 74.1 55.0 73.0 51.8 66.6 57.6 70.7 59.9 64.0 61.0 71.0 67.4 67.8 63.3 73.6 70.0 75.9 63.0 77.0z" fill={LIGHT} />
       <g transform="translate(40 40) rotate(-35) scale(0.42) translate(0 15)">{BULLET}</g>
     </>
+  ),
+  // A ship core with three drones on a tilted orbit.
+  [SKILL_IDS.ORBIT_DRONES]: (
+    <>
+      <ellipse
+        cx="60"
+        cy="60"
+        fill="none"
+        opacity="0.6"
+        rx="52"
+        ry="26"
+        stroke="currentColor"
+        strokeDasharray="6 7"
+        strokeWidth="4"
+        transform="rotate(-24 60 60)"
+      />
+      <path d="M60 30 80 78 60 68 40 78z" fill={LIGHT} />
+      <path d="M60 30v38" stroke={INK} strokeWidth="3" />
+      <circle cx="14" cy="80" fill="currentColor" r="11" />
+      <circle cx="14" cy="80" fill={LIGHT} r="4" />
+      <circle cx="106" cy="40" fill="currentColor" r="11" />
+      <circle cx="106" cy="40" fill={LIGHT} r="4" />
+      <circle cx="84" cy="96" fill="currentColor" r="8" />
+    </>
   )
 } as const satisfies Record<SkillId, ReactNode>;
 

@@ -17,7 +17,8 @@ export const SKILL_IDS = {
   SPREAD_SHOT: "spreadShot",
   PIERCING_ROUNDS: "piercingRounds",
   REPEATER: "repeater",
-  RICOCHET_ROUNDS: "ricochetRounds"
+  RICOCHET_ROUNDS: "ricochetRounds",
+  ORBIT_DRONES: "orbitDrones"
 } as const;
 
 export type SkillId = (typeof SKILL_IDS)[keyof typeof SKILL_IDS];
