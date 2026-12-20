@@ -11,9 +11,11 @@ import { FX_DEPTHS, RETICLE_FX } from "../config/fx-config";
 import { PLAYER_SPRITE_FORWARD_ROTATION_OFFSET_RADIANS } from "../config/player-config";
 import { type GameplayController } from "./GameplayController";
 import { type PlayerGameObject } from "./PlayerController";
+import { getPointerArenaPosition } from "./arena-view";
 
 export class AimController implements GameplayController {
   private readonly aimDirection = new Phaser.Math.Vector2();
+  private readonly aimPoint = new Phaser.Math.Vector2();
   private readonly aimGuide: Phaser.GameObjects.Graphics;
 
   constructor(
@@ -53,9 +55,9 @@ export class AimController implements GameplayController {
 
   updateAimDirection(): void {
     const player = this.getPlayer();
-    const pointer = this.scene.input.activePointer;
 
-    this.aimDirection.set(pointer.worldX - player.x, pointer.worldY - player.y);
+    getPointerArenaPosition(this.scene, this.aimPoint);
+    this.aimDirection.set(this.aimPoint.x - player.x, this.aimPoint.y - player.y);
   }
 
   /**
@@ -64,9 +66,7 @@ export class AimController implements GameplayController {
    * object as the aim dots, so it costs no extra game objects.
    */
   private drawReticle(): void {
-    const pointer = this.scene.input.activePointer;
-    const x = pointer.worldX;
-    const y = pointer.worldY;
+    const { x, y } = this.aimPoint;
     const innerTick = RETICLE_FX.RADIUS - RETICLE_FX.TICK_GAP;
     const outerTick = RETICLE_FX.RADIUS + RETICLE_FX.TICK_LENGTH;
 

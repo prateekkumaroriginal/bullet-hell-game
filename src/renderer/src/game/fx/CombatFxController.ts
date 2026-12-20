@@ -375,7 +375,7 @@ export class CombatFxController implements CombatFeedback {
       RING_FX_PRESETS.ENEMY_DEATH,
       sizeScale
     );
-    this.scene.cameras.main.shake(
+    this.shakeArena(
       CAMERA_SHAKE.ENEMY_DEATH_MS,
       isLarge
         ? CAMERA_SHAKE.LARGE_ENEMY_DEATH_INTENSITY
@@ -409,7 +409,7 @@ export class CombatFxController implements CombatFeedback {
       sizeScale
     );
     this.playBloom(x, y, ENEMY_FX_PALETTES[typeId].secondary);
-    this.scene.cameras.main.shake(
+    this.shakeArena(
       CAMERA_SHAKE.BOSS_PHASE_MS,
       CAMERA_SHAKE.BOSS_PHASE_INTENSITY,
       true
@@ -451,7 +451,7 @@ export class CombatFxController implements CombatFeedback {
     }
 
     this.playBloom(x, y, BOSS_FX.DEATH_FLASH_COLOR);
-    this.scene.cameras.main.shake(
+    this.shakeArena(
       CAMERA_SHAKE.BOSS_DEATH_MS,
       CAMERA_SHAKE.BOSS_DEATH_INTENSITY,
       true
@@ -466,7 +466,7 @@ export class CombatFxController implements CombatFeedback {
     this.playerDamageEmitter.explode(PLAYER_FX.DAMAGE_PARTICLE_COUNT, x, y);
     this.playRing(x, y, PLAYER_FX.DAMAGE_COLOR, RING_FX_PRESETS.PLAYER_DAMAGE);
     // `force: true` lets a hit interrupt a smaller kill shake already running.
-    this.scene.cameras.main.shake(
+    this.shakeArena(
       CAMERA_SHAKE.PLAYER_DAMAGE_MS,
       CAMERA_SHAKE.PLAYER_DAMAGE_INTENSITY,
       true
@@ -522,7 +522,7 @@ export class CombatFxController implements CombatFeedback {
     this.deathFlashEmitter.explode(1, x, y);
     this.playBloom(x, y, PLAYER_FX.DAMAGE_COLOR);
     this.debrisEmitter.explode(GAME_OVER_OUTRO.DEBRIS_PARTICLE_COUNT, x, y);
-    this.scene.cameras.main.shake(
+    this.shakeArena(
       GAME_OVER_OUTRO.SHAKE_MS,
       GAME_OVER_OUTRO.SHAKE_INTENSITY,
       true
@@ -556,6 +556,17 @@ export class CombatFxController implements CombatFeedback {
         Phaser.Math.Linear(1, GAME_OVER_OUTRO.DESATURATED_BRIGHTNESS, amount),
         true
       );
+  }
+
+  /**
+   * Phaser scales a shake by the camera's size and again by its zoom, both of
+   * which grow with the window. Dividing them out moves the arena by the same
+   * share of the picture in every window.
+   */
+  private shakeArena(durationMs: number, intensity: number, force = false): void {
+    const camera = this.scene.cameras.main;
+
+    camera.shake(durationMs, intensity / (camera.zoom * camera.zoom), force);
   }
 
   /** A soft coloured glow that swells and fades; a gentler stand-in for a ring. */

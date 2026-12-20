@@ -7,8 +7,8 @@ import {
   PLAYER_MAX_HEALTH,
   PLAYER_MOVE_SPEED,
   PLAYER_RADIUS,
-  PLAYER_START_X,
-  PLAYER_START_Y,
+  PLAYER_START_X_RATIO,
+  PLAYER_START_Y_RATIO,
   PLAYER_TEXTURE_KEY,
 } from "../config/player-config";
 import { FX_DEPTHS, PLAYER_FX } from "../config/fx-config";
@@ -20,6 +20,7 @@ import {
 } from "../events/gameplay-events";
 import { ArenaBounds } from "./ArenaBounds";
 import { type GameplayController } from "./GameplayController";
+import { getPointerArenaPosition } from "./arena-view";
 import { type SkillRuntimeModifiers } from "../config/skill-config";
 
 type MovementKeys = {
@@ -76,8 +77,8 @@ export class PlayerController implements GameplayController {
       this.currentMaxHealth,
     );
     this.player = scene.add.image(
-      PLAYER_START_X,
-      PLAYER_START_Y,
+      arenaBounds.width * PLAYER_START_X_RATIO,
+      arenaBounds.height * PLAYER_START_Y_RATIO,
       PLAYER_TEXTURE_KEY,
     );
     this.player.setDisplaySize(PLAYER_DISPLAY_SIZE, PLAYER_DISPLAY_SIZE);
@@ -190,6 +191,17 @@ export class PlayerController implements GameplayController {
     this.player.setPosition(clampedPosition.x, clampedPosition.y);
   }
 
+  /** Brings the ship back inside after the arena changed shape. */
+  keepInArena(): void {
+    const { x, y } = this.arenaBounds.clampCircle(
+      this.player.x,
+      this.player.y,
+      PLAYER_RADIUS
+    );
+
+    this.player.setPosition(x, y);
+  }
+
   takeDamage(damageAmount: number): void {
     if (!this.canTakeDamage) {
       return;
@@ -279,9 +291,7 @@ export class PlayerController implements GameplayController {
     if (this.movement.lengthSq() > 0) {
       this.dashDirection.copy(this.movement).normalize();
     } else {
-      const pointer = this.scene.input.activePointer;
-
-      this.dashDirection.set(pointer.x - this.player.x, pointer.y - this.player.y);
+      getPointerArenaPosition(this.scene, this.dashDirection).subtract(this.player);
 
       if (this.dashDirection.lengthSq() === 0) {
         this.dashDirection.set(0, -1);

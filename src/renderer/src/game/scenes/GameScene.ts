@@ -69,6 +69,7 @@ import { PlayerProgressionController } from "../systems/PlayerProgressionControl
 import { SkillController, type SkillChoice } from "../systems/SkillController";
 import { WaveController } from "../systems/WaveController";
 import { WeaponController } from "../systems/WeaponController";
+import { fitCameraToArena } from "../systems/arena-view";
 
 /** Phases that stop Phaser's timers, so waves and spawns wait. */
 const CLOCK_STOPPED_PHASES: ReadonlySet<GameSessionPhase> = new Set([
@@ -287,7 +288,8 @@ export class GameScene extends Phaser.Scene {
     this.registerEnemyAnimations();
     useGameUiStore.getState().resetGameUiState();
     this.registerCleanup(bindGameUiStoreToGameplayEvents());
-    this.arenaBounds = new ArenaBounds(this);
+    this.arenaBounds = new ArenaBounds();
+    this.handleResize();
     this.arenaRenderer = new ArenaRenderer(this, this.arenaBounds);
     this.combatFx = new CombatFxController(this);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this);
@@ -709,15 +711,16 @@ export class GameScene extends Phaser.Scene {
 
     this.sessionPhase = GAME_SESSION_PHASES.SKILL_SELECT;
     this.levelUpIntroRemainingMs = LEVEL_UP_INTRO_MS;
-    // No camera scrolling in this game, so world position == screen position.
+    // The arena fills the window, so a share of one is the same share of the other.
     const player = this.getPlayerControllerOrThrow().gameObject;
+    const arenaBounds = this.getArenaBoundsOrThrow();
 
     emitGameplayEvent(GAMEPLAY_EVENTS.SKILL_SELECTION_STARTED, {
       offeredAtLevel,
       choices: this.activeSkillChoices,
       origin: {
-        xRatio: player.x / this.scale.width,
-        yRatio: player.y / this.scale.height
+        xRatio: player.x / arenaBounds.width,
+        yRatio: player.y / arenaBounds.height
       }
     });
   }
@@ -1124,8 +1127,19 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handleResize(): void {
-    this.cameras.main.setSize(this.scale.width, this.scale.height);
+    const { width, height } = this.scale;
+
+    // A window can briefly report no size, for example while it is minimised.
+    if (width <= 0 || height <= 0) {
+      return;
+    }
+
+    const arenaBounds = this.getArenaBoundsOrThrow();
+
+    arenaBounds.matchShape(width, height);
+    fitCameraToArena(this, arenaBounds);
     this.arenaRenderer?.draw();
+    this.playerController?.keepInArena();
   }
 
   private getPlayerControllerOrThrow(): PlayerController {

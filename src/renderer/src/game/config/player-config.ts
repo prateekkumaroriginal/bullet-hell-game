@@ -1,7 +1,8 @@
 import playerSpaceshipUrl from "../../../../../assets/spaceship.png?url";
 
-export const PLAYER_START_X = 640;
-export const PLAYER_START_Y = 560;
+/** Where the ship starts, as a share of the arena: centred, near the bottom. */
+export const PLAYER_START_X_RATIO = 0.5;
+export const PLAYER_START_Y_RATIO = 0.78;
 export const PLAYER_SIZE = 28;
 export const PLAYER_RADIUS = PLAYER_SIZE / 2;
 /** Enemy bullets only hit this small core of the ship, not the full body. */

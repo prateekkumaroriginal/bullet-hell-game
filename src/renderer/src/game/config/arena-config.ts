@@ -1,3 +1,12 @@
+/**
+ * The window size the game is tuned for, where one arena unit is one window
+ * pixel. Other windows get the same amount of room in their own shape.
+ */
+export const ARENA_BASE_WIDTH = 1512;
+export const ARENA_BASE_HEIGHT = 949;
+/** How much room the arena holds, whatever its shape. See `ArenaBounds`. */
+export const ARENA_AREA = ARENA_BASE_WIDTH * ARENA_BASE_HEIGHT;
+
 export const ARENA_BORDER_COLOR = 0x8a96a6;
 export const ARENA_BORDER_ALPHA = 0.28;
 export const ARENA_BORDER_WIDTH = 2;

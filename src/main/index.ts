@@ -1,6 +1,8 @@
 import { app, BrowserWindow } from "electron";
 import { join } from "node:path";
+import { installAppMenu } from "./app-menu";
 import {
+  ELECTRON_PAGE_ZOOM_FACTOR,
   ELECTRON_WINDOW_HEIGHT,
   ELECTRON_WINDOW_MIN_HEIGHT,
   ELECTRON_WINDOW_MIN_WIDTH,
@@ -30,6 +32,12 @@ const createMainWindow = (): void => {
     mainWindow.show();
   });
 
+  // Chromium remembers a page's zoom between launches, so clear a zoom saved
+  // by an older version of the game.
+  mainWindow.webContents.on("did-navigate", () => {
+    mainWindow.webContents.setZoomFactor(ELECTRON_PAGE_ZOOM_FACTOR);
+  });
+
   if (process.env.ELECTRON_RENDERER_URL) {
     void mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL);
     return;
@@ -43,6 +51,7 @@ void app.whenReady().then(async () => {
     const { registerScenarios } = await import("./ipc/scenarios");
     registerScenarios();
   }
+  installAppMenu();
   registerAppIpcHandlers();
   registerActiveRunSaveIpcHandlers();
   registerProfileSaveIpcHandlers();
