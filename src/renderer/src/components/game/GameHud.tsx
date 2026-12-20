@@ -81,9 +81,9 @@ export const GameHud = () => {
             label="Experience"
             size="small"
             tone="experience"
-            valueText={`Level ${playerProgression.level}, ${playerProgression.experience} of ${playerProgression.experienceToNextLevel} experience`}
+            valueText={`Rank ${playerProgression.level}, ${playerProgression.experience} of ${playerProgression.experienceToNextLevel} experience`}
           >
-            <span>LV {playerProgression.level} · XP</span>
+            <span>RANK {playerProgression.level} · XP</span>
           </HudPlate>
           <DashMeter />
         </section>

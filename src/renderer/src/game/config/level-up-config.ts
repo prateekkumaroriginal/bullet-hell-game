@@ -3,7 +3,7 @@
  *
  * Both sides of the app read this one value so they stay in step:
  * - Phaser swells the ship over this long (the rest of the world is frozen).
- * - React shows the warp streaks and "LV n" for this long before the cards
+ * - React shows the warp streaks and "RANK n" for this long before the cards
  *   fly out of the ship.
  */
 export const LEVEL_UP_INTRO_MS = 1100;

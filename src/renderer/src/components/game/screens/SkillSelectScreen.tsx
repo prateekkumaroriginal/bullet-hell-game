@@ -222,7 +222,7 @@ export const SkillSelectScreen = () => {
           className="level-up-title"
           key={`title-${skillSelection.offeredAtLevel}`}
         >
-          LEVEL {skillSelection.offeredAtLevel}
+          RANK {skillSelection.offeredAtLevel}
         </ScreenTitle>
 
         <div
