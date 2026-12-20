@@ -92,7 +92,7 @@ export const ScreenMenuGrid = ({
 );
 
 /** Hovering a menu item focuses it, so mouse and keyboard share one highlight. */
-const focusHoveredItem = (event: MouseEvent<HTMLElement>): void => {
+export const focusHoveredItem = (event: MouseEvent<HTMLElement>): void => {
   // Tick only when the highlight actually moves, not on every re-entry.
   if (document.activeElement !== event.currentTarget) {
     playUiFocusSound();
@@ -173,6 +173,12 @@ export const ScreenControlRow = ({
 };
 
 function handleScreenNavigationKeyDown(event: KeyboardEvent<HTMLElement>): void {
+  // Holding confirm through a screen change must not activate the next menu.
+  if (event.repeat && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    return;
+  }
+
   if (!MENU_NAVIGATION_KEYS.has(event.key)) {
     return;
   }

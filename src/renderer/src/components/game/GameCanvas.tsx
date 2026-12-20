@@ -13,6 +13,10 @@ export const GameCanvas = () => {
     (state) => state.gameSession.phase === GAME_SESSION_PHASES.PLAYING
   );
 
+  const isStageMapOpen = useGameUiStore(
+    (state) => state.gameSession.phase === GAME_SESSION_PHASES.STAGE_SELECT
+  );
+
   useEffect(() => {
     if (!containerRef.current || gameRef.current) {
       return;
@@ -28,6 +32,18 @@ export const GameCanvas = () => {
       gameRef.current = null;
     };
   }, []);
+
+  // The map covers the whole arena. Only resume a loop we put to sleep.
+  useEffect(() => {
+    const game = gameRef.current;
+    if (!isStageMapOpen || !game?.loop.running) return;
+    game.loop.sleep();
+    return () => {
+      if (gameRef.current !== game || game.loop.running) return;
+      game.loop.resetDelta();
+      game.loop.wake();
+    };
+  }, [isStageMapOpen]);
 
   return (
     <div

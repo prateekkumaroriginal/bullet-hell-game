@@ -1,3 +1,5 @@
+import { preload } from "react-dom";
+import { STAGE_ART, STAGE_SKY } from "@/game/config/stage-select-config";
 import { SilverOrbit } from "./screens/orbit/SilverOrbit";
 import "./screens/orbit/main-menu.css";
 import { type CSSProperties, useEffect } from "react";
@@ -159,6 +161,13 @@ export const GameScreens = () => {
     gamePhase === GAME_SESSION_PHASES.ARCHIVE;
   const ActiveScreen = SCREEN_COMPONENTS[activeScreen];
 
+  if (activeScreen === OVERLAY_SCREENS.MAIN) {
+    preload(STAGE_SKY, { as: "image" });
+    for (const { planet } of Object.values(STAGE_ART)) {
+      preload(planet, { as: "image" });
+    }
+  }
+
   return (
     <div
       className="absolute inset-0 overflow-hidden text-zinc-100"
@@ -171,7 +180,7 @@ export const GameScreens = () => {
         isBlurred={BLURRED_BACKDROP_SCREENS.has(phaseScreen)}
         key={phaseScreen}
       />
-      {showOrbit && <SilverOrbit />}
+      {showOrbit && <SilverOrbit paused={gamePhase === GAME_SESSION_PHASES.STAGE_SELECT} />}
       <ActiveScreen />
     </div>
   );

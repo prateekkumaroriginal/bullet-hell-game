@@ -1,10 +1,18 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { MILLISECONDS_PER_SECOND } from "@/game/config/time-config";
 import { ORBIT } from "./orbit-config";
 import { createOrbitRenderer } from "./orbit-renderer";
 
-export function SilverOrbit() {
+export function SilverOrbit({ paused }: { paused: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const syncVisibility = useRef<(() => void) | null>(null);
+
+  // Keep the context and shaders, but submit no frames under the stage map.
+  // Redraw before the returning menu paints, even after a hidden resize.
+  useLayoutEffect(() => {
+    syncVisibility.current?.();
+  }, [paused]);
+
   useEffect(() => {
     const canvas = ref.current;
     const host = canvas?.parentElement;
@@ -20,7 +28,7 @@ export function SilverOrbit() {
       y = 0;
     let lost = false;
     const render = (now: number) => {
-      if (document.hidden || lost) return;
+      if (canvas.hidden || document.hidden || lost) return;
       const delta = Math.min(now - previous, ORBIT.maxDeltaMs);
       if (!renderer || !previous || delta >= ORBIT.frameMs) {
         try {
@@ -54,9 +62,10 @@ export function SilverOrbit() {
     const restart = () => {
       cancelAnimationFrame(frame);
       previous = 0;
-      if (!document.hidden && !lost) frame = requestAnimationFrame(render);
+      if (!canvas.hidden && !document.hidden && !lost) frame = requestAnimationFrame(render);
     };
     const resize = () => {
+      if (canvas.hidden) return;
       const width = host.clientWidth,
         height = host.clientHeight;
       if (!width || !height) return;
@@ -65,11 +74,16 @@ export function SilverOrbit() {
         ORBIT.maxWidth / width,
         ORBIT.maxHeight / height
       );
-      canvas.width = Math.round(width * scale);
-      canvas.height = Math.round(height * scale);
-      restart();
+      const nextWidth = Math.round(width * scale);
+      const nextHeight = Math.round(height * scale);
+      if (!renderer || canvas.width !== nextWidth || canvas.height !== nextHeight) {
+        canvas.width = nextWidth;
+        canvas.height = nextHeight;
+        restart();
+      }
     };
     const move = (event: PointerEvent) => {
+      if (canvas.hidden) return;
       const rect = host.getBoundingClientRect();
       pointerX = (2 * (event.clientX - rect.left)) / rect.width - 1;
       pointerY = (2 * (event.clientY - rect.top)) / rect.height - 1;
@@ -88,6 +102,12 @@ export function SilverOrbit() {
       lost = false;
       restart();
     };
+    syncVisibility.current = () => {
+      resize();
+      cancelAnimationFrame(frame);
+      previous = 0;
+      if (!canvas.hidden) render(performance.now());
+    };
     const observer = new ResizeObserver(resize);
     observer.observe(host);
     host.addEventListener("pointermove", move);
@@ -98,6 +118,7 @@ export function SilverOrbit() {
     canvas.addEventListener("webglcontextrestored", restore);
     return () => {
       cancelAnimationFrame(frame);
+      syncVisibility.current = null;
       observer.disconnect();
       host.removeEventListener("pointermove", move);
       host.removeEventListener("pointerleave", reset);
@@ -108,5 +129,5 @@ export function SilverOrbit() {
       renderer?.dispose();
     };
   }, []);
-  return <canvas ref={ref} aria-hidden="true" />;
+  return <canvas hidden={paused} ref={ref} aria-hidden="true" />;
 }

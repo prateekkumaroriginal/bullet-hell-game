@@ -33,7 +33,7 @@
 }
 
 [data-screen-root] > canvas,
-[data-screen-root]:has(> canvas)::after {
+[data-screen-root]:has(> canvas:not([hidden]))::after {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -41,7 +41,7 @@
   pointer-events: none;
 }
 
-[data-screen-root]:has(> canvas)::after {
+[data-screen-root]:has(> canvas:not([hidden]))::after {
   content: "";
   background:
     linear-gradient(90deg, #010409cd, #01040977 30%, transparent 44%),
@@ -187,10 +187,6 @@
 }
 .stage-select .screen-button:disabled {
   opacity: 0.77;
-}
-.stage-select__number {
-  font-size: 1.2em;
-  opacity: 0.67;
 }
 .stage-select__status {
   display: flex;
