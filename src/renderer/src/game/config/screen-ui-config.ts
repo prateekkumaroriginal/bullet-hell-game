@@ -102,7 +102,7 @@ export const getGameOverStats = (
 });
 
 /** Every wave is cleared in a won run, so it is measured by how fast it was. */
-export const getStageCompleteStats = (
+export const getLevelCompleteStats = (
   totalWaves: number,
   bestCombo: number,
   runStats: RunStats

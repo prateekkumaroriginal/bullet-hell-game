@@ -258,7 +258,7 @@ export const PLAYER_FX = {
 
 /**
  * A soft glow that swells outward and fades. Used where a hard-edged ring
- * would be too loud: the stage-clear flare and the ship's destruction.
+ * would be too loud: the level-clear flare and the ship's destruction.
  * Glow texture is GLOW px wide, so scale 1 = 128px diameter.
  */
 export const BLOOM_FX = {
@@ -269,8 +269,8 @@ export const BLOOM_FX = {
   MAX_ALIVE_PARTICLES: 4
 } as const;
 
-/** Fast sparks thrown out by the ship when a stage is cleared. */
-export const STAGE_CLEAR_FX = {
+/** Fast sparks thrown out by the ship when a level is cleared. */
+export const LEVEL_CLEAR_FX = {
   COLOR: 0xc8ff3d,
   SPARK_SPEED_MIN: 260,
   SPARK_SPEED_MAX: 780,

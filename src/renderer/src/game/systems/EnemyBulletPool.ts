@@ -173,7 +173,7 @@ export class EnemyBulletPool {
     return 0;
   }
 
-  /** Remove every bullet at once, e.g. when the stage is cleared. */
+  /** Remove every bullet at once, e.g. when the level is cleared. */
   clear(): void {
     for (let index = this.activeBullets.length - 1; index >= 0; index -= 1) {
       this.deactivateActiveBullet(index);

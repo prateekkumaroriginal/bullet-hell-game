@@ -1,22 +1,23 @@
 import {
-  DEFAULT_STAGE_ID,
-  getStageDefinition,
-  type StageId,
+  DEFAULT_LEVEL_ID,
+  getLevelDefinition,
+  type LevelId
 } from "../config/stage-config";
 
 export const INITIAL_WAVE_NUMBER = 1;
-const DEFAULT_STAGE_TOTAL_WAVES = getStageDefinition(DEFAULT_STAGE_ID).waves.length;
+const DEFAULT_LEVEL_TOTAL_WAVES = getLevelDefinition(DEFAULT_LEVEL_ID).waves.length;
 
 export const GAME_SESSION_PHASES = {
   IDLE: "idle",
   ARCHIVE: "archive",
   STAGE_SELECT: "stageSelect",
+  LEVEL_SELECT: "levelSelect",
   PLAYING: "playing",
   POPUP: "popup",
   SKILL_SELECT: "skillSelect",
   PAUSED: "paused",
   GAME_OVER: "gameOver",
-  STAGE_COMPLETE: "stageComplete",
+  LEVEL_COMPLETE: "levelComplete",
 } as const;
 
 export type GameSessionPhase =
@@ -24,14 +25,14 @@ export type GameSessionPhase =
 
 export type GameSessionState = {
   phase: GameSessionPhase;
-  selectedStageId: StageId | null;
+  selectedLevelId: LevelId | null;
   currentWave: number;
   totalWaves: number;
 };
 
 export const INITIAL_GAME_SESSION_STATE: GameSessionState = {
   phase: GAME_SESSION_PHASES.IDLE,
-  selectedStageId: null,
+  selectedLevelId: null,
   currentWave: INITIAL_WAVE_NUMBER,
-  totalWaves: DEFAULT_STAGE_TOTAL_WAVES,
+  totalWaves: DEFAULT_LEVEL_TOTAL_WAVES,
 };

@@ -1,77 +1,92 @@
 import {
-  FIRST_STAGE_ORDER,
-  STAGE_DEFINITIONS,
-  type StageDefinition,
-  type StageId,
+  LEVEL_DEFINITIONS,
+  type LevelDefinition,
+  type LevelId,
+  type StageDefinition
 } from "../config/stage-config";
 
 export type StageProgressState = {
-  completedStageIds: readonly StageId[];
+  clearedLevelIds: readonly LevelId[];
 };
 
 export const INITIAL_STAGE_PROGRESS_STATE: StageProgressState = {
-  completedStageIds: [],
+  clearedLevelIds: []
 };
 
-export function isStageCompleted(
-  stageId: StageId,
-  completedStageIds: readonly StageId[],
+/**
+ * Beating a stage's boss clears the whole stage. Reaching the boss takes every
+ * level before it, so this only matters for saves made before levels existed,
+ * which know nothing but the beaten boss.
+ */
+export function isLevelCleared(
+  level: LevelDefinition,
+  clearedLevelIds: readonly LevelId[]
 ): boolean {
-  return completedStageIds.includes(stageId);
+  return (
+    clearedLevelIds.includes(level.id) || clearedLevelIds.includes(level.stageId)
+  );
+}
+
+/** A level opens once the one before it, in any stage, is cleared. */
+export function isLevelUnlocked(
+  level: LevelDefinition,
+  clearedLevelIds: readonly LevelId[]
+): boolean {
+  const previousLevel = LEVEL_DEFINITIONS[getLevelIndex(level) - 1];
+
+  return !previousLevel || isLevelCleared(previousLevel, clearedLevelIds);
+}
+
+export function isStageCompleted(
+  stage: StageDefinition,
+  clearedLevelIds: readonly LevelId[]
+): boolean {
+  return clearedLevelIds.includes(stage.id);
 }
 
 export function isStageUnlocked(
   stage: StageDefinition,
-  completedStageIds: readonly StageId[],
+  clearedLevelIds: readonly LevelId[]
 ): boolean {
-  if (stage.order === FIRST_STAGE_ORDER) {
-    return true;
-  }
+  const firstLevel = stage.levels[0];
 
-  const previousStage = STAGE_DEFINITIONS.find(
-    (candidateStage) => candidateStage.order === stage.order - 1,
-  );
-
-  if (!previousStage) {
-    return false;
-  }
-
-  return isStageCompleted(previousStage.id, completedStageIds);
+  return firstLevel !== undefined && isLevelUnlocked(firstLevel, clearedLevelIds);
 }
 
-export function getNextPlayableStageId(
-  currentStageId: StageId,
-  completedStageIds: readonly StageId[],
-): StageId | null {
-  const currentStage = STAGE_DEFINITIONS.find((stage) => stage.id === currentStageId);
-
-  if (!currentStage) {
-    return null;
-  }
-
-  const nextStage = STAGE_DEFINITIONS.find(
-    (stage) => stage.order === currentStage.order + 1,
-  );
-
-  if (!nextStage || !isStageUnlocked(nextStage, completedStageIds)) {
-    return null;
-  }
-
-  return nextStage.id;
+export function getClearedLevelCount(
+  stage: StageDefinition,
+  clearedLevelIds: readonly LevelId[]
+): number {
+  return stage.levels.filter((level) => isLevelCleared(level, clearedLevelIds)).length;
 }
 
-export function getContinueStageId(
-  completedStageIds: readonly StageId[],
-): StageId | null {
-  if (completedStageIds.length === 0) {
+/** The level to play after this one. After a boss it is in the next stage. */
+export function getNextPlayableLevel(
+  currentLevel: LevelDefinition,
+  clearedLevelIds: readonly LevelId[]
+): LevelDefinition | null {
+  const nextLevel = LEVEL_DEFINITIONS[getLevelIndex(currentLevel) + 1];
+
+  return nextLevel && isLevelUnlocked(nextLevel, clearedLevelIds) ? nextLevel : null;
+}
+
+/** Where Continue goes without a saved run: the first level not cleared yet. */
+export function getContinueLevelId(
+  clearedLevelIds: readonly LevelId[]
+): LevelId | null {
+  if (clearedLevelIds.length === 0) {
     return null;
   }
 
-  const nextStage = STAGE_DEFINITIONS.find(
-    (stage) =>
-      !isStageCompleted(stage.id, completedStageIds) &&
-      isStageUnlocked(stage, completedStageIds),
+  const nextLevel = LEVEL_DEFINITIONS.find(
+    (level) =>
+      !isLevelCleared(level, clearedLevelIds) &&
+      isLevelUnlocked(level, clearedLevelIds)
   );
 
-  return nextStage?.id ?? null;
+  return nextLevel?.id ?? null;
+}
+
+function getLevelIndex(level: LevelDefinition): number {
+  return LEVEL_DEFINITIONS.findIndex(({ id }) => id === level.id);
 }

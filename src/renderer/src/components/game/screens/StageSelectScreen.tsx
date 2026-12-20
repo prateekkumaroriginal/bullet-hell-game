@@ -3,16 +3,21 @@ import { Check, Lock } from "lucide-react";
 import { STAGE_DEFINITIONS } from "@/game/config/stage-config";
 import { loadProfileSave } from "@/game/save/profile-save-service";
 import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
-import { isStageCompleted, isStageUnlocked } from "@/game/state/stage-progress";
+import {
+  getClearedLevelCount,
+  isStageCompleted,
+  isStageUnlocked
+} from "@/game/state/stage-progress";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
 import { ScreenButton, ScreenFrame, ScreenMenuGrid, ScreenTitle } from "./ScreenPrimitives";
-import { startStage } from "./screen-actions";
 
 const STAGE_NUMBER_DIGITS = 2;
 
 export const StageSelectScreen = () => {
-  const completedStageIds = useGameUiStore((state) => state.stageProgress.completedStageIds);
-  const setCompletedStageIds = useGameUiStore((state) => state.setCompletedStageIds);
+  const clearedLevelIds = useGameUiStore((state) => state.stageProgress.clearedLevelIds);
+  const setClearedLevelIds = useGameUiStore((state) => state.setClearedLevelIds);
+  const openLevelSelect = useGameUiStore((state) => state.openLevelSelect);
+  const levelSelectStageId = useGameUiStore((state) => state.levelSelectStageId);
   const setGameSessionPhase = useGameUiStore((state) => state.setGameSessionPhase);
 
   useEffect(() => {
@@ -23,13 +28,13 @@ export const StageSelectScreen = () => {
         return;
       }
 
-      setCompletedStageIds(result.save.clearedStageIds);
+      setClearedLevelIds(result.save.clearedStageIds);
     });
 
     return () => {
       isMounted = false;
     };
-  }, [setCompletedStageIds]);
+  }, [setClearedLevelIds]);
 
   return (
     <ScreenFrame className="orbit-menu stage-select">
@@ -38,17 +43,17 @@ export const StageSelectScreen = () => {
 
         <ScreenMenuGrid className="orbit-menu__rows">
           {STAGE_DEFINITIONS.map((stage) => {
-            const isCompleted = isStageCompleted(stage.id, completedStageIds);
-            const isUnlocked = isStageUnlocked(stage, completedStageIds);
+            const isCompleted = isStageCompleted(stage, clearedLevelIds);
+            const isUnlocked = isStageUnlocked(stage, clearedLevelIds);
 
             return (
               <ScreenButton
-                autoFocus={stage.order === 1}
+                autoFocus={stage.id === levelSelectStageId}
                 className="justify-between text-left"
                 disabled={!isUnlocked}
                 key={stage.id}
                 onClick={() => {
-                  startStage(stage.id);
+                  openLevelSelect(stage.id);
                 }}
               >
                 <span className="flex min-w-0 items-baseline gap-5">
@@ -58,7 +63,7 @@ export const StageSelectScreen = () => {
                   <span className="truncate">{stage.name}</span>
                 </span>
                 <span className="stage-select__status">
-                  {stage.waves.length} waves
+                  {getClearedLevelCount(stage, clearedLevelIds)}/{stage.levels.length} levels
                   {isCompleted && <Check aria-label="Completed" />}
                   {!isUnlocked && <Lock aria-label="Locked" />}
                 </span>

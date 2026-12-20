@@ -10,7 +10,7 @@ import {
 import {
   markEnemyDiscovered,
   markSkillUnlocked,
-  markStageCleared
+  markLevelCleared
 } from "../save/profile-save-service";
 import { POPUP_IDS } from "../config/popup-config";
 import { GAME_SESSION_PHASES } from "./game-session-state";
@@ -22,7 +22,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
     GAMEPLAY_EVENTS.GAME_STARTED,
     (gameSession) => {
       if (!import.meta.env.DEV || !run) void writeActiveRunSave(
-        gameSession.selectedStageId,
+        gameSession.selectedLevelId,
         gameSession.currentWave,
         gameSession.playerHealth,
         gameSession.playerProgression,
@@ -30,7 +30,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
       );
       useGameUiStore.getState().setGameSession({
         phase: GAME_SESSION_PHASES.PLAYING,
-        selectedStageId: gameSession.selectedStageId,
+        selectedLevelId: gameSession.selectedLevelId,
         currentWave: gameSession.currentWave,
         totalWaves: gameSession.totalWaves,
       });
@@ -46,7 +46,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
       useGameUiStore.getState().setRunStats(gameSession.runStats);
       useGameUiStore.getState().setGameSession({
         phase: GAME_SESSION_PHASES.GAME_OVER,
-        selectedStageId: gameSession.selectedStageId,
+        selectedLevelId: gameSession.selectedLevelId,
         currentWave: gameSession.currentWave,
         totalWaves,
       });
@@ -98,22 +98,22 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
       if (!import.meta.env.DEV || !run) void markEnemyDiscovered(enemyTypeId);
     }
   );
-  const removeStageCompleteListener = onGameplayEvent(
-    GAMEPLAY_EVENTS.STAGE_COMPLETE,
+  const removeLevelCompleteListener = onGameplayEvent(
+    GAMEPLAY_EVENTS.LEVEL_COMPLETE,
     (gameSession) => {
       if (import.meta.env.DEV && run) return;
       void (async () => {
         await deleteActiveRunSave();
-        const profileSave = await markStageCleared(gameSession.selectedStageId);
+        const profileSave = await markLevelCleared(gameSession.selectedLevelId);
 
         useGameUiStore
           .getState()
-          .setCompletedStageIds(profileSave.clearedStageIds);
+          .setClearedLevelIds(profileSave.clearedStageIds);
       })();
       useGameUiStore.getState().setRunStats(gameSession.runStats);
       useGameUiStore.getState().setGameSession({
-        phase: GAME_SESSION_PHASES.STAGE_COMPLETE,
-        selectedStageId: gameSession.selectedStageId,
+        phase: GAME_SESSION_PHASES.LEVEL_COMPLETE,
+        selectedLevelId: gameSession.selectedLevelId,
         currentWave: gameSession.currentWave,
         totalWaves: gameSession.totalWaves,
       });
@@ -123,7 +123,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
     GAMEPLAY_EVENTS.WAVE_COMPLETED,
     (waveProgress) => {
       if (!import.meta.env.DEV || !run) void writeActiveRunSave(
-        waveProgress.selectedStageId,
+        waveProgress.selectedLevelId,
         waveProgress.nextWave,
         waveProgress.playerHealth,
         waveProgress.playerProgression,
@@ -188,7 +188,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
     removeSkillAcquiredListener();
     removeEnemyDiscoveredListener();
     removeWaveCompletedListener();
-    removeStageCompleteListener();
+    removeLevelCompleteListener();
     removeHealthListener();
     removeProgressionListener();
     removeWaveListener();

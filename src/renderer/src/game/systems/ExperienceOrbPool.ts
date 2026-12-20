@@ -10,7 +10,7 @@ import {
 } from "../config/experience-config";
 import { FX_DEPTHS } from "../config/fx-config";
 import { type CombatFeedback } from "../fx/combat-feedback";
-import { STAGE_COMPLETE_OUTRO } from "../config/session-outro-config";
+import { LEVEL_COMPLETE_OUTRO } from "../config/session-outro-config";
 import { type SkillRuntimeModifiers } from "../config/skill-config";
 import { PICKUP_ART, pickupFrame } from "../config/pickup-art";
 import { MILLISECONDS_PER_SECOND } from "../config/time-config";
@@ -28,7 +28,7 @@ type ExperienceOrb = {
   driftVelocityX: number;
   driftVelocityY: number;
   driftRemainingMs: number;
-  /** Where the orb was, and how long it waits, when the stage-clear vacuum began. */
+  /** Where the orb was, and how long it waits, when the level-clear vacuum began. */
   vacuumStartX: number;
   vacuumStartY: number;
   vacuumDelayMs: number;
@@ -163,7 +163,7 @@ export class ExperienceOrbPool implements GameplayController {
   }
 
   /**
-   * Stage-clear effect: every orb left in the arena starts flying to the ship.
+   * Level-clear effect: every orb left in the arena starts flying to the ship.
    * Each orb remembers where it started, so its flight is a smooth curve over
    * a fixed time rather than a chase that could miss a moving target.
    */
@@ -179,7 +179,7 @@ export class ExperienceOrbPool implements GameplayController {
       orb.vacuumStartY = orb.y;
       orb.vacuumDelayMs =
         lastOrbIndex > 0
-          ? (orbIndex / lastOrbIndex) * STAGE_COMPLETE_OUTRO.ORB_STAGGER_SPREAD_MS
+          ? (orbIndex / lastOrbIndex) * LEVEL_COMPLETE_OUTRO.ORB_STAGGER_SPREAD_MS
           : 0;
       orb.driftRemainingMs = 0;
     }
@@ -193,7 +193,7 @@ export class ExperienceOrbPool implements GameplayController {
       const orb = this.activeOrbs[orbIndex];
       const progress =
         (this.vacuumElapsedMs - orb.vacuumDelayMs) /
-        STAGE_COMPLETE_OUTRO.ORB_FLIGHT_MS;
+        LEVEL_COMPLETE_OUTRO.ORB_FLIGHT_MS;
 
       if (progress <= 0) {
         continue;

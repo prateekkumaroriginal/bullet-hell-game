@@ -1,11 +1,11 @@
-import { getContinueStageId } from "../state/stage-progress";
+import { getContinueLevelId } from "../state/stage-progress";
 import {
   deleteActiveRunSave,
   loadActiveRunSave,
   type ValidatedActiveRunSave,
 } from "./active-run-save-service";
 import { loadProfileSave } from "./profile-save-service";
-import { type StageId } from "../config/stage-config";
+import { type LevelId } from "../config/stage-config";
 
 export type ContinueTarget =
   | {
@@ -13,8 +13,8 @@ export type ContinueTarget =
       save: ValidatedActiveRunSave;
     }
   | {
-      kind: "nextStage";
-      selectedStageId: StageId;
+      kind: "nextLevel";
+      selectedLevelId: LevelId;
     };
 
 export type ContinueTargetResult =
@@ -53,11 +53,11 @@ export async function resolveContinueTarget(): Promise<ContinueTargetResult> {
     };
   }
 
-  const continueStageId = getContinueStageId(
-    profileResult.save.clearedStageIds as readonly StageId[],
+  const continueLevelId = getContinueLevelId(
+    profileResult.save.clearedStageIds
   );
 
-  if (!continueStageId) {
+  if (!continueLevelId) {
     return {
       ok: false,
       reason: "missing",
@@ -67,8 +67,8 @@ export async function resolveContinueTarget(): Promise<ContinueTargetResult> {
   return {
     ok: true,
     target: {
-      kind: "nextStage",
-      selectedStageId: continueStageId,
+      kind: "nextLevel",
+      selectedLevelId: continueLevelId,
     },
   };
 }

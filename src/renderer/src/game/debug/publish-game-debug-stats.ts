@@ -13,7 +13,7 @@ import {
   SKILL_DEFINITIONS,
   type SkillRuntimeModifiers,
 } from "../config/skill-config";
-import { type StageId } from "../config/stage-config";
+import { type LevelId } from "../config/stage-config";
 import { MILLISECONDS_PER_SECOND } from "../config/time-config";
 import { getWaveEnemyCount, type WaveDefinition } from "../config/wave-config";
 import { type GameSessionPhase } from "../state/game-session-state";
@@ -44,7 +44,7 @@ type PublishGameDebugStatsInput = {
   playerController?: PlayerController;
   playerProgressionController?: PlayerProgressionController;
   renderer: unknown;
-  selectedStageId: StageId | null;
+  selectedLevelId: LevelId | null;
   sessionPhase: GameSessionPhase;
   skillController?: SkillController;
   skillModifiers: SkillRuntimeModifiers;
@@ -452,7 +452,7 @@ export function publishGameDebugStats(input: PublishGameDebugStatsInput): void {
       name: "Session",
       stats: [
         { prop: "phase", value: input.sessionPhase },
-        { prop: "selectedStageId", value: formatNullable(input.selectedStageId) },
+        { prop: "selectedLevelId", value: formatNullable(input.selectedLevelId) },
         { prop: "currentWave", value: String(waveStats.currentWaveNumber) },
         { prop: "isPaused", value: formatBoolean(input.isPaused) },
         { prop: "gameTimeMs", value: formatNumber(input.gameTimeMs) },

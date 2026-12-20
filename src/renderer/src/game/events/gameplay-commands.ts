@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { type SkillId, type SkillStackState } from "../config/skill-config";
-import { type StageId } from "../config/stage-config";
+import { type LevelId } from "../config/stage-config";
 import { type PlayerProgressionChangedPayload } from "./gameplay-events";
 
 export const GAMEPLAY_COMMANDS = {
@@ -9,7 +9,7 @@ export const GAMEPLAY_COMMANDS = {
   RESUME_GAME: "game-command:resume",
   RESTART_GAME: "game-command:restart",
   RETURN_TO_MENU: "game-command:return-to-menu",
-  RETURN_TO_STAGE_SELECT: "game-command:return-to-stage-select",
+  RETURN_TO_LEVEL_SELECT: "game-command:return-to-level-select",
   SELECT_SKILL: "game-command:select-skill",
   BLOCK_GAMEPLAY_FOR_POPUP: "game-command:block-gameplay-for-popup",
   COMPLETE_POPUP_DISMISSAL: "game-command:complete-popup-dismissal",
@@ -20,7 +20,7 @@ export type GameplayCommandName =
   (typeof GAMEPLAY_COMMANDS)[keyof typeof GAMEPLAY_COMMANDS];
 
 export type StartGameCommandPayload = {
-  selectedStageId: StageId;
+  selectedLevelId: LevelId;
   startingWave?: number;
   startingPlayerHealth?: number;
   startingPlayerProgression?: PlayerProgressionChangedPayload;
@@ -37,7 +37,7 @@ export type GameplayCommandPayloads = {
   [GAMEPLAY_COMMANDS.RESUME_GAME]: undefined;
   [GAMEPLAY_COMMANDS.RESTART_GAME]: undefined;
   [GAMEPLAY_COMMANDS.RETURN_TO_MENU]: undefined;
-  [GAMEPLAY_COMMANDS.RETURN_TO_STAGE_SELECT]: undefined;
+  [GAMEPLAY_COMMANDS.RETURN_TO_LEVEL_SELECT]: undefined;
   [GAMEPLAY_COMMANDS.SELECT_SKILL]: SelectSkillCommandPayload;
   [GAMEPLAY_COMMANDS.BLOCK_GAMEPLAY_FOR_POPUP]: undefined;
   [GAMEPLAY_COMMANDS.COMPLETE_POPUP_DISMISSAL]: undefined;

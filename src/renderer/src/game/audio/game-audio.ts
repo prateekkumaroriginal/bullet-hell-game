@@ -28,12 +28,13 @@ const MUSIC_TRACK_BY_PHASE = {
   [GAME_SESSION_PHASES.IDLE]: MUSIC_TRACK_IDS.MENU,
   [GAME_SESSION_PHASES.ARCHIVE]: MUSIC_TRACK_IDS.MENU,
   [GAME_SESSION_PHASES.STAGE_SELECT]: MUSIC_TRACK_IDS.MENU,
+  [GAME_SESSION_PHASES.LEVEL_SELECT]: MUSIC_TRACK_IDS.MENU,
   [GAME_SESSION_PHASES.PLAYING]: MUSIC_TRACK_IDS.RUN,
   [GAME_SESSION_PHASES.POPUP]: MUSIC_TRACK_IDS.RUN,
   [GAME_SESSION_PHASES.SKILL_SELECT]: MUSIC_TRACK_IDS.RUN,
   [GAME_SESSION_PHASES.PAUSED]: MUSIC_TRACK_IDS.RUN,
   [GAME_SESSION_PHASES.GAME_OVER]: MUSIC_TRACK_IDS.MENU,
-  [GAME_SESSION_PHASES.STAGE_COMPLETE]: MUSIC_TRACK_IDS.MENU
+  [GAME_SESSION_PHASES.LEVEL_COMPLETE]: MUSIC_TRACK_IDS.MENU
 } satisfies Record<GameSessionPhase, MusicTrackId>;
 
 /** Phases where the world is on hold, so the run music steps into the background. */
@@ -53,7 +54,7 @@ const noop = (): void => {};
 export const combatAudio: CombatFeedback & {
   levelUp(): void;
   playerDestroyed(): void;
-  stageCleared(): void;
+  levelCleared(): void;
 } = {
   enemySpawnWarned: noop,
   enemySpawned: noop,
@@ -104,8 +105,8 @@ export const combatAudio: CombatFeedback & {
     // The music cuts out with the ship; the result screen brings it back.
     audioEngine.setMusicTrack(null, MUSIC_MIX.DEATH_FADE_S);
   },
-  stageCleared: () => {
-    audioEngine.playSfx(SFX_IDS.STAGE_CLEAR);
+  levelCleared: () => {
+    audioEngine.playSfx(SFX_IDS.LEVEL_CLEAR);
   }
 };
 

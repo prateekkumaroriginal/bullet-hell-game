@@ -1,50 +1,53 @@
 import { RotateCcw } from "lucide-react";
-import { getStageCompleteStats } from "@/game/config/screen-ui-config";
+import { getLevelDefinition } from "@/game/config/stage-config";
+import { getLevelCompleteStats } from "@/game/config/screen-ui-config";
 import {
   emitGameplayCommand,
   GAMEPLAY_COMMANDS,
 } from "@/game/events/gameplay-commands";
-import { getNextPlayableStageId } from "@/game/state/stage-progress";
+import { getNextPlayableLevel } from "@/game/state/stage-progress";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
 import { ResultScreen } from "./ResultScreen";
 import { ScreenButton } from "./ScreenPrimitives";
-import { startStage } from "./screen-actions";
+import { startLevel } from "./screen-actions";
 
-export const StageCompleteScreen = () => {
+export const LevelCompleteScreen = () => {
   const gameSession = useGameUiStore((state) => state.gameSession);
   const bestCombo = useGameUiStore((state) => state.combo.best);
   const runStats = useGameUiStore((state) => state.runStats);
-  const completedStageIds = useGameUiStore(
-    (state) => state.stageProgress.completedStageIds,
+  const clearedLevelIds = useGameUiStore(
+    (state) => state.stageProgress.clearedLevelIds,
   );
-  const nextStageId = gameSession.selectedStageId
-    ? getNextPlayableStageId(gameSession.selectedStageId, completedStageIds)
+  const level = gameSession.selectedLevelId
+    ? getLevelDefinition(gameSession.selectedLevelId)
     : null;
+  const nextLevel = level ? getNextPlayableLevel(level, clearedLevelIds) : null;
+  const isStageBeaten = level?.isBossLevel ?? false;
 
   return (
     <ResultScreen
       actions={
         <>
-          {nextStageId && (
+          {nextLevel && (
             <ScreenButton
               autoFocus
               onClick={() => {
-                startStage(nextStageId);
+                startLevel(nextLevel.id);
               }}
             >
-              NEXT STAGE
+              {isStageBeaten ? "NEXT STAGE" : "NEXT LEVEL"}
             </ScreenButton>
           )}
           <ScreenButton
-            autoFocus={!nextStageId}
+            autoFocus={!nextLevel}
             onClick={() => {
               emitGameplayCommand(
-                GAMEPLAY_COMMANDS.RETURN_TO_STAGE_SELECT,
+                GAMEPLAY_COMMANDS.RETURN_TO_LEVEL_SELECT,
                 undefined,
               );
             }}
           >
-            STAGE SELECT
+            LEVEL SELECT
           </ScreenButton>
           <ScreenButton
             className="gap-3"
@@ -53,7 +56,7 @@ export const StageCompleteScreen = () => {
             }}
           >
             <RotateCcw className="size-5" />
-            RESTART STAGE
+            RESTART LEVEL
           </ScreenButton>
           <ScreenButton
             onClick={() => {
@@ -64,8 +67,8 @@ export const StageCompleteScreen = () => {
           </ScreenButton>
         </>
       }
-      stats={getStageCompleteStats(gameSession.totalWaves, bestCombo, runStats)}
-      title="STAGE COMPLETE"
+      stats={getLevelCompleteStats(gameSession.totalWaves, bestCombo, runStats)}
+      title={isStageBeaten ? "STAGE COMPLETE" : "LEVEL COMPLETE"}
       tone="success"
     />
   );

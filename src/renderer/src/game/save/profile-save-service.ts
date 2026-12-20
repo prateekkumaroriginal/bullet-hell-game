@@ -2,10 +2,11 @@ import { PROFILE_SAVE_SCHEMA_VERSION } from "../../../../shared/save-config";
 import { type ProfileSave } from "../../../../shared/save-types";
 import { type EnemyTypeId } from "../config/enemy-config";
 import { type SkillId } from "../config/skill-config";
-import { STAGE_DEFINITIONS, type StageId } from "../config/stage-config";
+import { isLevelId, type LevelId } from "../config/stage-config";
 
+/** The saved field is still called `clearedStageIds`; it holds level ids. */
 export type ValidatedProfileSave = Omit<ProfileSave, "clearedStageIds"> & {
-  clearedStageIds: readonly StageId[];
+  clearedStageIds: readonly LevelId[];
 };
 
 export type LoadValidatedProfileSaveResult =
@@ -44,12 +45,12 @@ export async function loadProfileSave(): Promise<LoadValidatedProfileSaveResult>
   };
 }
 
-export function markStageCleared(
-  stageId: StageId
+export function markLevelCleared(
+  levelId: LevelId
 ): Promise<ValidatedProfileSave> {
   return updateProfileSave((profile) => ({
     ...profile,
-    clearedStageIds: appendUnique(profile.clearedStageIds, stageId)
+    clearedStageIds: appendUnique(profile.clearedStageIds, levelId)
   }));
 }
 
@@ -111,7 +112,7 @@ function createEmptyProfileSave(): ValidatedProfileSave {
 function validateProfileSave(save: ProfileSave): ValidatedProfileSave {
   return {
     ...save,
-    clearedStageIds: save.clearedStageIds.filter(isKnownStageId)
+    clearedStageIds: save.clearedStageIds.filter(isLevelId)
   };
 }
 
@@ -120,8 +121,4 @@ function appendUnique<Value>(
   value: Value
 ): readonly Value[] {
   return values.includes(value) ? values : [...values, value];
-}
-
-function isKnownStageId(stageId: string): stageId is StageId {
-  return STAGE_DEFINITIONS.some((stage) => stage.id === stageId);
 }

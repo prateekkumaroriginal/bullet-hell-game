@@ -825,7 +825,7 @@ html {
 }
 
 /*
- * Result screens (stage complete, game over). A tilted band carrying the
+ * Result screens (level complete, game over). A tilted band carrying the
  * title slides across the screen, then the stats and buttons rise in below it.
  * The delays and durations come from React as CSS variables (see
  * RESULT_SCREEN), so they match the count-up of the numbers.

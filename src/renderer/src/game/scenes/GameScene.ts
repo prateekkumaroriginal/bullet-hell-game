@@ -4,8 +4,8 @@ import Phaser from "phaser";
 import { GAME_SCENE_KEY } from "../config/scene-keys";
 import { PICKUP_ART } from "../config/pickup-art";
 import {
-  getStageDefinition,
-  type StageId,
+  getLevelDefinition,
+  type LevelId
 } from "../config/stage-config";
 import {
   PLAYER_TEXTURE_KEY,
@@ -56,7 +56,7 @@ import {
 } from "../config/level-up-config";
 import {
   GAME_OVER_OUTRO,
-  STAGE_COMPLETE_OUTRO
+  LEVEL_COMPLETE_OUTRO
 } from "../config/session-outro-config";
 import { ComboController } from "../systems/ComboController";
 import { EnemyController } from "../systems/EnemyController";
@@ -91,7 +91,7 @@ const FX_FROZEN_PHASES: ReadonlySet<GameSessionPhase> = new Set([
 
 type EndedSessionPhase = Extract<
   GameSessionPhase,
-  typeof GAME_SESSION_PHASES.GAME_OVER | typeof GAME_SESSION_PHASES.STAGE_COMPLETE
+  typeof GAME_SESSION_PHASES.GAME_OVER | typeof GAME_SESSION_PHASES.LEVEL_COMPLETE
 >;
 
 /**
@@ -132,7 +132,7 @@ export class GameScene extends Phaser.Scene {
   private hasDestroyedSceneResources = false;
   private currentSessionPhase: GameSessionPhase = GAME_SESSION_PHASES.IDLE;
   private isBossIntroActive = false;
-  private selectedStageId: StageId | null = null;
+  private selectedLevelId: LevelId | null = null;
 
   private get sessionPhase(): GameSessionPhase {
     return this.currentSessionPhase;
@@ -320,8 +320,8 @@ export class GameScene extends Phaser.Scene {
       );
     }
     this.registerCleanup(
-      onGameplayEvent(GAMEPLAY_EVENTS.STAGE_COMPLETE, () => {
-        this.endSession(GAME_SESSION_PHASES.STAGE_COMPLETE);
+      onGameplayEvent(GAMEPLAY_EVENTS.LEVEL_COMPLETE, () => {
+        this.endSession(GAME_SESSION_PHASES.LEVEL_COMPLETE);
       }),
     );
     this.events.once(
@@ -418,7 +418,7 @@ export class GameScene extends Phaser.Scene {
             playerController: this.playerController,
             playerProgressionController: this.playerProgressionController,
             renderer: this.game.renderer,
-            selectedStageId: this.selectedStageId,
+            selectedLevelId: this.selectedLevelId,
             sessionPhase: this.sessionPhase,
             skillController: this.skillController,
             skillModifiers: this.getSkillRuntimeModifiers(),
@@ -434,7 +434,7 @@ export class GameScene extends Phaser.Scene {
     this.registerCleanup(
       onGameplayCommand(GAMEPLAY_COMMANDS.START_GAME, (command) => {
         this.startSession(
-          command.selectedStageId,
+          command.selectedLevelId,
           command.startingWave,
           command.startingPlayerHealth,
           command.startingPlayerProgression,
@@ -453,8 +453,8 @@ export class GameScene extends Phaser.Scene {
       }),
     );
     this.registerCleanup(
-      onGameplayCommand(GAMEPLAY_COMMANDS.RETURN_TO_STAGE_SELECT, () => {
-        this.returnToStageSelect();
+      onGameplayCommand(GAMEPLAY_COMMANDS.RETURN_TO_LEVEL_SELECT, () => {
+        this.returnToLevelSelect();
       }),
     );
     this.registerCleanup(
@@ -493,13 +493,13 @@ export class GameScene extends Phaser.Scene {
     return (
       this.sessionPhase === GAME_SESSION_PHASES.IDLE ||
       this.sessionPhase === GAME_SESSION_PHASES.GAME_OVER ||
-      this.sessionPhase === GAME_SESSION_PHASES.STAGE_COMPLETE
+      this.sessionPhase === GAME_SESSION_PHASES.LEVEL_COMPLETE
     );
   }
 
   private canRestartSession(): boolean {
     return (
-      this.selectedStageId !== null &&
+      this.selectedLevelId !== null &&
       this.sessionPhase !== GAME_SESSION_PHASES.IDLE
     );
   }
@@ -509,7 +509,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private startSession(
-    selectedStageId: StageId,
+    selectedLevelId: LevelId,
     startingWave = INITIAL_WAVE_NUMBER,
     startingPlayerHealth?: number,
     startingPlayerProgression?: PlayerProgressionChangedPayload,
@@ -525,11 +525,11 @@ export class GameScene extends Phaser.Scene {
       startingPlayerProgression = initial.progression;
       startingSkillStacks = initial.skills;
     }
-    const selectedStage = getStageDefinition(selectedStageId);
+    const selectedLevel = getLevelDefinition(selectedLevelId);
     const clampedStartingWave = Phaser.Math.Clamp(
       startingWave,
       INITIAL_WAVE_NUMBER,
-      selectedStage.waves.length,
+      selectedLevel.waves.length,
     );
 
     this.destroyGameplayControllers();
@@ -537,7 +537,7 @@ export class GameScene extends Phaser.Scene {
     useGameUiStore.getState().resetGameUiState();
     this.combatFx?.clear();
     this.sessionPhase = GAME_SESSION_PHASES.PLAYING;
-    this.selectedStageId = selectedStageId;
+    this.selectedLevelId = selectedLevelId;
     this.sessionOutro = null;
     this.enemiesDefeated = 0;
     this.sessionElapsedMs = 0;
@@ -608,10 +608,10 @@ export class GameScene extends Phaser.Scene {
     this.waveController = new WaveController(
       this,
       this.enemyController,
-      selectedStage.waves,
+      selectedLevel.waves,
       (nextWave) => {
         emitGameplayEvent(GAMEPLAY_EVENTS.WAVE_COMPLETED, {
-          selectedStageId,
+          selectedLevelId,
           nextWave,
           playerHealth: {
             current: this.getPlayerControllerOrThrow().health,
@@ -623,7 +623,7 @@ export class GameScene extends Phaser.Scene {
         });
       },
       () => {
-        this.beginSessionOutro(GAME_SESSION_PHASES.STAGE_COMPLETE);
+        this.beginSessionOutro(GAME_SESSION_PHASES.LEVEL_COMPLETE);
       },
       (enemyTypeId) => {
         const popupId = getEnemyPopupId(enemyTypeId);
@@ -653,9 +653,9 @@ export class GameScene extends Phaser.Scene {
     );
 
     emitGameplayEvent(GAMEPLAY_EVENTS.GAME_STARTED, {
-      selectedStageId,
+      selectedLevelId,
       currentWave: clampedStartingWave,
-      totalWaves: selectedStage.waves.length,
+      totalWaves: selectedLevel.waves.length,
       playerHealth: {
         current: this.getPlayerControllerOrThrow().health,
         max: this.getPlayerControllerOrThrow().maxHealth,
@@ -780,15 +780,15 @@ export class GameScene extends Phaser.Scene {
     useGameUiStore.getState().resetGameUiState();
   }
 
-  private returnToStageSelect(): void {
+  private returnToLevelSelect(): void {
     if (!this.canReturnToMenu()) {
       return;
     }
 
+    const { stageId } = getLevelDefinition(this.getSelectedLevelIdOrThrow());
+
     this.resetToIdleSession();
-    useGameUiStore
-      .getState()
-      .setGameSessionPhase(GAME_SESSION_PHASES.STAGE_SELECT);
+    useGameUiStore.getState().openLevelSelect(stageId);
   }
 
   private resetToIdleSession(): void {
@@ -798,7 +798,7 @@ export class GameScene extends Phaser.Scene {
     this.combatFx?.clear();
     this.sessionOutro = null;
     this.sessionPhase = GAME_SESSION_PHASES.IDLE;
-    this.selectedStageId = null;
+    this.selectedLevelId = null;
   }
 
   private restartSession(): void {
@@ -806,10 +806,10 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    const selectedStageId = this.getSelectedStageIdOrThrow();
+    const selectedLevelId = this.getSelectedLevelIdOrThrow();
 
     this.sessionPhase = GAME_SESSION_PHASES.IDLE;
-    this.startSession(selectedStageId);
+    this.startSession(selectedLevelId);
   }
 
   private updateBackdrop(delta: number): void {
@@ -984,21 +984,21 @@ export class GameScene extends Phaser.Scene {
     this.experienceOrbPool?.update(delta);
     this.experienceOrbPool?.updateVacuum(delta, player.x, player.y);
 
-    if (outro.elapsedMs >= STAGE_COMPLETE_OUTRO.FLARE_AT_MS) {
+    if (outro.elapsedMs >= LEVEL_COMPLETE_OUTRO.FLARE_AT_MS) {
       if (!outro.hasFlared) {
         outro.hasFlared = true;
-        this.combatFx?.stageCleared(player.x, player.y);
-        combatAudio.stageCleared();
+        this.combatFx?.levelCleared(player.x, player.y);
+        combatAudio.levelCleared();
       }
 
       playerController.setSurge(
-        (outro.elapsedMs - STAGE_COMPLETE_OUTRO.FLARE_AT_MS) /
-          (STAGE_COMPLETE_OUTRO.DURATION_MS - STAGE_COMPLETE_OUTRO.FLARE_AT_MS),
-        STAGE_COMPLETE_OUTRO.SHIP_SURGE_SCALE
+        (outro.elapsedMs - LEVEL_COMPLETE_OUTRO.FLARE_AT_MS) /
+          (LEVEL_COMPLETE_OUTRO.DURATION_MS - LEVEL_COMPLETE_OUTRO.FLARE_AT_MS),
+        LEVEL_COMPLETE_OUTRO.SHIP_SURGE_SCALE
       );
     }
 
-    if (outro.elapsedMs >= STAGE_COMPLETE_OUTRO.DURATION_MS) {
+    if (outro.elapsedMs >= LEVEL_COMPLETE_OUTRO.DURATION_MS) {
       this.finishSessionOutro(outro.phase);
     }
   }
@@ -1011,7 +1011,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    const selectedStageId = this.getSelectedStageIdOrThrow();
+    const selectedLevelId = this.getSelectedLevelIdOrThrow();
     const runStats = {
       enemiesDefeated: this.enemiesDefeated,
       elapsedMs: this.sessionElapsedMs
@@ -1019,7 +1019,7 @@ export class GameScene extends Phaser.Scene {
 
     if (phase === GAME_SESSION_PHASES.GAME_OVER) {
       emitGameplayEvent(GAMEPLAY_EVENTS.GAME_OVER, {
-        selectedStageId,
+        selectedLevelId,
         currentWave: waveController.currentWaveNumber,
         runStats
       });
@@ -1027,9 +1027,9 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    // The scene's own STAGE_COMPLETE listener ends the session.
-    emitGameplayEvent(GAMEPLAY_EVENTS.STAGE_COMPLETE, {
-      selectedStageId,
+    // The scene's own LEVEL_COMPLETE listener ends the session.
+    emitGameplayEvent(GAMEPLAY_EVENTS.LEVEL_COMPLETE, {
+      selectedLevelId,
       currentWave: waveController.currentWaveNumber,
       totalWaves: waveController.totalWaves,
       runStats
@@ -1066,14 +1066,14 @@ export class GameScene extends Phaser.Scene {
     this.clearSkillSelectionState();
     this.sessionOutro = null;
     this.sessionPhase = GAME_SESSION_PHASES.IDLE;
-    this.selectedStageId = null;
+    this.selectedLevelId = null;
   }
 
   private endSession(nextPhase: EndedSessionPhase): void {
     if (
       this.sessionPhase === GAME_SESSION_PHASES.IDLE ||
       this.sessionPhase === GAME_SESSION_PHASES.GAME_OVER ||
-      this.sessionPhase === GAME_SESSION_PHASES.STAGE_COMPLETE
+      this.sessionPhase === GAME_SESSION_PHASES.LEVEL_COMPLETE
     ) {
       return;
     }
@@ -1182,11 +1182,11 @@ export class GameScene extends Phaser.Scene {
     return this.arenaBounds;
   }
 
-  private getSelectedStageIdOrThrow(): StageId {
-    if (!this.selectedStageId) {
-      throw new Error("Selected stage is required during an active session.");
+  private getSelectedLevelIdOrThrow(): LevelId {
+    if (!this.selectedLevelId) {
+      throw new Error("Selected level is required during an active session.");
     }
 
-    return this.selectedStageId;
+    return this.selectedLevelId;
   }
 }

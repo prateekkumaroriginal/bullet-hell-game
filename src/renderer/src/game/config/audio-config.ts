@@ -25,7 +25,7 @@ export const SFX_IDS = {
   LEVEL_UP: "levelUp",
   SKILL_PICKED: "skillPicked",
   WAVE_START: "waveStart",
-  STAGE_CLEAR: "stageClear",
+  LEVEL_CLEAR: "levelClear",
   PAUSE: "pause",
   RESUME: "resume",
   UI_FOCUS: "uiFocus",
@@ -732,7 +732,7 @@ export const SFX_DEFINITIONS = {
       chime(NOTE_HZ.A4, 0.28, 0.45, 0.9)
     ]
   },
-  [SFX_IDS.STAGE_CLEAR]: {
+  [SFX_IDS.LEVEL_CLEAR]: {
     durationS: 1.8,
     volume: 0.6,
     minIntervalMs: 1000,

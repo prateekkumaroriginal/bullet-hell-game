@@ -26,13 +26,13 @@ import {
   RING_FX_PRESETS,
   RING_POOL_SIZE,
   SPARK_FX,
-  STAGE_CLEAR_FX,
+  LEVEL_CLEAR_FX,
   THRUSTER_FX,
   type RingFxPreset
 } from "../config/fx-config";
 import {
   GAME_OVER_OUTRO,
-  STAGE_COMPLETE_OUTRO
+  LEVEL_COMPLETE_OUTRO
 } from "../config/session-outro-config";
 import { PhaseEcho } from "./PhaseEcho";
 import { ensureFxTextures } from "./fx-textures";
@@ -79,7 +79,7 @@ export class CombatFxController implements CombatFeedback {
   private readonly debrisEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly deathFlashEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly bloomEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
-  private readonly stageClearEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly levelClearEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private desaturationFilter: Phaser.Filters.ColorMatrix | null = null;
   private readonly allEmitters: Phaser.GameObjects.Particles.ParticleEmitter[];
   private readonly rings: Ring[] = [];
@@ -221,20 +221,20 @@ export class CombatFxController implements CombatFeedback {
       BLOOM_FX.MAX_ALIVE_PARTICLES,
       FX_TEXTURE_KEYS.GLOW
     );
-    this.stageClearEmitter = this.createBurstEmitter(
+    this.levelClearEmitter = this.createBurstEmitter(
       {
         speed: {
-          min: STAGE_CLEAR_FX.SPARK_SPEED_MIN,
-          max: STAGE_CLEAR_FX.SPARK_SPEED_MAX
+          min: LEVEL_CLEAR_FX.SPARK_SPEED_MIN,
+          max: LEVEL_CLEAR_FX.SPARK_SPEED_MAX
         },
         lifespan: {
-          min: STAGE_CLEAR_FX.SPARK_LIFESPAN_MIN_MS,
-          max: STAGE_CLEAR_FX.SPARK_LIFESPAN_MAX_MS
+          min: LEVEL_CLEAR_FX.SPARK_LIFESPAN_MIN_MS,
+          max: LEVEL_CLEAR_FX.SPARK_LIFESPAN_MAX_MS
         },
-        scale: { start: STAGE_CLEAR_FX.SPARK_SCALE_START, end: 0 },
-        color: [WHITE, STAGE_CLEAR_FX.COLOR, EXPERIENCE_FX.GEM_COLOR]
+        scale: { start: LEVEL_CLEAR_FX.SPARK_SCALE_START, end: 0 },
+        color: [WHITE, LEVEL_CLEAR_FX.COLOR, EXPERIENCE_FX.GEM_COLOR]
       },
-      STAGE_CLEAR_FX.SPARK_MAX_ALIVE_PARTICLES
+      LEVEL_CLEAR_FX.SPARK_MAX_ALIVE_PARTICLES
     );
     this.allEmitters = [
       ...Object.values(this.explosionEmitters),
@@ -249,7 +249,7 @@ export class CombatFxController implements CombatFeedback {
       this.debrisEmitter,
       this.deathFlashEmitter,
       this.bloomEmitter,
-      this.stageClearEmitter
+      this.levelClearEmitter
     ];
 
     for (let ringIndex = 0; ringIndex < RING_POOL_SIZE; ringIndex += 1) {
@@ -511,10 +511,10 @@ export class CombatFxController implements CombatFeedback {
     );
   }
 
-  /** Stage cleared: the ship flares once the last orb has reached it. */
-  stageCleared(x: number, y: number): void {
-    this.playBloom(x, y, STAGE_CLEAR_FX.COLOR);
-    this.stageClearEmitter.explode(STAGE_COMPLETE_OUTRO.FLARE_PARTICLE_COUNT, x, y);
+  /** Level cleared: the ship flares once the last orb has reached it. */
+  levelCleared(x: number, y: number): void {
+    this.playBloom(x, y, LEVEL_CLEAR_FX.COLOR);
+    this.levelClearEmitter.explode(LEVEL_COMPLETE_OUTRO.FLARE_PARTICLE_COUNT, x, y);
   }
 
   /** The ship breaks apart. The caller hides the ship itself. */

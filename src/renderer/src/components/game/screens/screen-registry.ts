@@ -4,7 +4,8 @@ import { MainMenuScreen } from "./MainMenuScreen";
 import { PauseMenuScreen } from "./PauseMenuScreen";
 import { SkillSelectScreen } from "./SkillSelectScreen";
 import { StageSelectScreen } from "./StageSelectScreen";
-import { StageCompleteScreen } from "./StageCompleteScreen";
+import { LevelSelectScreen } from "./LevelSelectScreen";
+import { LevelCompleteScreen } from "./LevelCompleteScreen";
 import { ArchiveScreen } from "./ArchiveScreen";
 import { OptionsScreen } from "./OptionsScreen";
 
@@ -13,10 +14,11 @@ export const OVERLAY_SCREENS = {
   ARCHIVE: "archive",
   OPTIONS: "options",
   STAGE_SELECT: "stageSelect",
+  LEVEL_SELECT: "levelSelect",
   SKILL_SELECT: "skillSelect",
   PAUSE: "pause",
   GAME_OVER: "gameOver",
-  STAGE_COMPLETE: "stageComplete",
+  LEVEL_COMPLETE: "levelComplete",
 } as const;
 
 export type OverlayScreen =
@@ -28,8 +30,9 @@ export const SCREEN_COMPONENTS = {
   [OVERLAY_SCREENS.ARCHIVE]: ArchiveScreen,
   [OVERLAY_SCREENS.OPTIONS]: OptionsScreen,
   [OVERLAY_SCREENS.STAGE_SELECT]: StageSelectScreen,
+  [OVERLAY_SCREENS.LEVEL_SELECT]: LevelSelectScreen,
   [OVERLAY_SCREENS.SKILL_SELECT]: SkillSelectScreen,
   [OVERLAY_SCREENS.PAUSE]: PauseMenuScreen,
   [OVERLAY_SCREENS.GAME_OVER]: GameOverScreen,
-  [OVERLAY_SCREENS.STAGE_COMPLETE]: StageCompleteScreen,
+  [OVERLAY_SCREENS.LEVEL_COMPLETE]: LevelCompleteScreen,
 } satisfies Record<OverlayScreen, ScreenComponent>;

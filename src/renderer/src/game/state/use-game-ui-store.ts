@@ -6,9 +6,11 @@ import {
   PLAYER_STARTING_LEVEL,
 } from "../config/experience-config";
 import {
+  DEFAULT_LEVEL_ID,
   DEFAULT_STAGE_ID,
-  getStageDefinition,
-  type StageId,
+  getLevelDefinition,
+  type LevelId,
+  type StageId
 } from "../config/stage-config";
 import { getWaveEnemyCount } from "../config/wave-config";
 import {
@@ -59,6 +61,8 @@ export type PopupUiState = {
 export type GameUiState = {
   gameSession: GameSessionState;
   stageProgress: StageProgressState;
+  /** The stage whose levels the level select lists. */
+  levelSelectStageId: StageId;
   playerHealth: PlayerHealthState;
   playerProgression: PlayerProgressionState;
   skillSelection: SkillSelectionState;
@@ -74,8 +78,8 @@ export type GameUiState = {
   setGameSession: (gameSession: GameSessionState) => void;
   setGameSessionPhase: (phase: GameSessionPhase) => void;
   setCurrentWave: (currentWave: number) => void;
-  setCompletedStageIds: (completedStageIds: readonly StageId[]) => void;
-  markStageComplete: (stageId: StageId) => void;
+  setClearedLevelIds: (clearedLevelIds: readonly LevelId[]) => void;
+  openLevelSelect: (stageId: StageId) => void;
   setPlayerHealth: (playerHealth: PlayerHealthState) => void;
   setPlayerProgression: (playerProgression: PlayerProgressionState) => void;
   setSkillSelection: (skillSelection: SkillSelectionState) => void;
@@ -105,16 +109,16 @@ const INITIAL_PLAYER_PROGRESSION: PlayerProgressionState = {
   experienceToNextLevel: PLAYER_BASE_EXPERIENCE_TO_LEVEL,
 };
 
-const DEFAULT_STAGE = getStageDefinition(DEFAULT_STAGE_ID);
+const DEFAULT_LEVEL = getLevelDefinition(DEFAULT_LEVEL_ID);
 
 const INITIAL_WAVE_STATE: WaveState = {
   current: INITIAL_WAVE_NUMBER,
-  total: DEFAULT_STAGE.waves.length,
-  enemiesRemaining: DEFAULT_STAGE.waves[0]
-    ? getWaveEnemyCount(DEFAULT_STAGE.waves[0])
+  total: DEFAULT_LEVEL.waves.length,
+  enemiesRemaining: DEFAULT_LEVEL.waves[0]
+    ? getWaveEnemyCount(DEFAULT_LEVEL.waves[0])
     : 0,
-  enemiesTotal: DEFAULT_STAGE.waves[0]
-    ? getWaveEnemyCount(DEFAULT_STAGE.waves[0])
+  enemiesTotal: DEFAULT_LEVEL.waves[0]
+    ? getWaveEnemyCount(DEFAULT_LEVEL.waves[0])
     : 0,
   isComplete: false,
 };
@@ -122,7 +126,7 @@ const INITIAL_WAVE_STATE: WaveState = {
 const INITIAL_WAVE_ANNOUNCEMENT_STATE: WaveAnnouncementState = {
   id: 0,
   waveNumber: INITIAL_WAVE_NUMBER,
-  totalWaves: DEFAULT_STAGE.waves.length,
+  totalWaves: DEFAULT_LEVEL.waves.length,
   isVisible: false,
   bossTypeId: null
 };
@@ -151,6 +155,7 @@ const INITIAL_POPUP_STATE: PopupUiState = {
 export const useGameUiStore = create<GameUiState>((set) => ({
   gameSession: INITIAL_GAME_SESSION_STATE,
   stageProgress: INITIAL_STAGE_PROGRESS_STATE,
+  levelSelectStageId: DEFAULT_STAGE_ID,
   playerHealth: INITIAL_PLAYER_HEALTH,
   playerProgression: INITIAL_PLAYER_PROGRESSION,
   skillSelection: null,
@@ -182,28 +187,21 @@ export const useGameUiStore = create<GameUiState>((set) => ({
       },
     }));
   },
-  setCompletedStageIds: (completedStageIds) => {
+  setClearedLevelIds: (clearedLevelIds) => {
     set({
       stageProgress: {
-        completedStageIds,
+        clearedLevelIds,
       },
     });
   },
-  markStageComplete: (stageId) => {
-    set((state) => {
-      if (state.stageProgress.completedStageIds.includes(stageId)) {
-        return {};
+  openLevelSelect: (stageId) => {
+    set((state) => ({
+      levelSelectStageId: stageId,
+      gameSession: {
+        ...state.gameSession,
+        phase: GAME_SESSION_PHASES.LEVEL_SELECT
       }
-
-      return {
-        stageProgress: {
-          completedStageIds: [
-            ...state.stageProgress.completedStageIds,
-            stageId,
-          ],
-        },
-      };
-    });
+    }));
   },
   setPlayerHealth: (playerHealth) => {
     set({ playerHealth });

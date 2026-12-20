@@ -44,7 +44,7 @@ export class WaveController implements GameplayController {
     private readonly enemyController: EnemyController,
     private readonly waveDefinitions: readonly WaveDefinition[],
     private readonly onWaveComplete: (nextWaveNumber: number) => void,
-    private readonly onStageComplete: () => void,
+    private readonly onLevelComplete: () => void,
     private readonly onEnemyIntroReady: (enemyTypeId: EnemyTypeId) => boolean,
     private readonly onBossIntroStarted: () => void,
     startingWaveNumber: number,
@@ -211,7 +211,7 @@ export class WaveController implements GameplayController {
     if (nextWaveIndex >= this.waveDefinitions.length) {
       this.isComplete = true;
       this.publishWaveState();
-      this.onStageComplete();
+      this.onLevelComplete();
       return;
     }
 

@@ -9,7 +9,7 @@ import {
   type ContinueTarget
 } from "@/game/save/continue-target-service";
 import { ScreenButton, ScreenFrame, ScreenMenuGrid } from "./ScreenPrimitives";
-import { continueActiveRun, quitToDesktop, startStage } from "./screen-actions";
+import { continueActiveRun, quitToDesktop, startLevel } from "./screen-actions";
 
 const TITLE_WORD_SEPARATOR = " ";
 const [TITLE_FIRST_WORD, ...TITLE_REMAINING_WORDS] = GAME_TITLE.split(TITLE_WORD_SEPARATOR);
@@ -43,7 +43,7 @@ export const MainMenuScreen = () => {
         return;
       }
 
-      startStage(result.target.selectedStageId);
+      startLevel(result.target.selectedLevelId);
       return;
     }
 

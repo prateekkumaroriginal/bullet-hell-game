@@ -11,10 +11,11 @@ import {
   SKILL_MAX_STACK_COUNT,
   type SkillStackState,
 } from "../config/skill-config";
-import { getStageDefinition, type StageId } from "../config/stage-config";
+import { getLevelDefinition, isLevelId, type LevelId } from "../config/stage-config";
 
+/** The saved field is still called `selectedStageId`; it holds a level's id. */
 export type ValidatedActiveRunSave = ActiveRunSave & {
-  selectedStageId: StageId;
+  selectedStageId: LevelId;
   learnedSkillStacks: readonly SkillStackState[];
 };
 
@@ -46,7 +47,7 @@ export async function loadActiveRunSave(): Promise<LoadValidatedActiveRunSaveRes
     return result;
   }
 
-  if (!isKnownStageRunSave(result.save)) {
+  if (!isKnownLevelRunSave(result.save)) {
     return {
       ok: false,
       reason: "invalid",
@@ -60,15 +61,15 @@ export async function loadActiveRunSave(): Promise<LoadValidatedActiveRunSaveRes
 }
 
 export async function writeActiveRunSave(
-  selectedStageId: StageId,
+  selectedLevelId: LevelId,
   currentWave: number,
   playerHealth: ActiveRunSave["playerHealth"],
   playerProgression: ActiveRunSave["playerProgression"],
   learnedSkillStacks: readonly SkillStackState[],
 ): Promise<void> {
-  const stage = getStageDefinition(selectedStageId);
+  const level = getLevelDefinition(selectedLevelId);
 
-  if (currentWave > stage.waves.length) {
+  if (currentWave > level.waves.length) {
     await deleteActiveRunSave();
     return;
   }
@@ -76,7 +77,7 @@ export async function writeActiveRunSave(
   const save = {
     schemaVersion: ACTIVE_RUN_SAVE_SCHEMA_VERSION,
     savedAt: new Date().toISOString(),
-    selectedStageId,
+    selectedStageId: selectedLevelId,
     currentWave,
     playerHealth,
     playerProgression,
@@ -90,20 +91,15 @@ export async function deleteActiveRunSave(): Promise<void> {
   await window.electron?.activeRunSave.deleteActiveRunSave();
 }
 
-function isKnownStageRunSave(save: ActiveRunSave): save is ValidatedActiveRunSave {
-  try {
-    const stage = getStageDefinition(save.selectedStageId as StageId);
-
-    return (
-      save.currentWave <= stage.waves.length &&
-      save.playerHealth.max >= PLAYER_MAX_HEALTH &&
-      save.playerHealth.current <= save.playerHealth.max &&
-      isValidPlayerProgression(save.playerProgression) &&
-      isValidSkillStackSave(save.learnedSkillStacks)
-    );
-  } catch {
-    return false;
-  }
+function isKnownLevelRunSave(save: ActiveRunSave): save is ValidatedActiveRunSave {
+  return (
+    isLevelId(save.selectedStageId) &&
+    save.currentWave <= getLevelDefinition(save.selectedStageId).waves.length &&
+    save.playerHealth.max >= PLAYER_MAX_HEALTH &&
+    save.playerHealth.current <= save.playerHealth.max &&
+    isValidPlayerProgression(save.playerProgression) &&
+    isValidSkillStackSave(save.learnedSkillStacks)
+  );
 }
 
 function isValidPlayerProgression(

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { Scenario } from "../../../shared/scenario";
-import { DEFAULT_STAGE_ID } from "@/game/config/stage-config";
+import { DEFAULT_LEVEL_ID } from "@/game/config/stage-config";
 import { emitGameplayCommand, GAMEPLAY_COMMANDS } from "@/game/events/gameplay-commands";
 import { initialState, setRun } from "./runtime";
 
@@ -22,7 +22,7 @@ export function launch(data: Scenario) {
   if (!useEditor.getState().ready) throw Error("The arena is still loading.");
   setRun(data);
   useEditor.setState({ open: false, draft: data, error: "" });
-  emitGameplayCommand(GAMEPLAY_COMMANDS.START_GAME, { selectedStageId: DEFAULT_STAGE_ID });
+  emitGameplayCommand(GAMEPLAY_COMMANDS.START_GAME, { selectedLevelId: DEFAULT_LEVEL_ID });
 }
 
 export function editScenario() {

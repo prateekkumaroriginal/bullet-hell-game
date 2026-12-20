@@ -6,8 +6,8 @@
  * arena effect and the screen entrance stay in step.
  */
 
-/** Stage cleared: leftover orbs fly into the ship, then it flares. */
-export const STAGE_COMPLETE_OUTRO = {
+/** Level cleared: leftover orbs fly into the ship, then it flares. */
+export const LEVEL_COMPLETE_OUTRO = {
   /** Total time from the last wave ending to the result screen showing. */
   DURATION_MS: 1250,
   /** How long one orb takes to reach the ship. */

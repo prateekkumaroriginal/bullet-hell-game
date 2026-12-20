@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { type LearnedSkill, type SkillChoice } from "../systems/SkillController";
 import { type SkillId, type SkillStackState } from "../config/skill-config";
-import { type StageId } from "../config/stage-config";
+import { type LevelId } from "../config/stage-config";
 import { type EnemyTypeId } from "../config/enemy-config";
 
 export const GAMEPLAY_EVENTS = {
@@ -10,7 +10,7 @@ export const GAMEPLAY_EVENTS = {
   GAME_RESUMED: "game:resumed",
   GAME_OVER: "game:over",
   WAVE_COMPLETED: "wave:completed",
-  STAGE_COMPLETE: "stage:complete",
+  LEVEL_COMPLETE: "level:complete",
   SKILL_SELECTION_STARTED: "skill-selection:started",
   SKILL_SELECTION_ENDED: "skill-selection:ended",
   SKILLS_CHANGED: "skills:changed",
@@ -39,7 +39,7 @@ export type PlayerProgressionChangedPayload = {
 };
 
 export type GameStartedPayload = {
-  selectedStageId: StageId;
+  selectedLevelId: LevelId;
   currentWave: number;
   totalWaves: number;
   playerHealth: PlayerHealthChangedPayload;
@@ -54,21 +54,21 @@ export type RunStats = {
 };
 
 export type GameOverPayload = {
-  selectedStageId: StageId;
+  selectedLevelId: LevelId;
   currentWave: number;
   runStats: RunStats;
 };
 
 export type WaveCompletedPayload = {
-  selectedStageId: StageId;
+  selectedLevelId: LevelId;
   nextWave: number;
   playerHealth: PlayerHealthChangedPayload;
   playerProgression: PlayerProgressionChangedPayload;
   learnedSkillStacks: readonly SkillStackState[];
 };
 
-export type StageCompletePayload = {
-  selectedStageId: StageId;
+export type LevelCompletePayload = {
+  selectedLevelId: LevelId;
   currentWave: number;
   totalWaves: number;
   runStats: RunStats;
@@ -146,7 +146,7 @@ export type GameplayEventPayloads = {
   [GAMEPLAY_EVENTS.GAME_RESUMED]: undefined;
   [GAMEPLAY_EVENTS.GAME_OVER]: GameOverPayload;
   [GAMEPLAY_EVENTS.WAVE_COMPLETED]: WaveCompletedPayload;
-  [GAMEPLAY_EVENTS.STAGE_COMPLETE]: StageCompletePayload;
+  [GAMEPLAY_EVENTS.LEVEL_COMPLETE]: LevelCompletePayload;
   [GAMEPLAY_EVENTS.SKILL_SELECTION_STARTED]: SkillSelectionStartedPayload;
   [GAMEPLAY_EVENTS.SKILL_SELECTION_ENDED]: undefined;
   [GAMEPLAY_EVENTS.SKILLS_CHANGED]: SkillsChangedPayload;

@@ -107,7 +107,7 @@ export class PlayerController implements GameplayController {
   }
 
   /**
-   * Visual-only swell (level-up intro, stage-clear flare). `progress` runs 0
+   * Visual-only swell (level-up intro, level-clear flare). `progress` runs 0
    * to 1; the ship grows by `peakScale` half-way and is back at normal size at
    * the end.
    */
