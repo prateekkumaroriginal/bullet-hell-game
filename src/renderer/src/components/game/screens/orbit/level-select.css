@@ -176,6 +176,10 @@
   filter: brightness(var(--boss-locked-light)) saturate(var(--locked-saturation));
 }
 
+.level-map__stop[aria-disabled] .level-map__boss[data-hidden="true"] img {
+  filter: brightness(0) drop-shadow(0 0 var(--hidden-rim) var(--accent));
+}
+
 .level-map__stop[data-boss="true"]::after {
   inset: var(--boss-target);
 }

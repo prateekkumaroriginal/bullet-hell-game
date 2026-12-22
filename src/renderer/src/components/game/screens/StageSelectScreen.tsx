@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { playUiConfirmSound } from "@/game/audio/game-audio";
 import { STAGE_DEFINITIONS as stages, type StageDefinition } from "@/game/config/stage-config";
-import { STAGE_ART, STAGE_MAP as map } from "@/game/config/stage-select-config";
+import { HIDDEN_ACCENT, HIDDEN_TEXT, STAGE_ART, STAGE_MAP as map } from "@/game/config/stage-select-config";
 import { loadProfileSave } from "@/game/save/profile-save-service";
 import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
 import {
@@ -20,7 +20,7 @@ import {
   refuseLockedStop,
   Route
 } from "./orbit/MapFrame";
-import { StagePlanet } from "./orbit/StagePlanet";
+import { PlanetSilhouette, StagePlanet } from "./orbit/StagePlanet";
 import { pageStart, stageLayout } from "./orbit/stage-map";
 import { ScreenTitle } from "./ScreenPrimitives";
 
@@ -29,7 +29,7 @@ const paged = stages.length > map.capacity;
 
 export const StageSelectScreen = () => {
   const cleared = useGameUiStore((state) => state.stageProgress.clearedLevelIds);
-  const setCleared = useGameUiStore((state) => state.setClearedLevelIds);
+  const setProgress = useGameUiStore((state) => state.setStageProgress);
   const previous = useGameUiStore((state) => state.levelSelectStageId);
   const setPhase = useGameUiStore((state) => state.setGameSessionPhase);
   const [active, setActive] = useState(() => Math.max(0, stages.findIndex(s => s.id === previous)));
@@ -42,13 +42,13 @@ export const StageSelectScreen = () => {
   useEffect(() => {
     let mounted = true;
     void loadProfileSave().then(result => {
-      if (mounted && result.ok) setCleared(result.save.clearedStageIds);
+      if (mounted && result.ok) setProgress(result.save);
     });
     return () => {
       mounted = false;
       feedback.current?.cancel();
     };
-  }, [setCleared]);
+  }, [setProgress]);
 
   const focusStage = (index: number) => focusStop(buttons.current[index]);
 
@@ -83,13 +83,12 @@ export const StageSelectScreen = () => {
         const complete = isStageCompleted(stage, cleared);
         const count = getClearedLevelCount(stage, cleared);
         const total = stage.levels.length;
-        const status = complete ? ", completed" : unlocked ? "" : ", locked";
         const art = STAGE_ART[stage.id];
         const disc = art.ringed ? map.ringedDisc : map.disc;
         const { x, y } = layout.position(index);
         const size = selected ? disc.active : disc.idle;
         const style: MapStyle = {
-          "--accent": art.accent,
+          "--accent": unlocked ? art.accent : HIDDEN_ACCENT,
           "--diameter": `${disc.active * art.imageScale}cqw`,
           "--tilt": `${art.tilt}deg`,
           "--zoom": size / disc.active,
@@ -105,7 +104,9 @@ export const StageSelectScreen = () => {
             autoFocus={stage.id === previous}
             data-screen-button="true"
             data-stage={stage.id}
-            aria-label={`${stage.name}, ${count} of ${total} levels cleared${status}`}
+            aria-label={unlocked
+              ? `${stage.name}, ${count} of ${total} levels cleared${complete ? ", completed" : ""}`
+              : `Stage ${stage.order}, undiscovered, locked`}
             aria-disabled={!unlocked}
             aria-current={selected}
             className={visible ? "stage-map__stop" : "sr-only pointer-events-none"}
@@ -125,23 +126,26 @@ export const StageSelectScreen = () => {
             {visible && (
               <>
                 <span className="stage-map__planet" data-flight-planet={selected || undefined}>
-                  <StagePlanet stageId={stage.id} />
+                  {unlocked
+                    ? <StagePlanet stageId={stage.id} />
+                    : <PlanetSilhouette stageId={stage.id} />}
                 </span>
                 <span className="stage-map__label">
                   <span className="stage-map__plate">
-                    <span className="stage-map__number">{mapNumber(stage.order)}</span>
-                    <span className="stage-map__name">{stage.name}</span>
+                    {unlocked && <span className="stage-map__number">{mapNumber(stage.order)}</span>}
+                    <span className="stage-map__name">{unlocked ? stage.name : HIDDEN_TEXT}</span>
                   </span>
                   <span className="stage-map__info">
-                    <span className="stage-map__bars">
-                      {stage.levels.map((level, i) => (
-                        <i key={level.id} data-cleared={i < count} data-next={unlocked && i === count} />
-                      ))}
-                    </span>
+                    {unlocked && (
+                      <span className="stage-map__bars">
+                        {stage.levels.map((level, i) => (
+                          <i key={level.id} data-cleared={i < count} data-next={i === count} />
+                        ))}
+                      </span>
+                    )}
                     <span className="stage-map__score">
-                      {count}/{total}
+                      {unlocked ? `${count}/${total}` : <Lock />}
                       {complete && <Check />}
-                      {!unlocked && <Lock />}
                     </span>
                   </span>
                 </span>
@@ -155,17 +159,20 @@ export const StageSelectScreen = () => {
           <button aria-label="Previous stage" disabled={!active} onClick={() => focusStage(active - 1)}>
             <ChevronLeft />
           </button>
-          {stages.map((stage, i) => (
-            <button
-              key={stage.id}
-              aria-label={`Focus ${stage.name}`}
-              aria-current={i === active}
-              onClick={() => focusStage(i)}
-              style={{ "--accent": STAGE_ART[stage.id].accent } as MapStyle}
-            >
-              {mapNumber(stage.order)}
-            </button>
-          ))}
+          {stages.map((stage, i) => {
+            const unlocked = isStageUnlocked(stage, cleared);
+            return (
+              <button
+                key={stage.id}
+                aria-label={`Focus ${unlocked ? stage.name : `stage ${stage.order}`}`}
+                aria-current={i === active}
+                onClick={() => focusStage(i)}
+                style={{ "--accent": unlocked ? STAGE_ART[stage.id].accent : HIDDEN_ACCENT } as MapStyle}
+              >
+                {mapNumber(stage.order)}
+              </button>
+            );
+          })}
           <button aria-label="Next stage" disabled={active === last} onClick={() => focusStage(active + 1)}>
             <ChevronRight />
           </button>

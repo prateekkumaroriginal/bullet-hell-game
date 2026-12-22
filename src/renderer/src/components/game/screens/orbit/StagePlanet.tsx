@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { PLANET, type PlanetSurface } from "@/game/config/stage-planet-config";
 import type { StageId } from "@/game/config/stage-config";
-import { STAGE_ART } from "@/game/config/stage-select-config";
+import { SILHOUETTE, STAGE_ART } from "@/game/config/stage-select-config";
 import { MILLISECONDS_PER_SECOND } from "@/game/config/time-config";
 import { createStagePlanetRenderer } from "./stage-planet-renderer";
 
@@ -95,6 +95,32 @@ function draw({ host, context, surface, scale, width, height }: View) {
   // WebGL counts from the bottom, a 2D canvas from the top.
   context.drawImage(gl.canvas, 0, gl.canvas.height - h, w, h, 0, 0, w, h);
   host.dataset.live = "true";
+}
+
+/**
+ * Only the outline of a planet, for a stage that is still a secret. Drawn as
+ * plain shapes, because the pictures carry a glow that blurs their edges.
+ */
+export function PlanetSilhouette({ stageId }: { stageId: StageId }) {
+  const { aspectRatio, imageScale, ringed } = STAGE_ART[stageId];
+  const { ring } = SILHOUETTE;
+
+  return (
+    <span className="stage-planet" data-hidden style={{ aspectRatio }}>
+      {/* As tall as the planet's picture, so both take up the same room. */}
+      <svg viewBox={`${-imageScale} ${-imageScale} ${imageScale * 2} ${imageScale * 2}`} aria-hidden="true">
+        {ringed && (
+          <ellipse
+            rx={ring.width}
+            ry={ring.height}
+            strokeWidth={ring.thickness}
+            transform={`rotate(${ring.angle})`}
+          />
+        )}
+        <circle r={1} />
+      </svg>
+    </span>
+  );
 }
 
 /** A turning planet. It fills in over a still picture as soon as it can be drawn. */

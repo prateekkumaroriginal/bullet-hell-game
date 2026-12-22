@@ -3,9 +3,9 @@ import { useRef, useState } from "react";
 import { playUiConfirmSound } from "@/game/audio/game-audio";
 import { ENEMY_SPRITE_DEFINITIONS, getEnemyDefinition, isBossEnemyType } from "@/game/config/enemy-config";
 import { getStageDefinition, type LevelDefinition, STAGE_DEFINITIONS } from "@/game/config/stage-config";
-import { LEVEL_MAP, STAGE_ART, STAGE_MAP } from "@/game/config/stage-select-config";
+import { HIDDEN_TEXT, LEVEL_MAP, STAGE_ART, STAGE_MAP } from "@/game/config/stage-select-config";
 import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
-import { isLevelCleared, isLevelUnlocked } from "@/game/state/stage-progress";
+import { isBossRevealed, isLevelCleared, isLevelPlayed, isLevelUnlocked } from "@/game/state/stage-progress";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
 import {
   focusMovingStop,
@@ -30,7 +30,8 @@ function getBoss(level: LevelDefinition) {
 
 export const LevelSelectScreen = () => {
   const stage = getStageDefinition(useGameUiStore(state => state.levelSelectStageId));
-  const cleared = useGameUiStore(state => state.stageProgress.clearedLevelIds);
+  const progress = useGameUiStore(state => state.stageProgress);
+  const cleared = progress.clearedLevelIds;
   const setPhase = useGameUiStore(state => state.setGameSessionPhase);
   const frontier = stage.levels.findIndex(level => !isLevelCleared(level, cleared));
   const next = Math.max(0, frontier);
@@ -91,7 +92,11 @@ export const LevelSelectScreen = () => {
         const boss = level.isBossLevel ? getBoss(level) : undefined;
         const { x, y } = layout.position(index);
         const name = `Level ${mapNumber(level.number)}`;
-        const detail = level.isBossLevel ? "Boss" : `${level.waves.length} waves`;
+        const revealed = boss
+          ? isBossRevealed(level, boss.id, progress)
+          : isLevelPlayed(level, progress);
+        const detail = boss ? `Boss · ${boss.name}` : `${level.waves.length} waves`;
+        const spoken = revealed ? detail : boss ? "Undiscovered boss" : "Not played yet";
         const status = complete ? ", cleared" : unlocked ? "" : ", locked";
         const style: MapStyle = {
           left: `${x}cqw`,
@@ -108,7 +113,7 @@ export const LevelSelectScreen = () => {
             data-screen-button="true"
             data-level={level.id}
             data-boss={level.isBossLevel}
-            aria-label={`${name}, ${detail}${boss ? " " + boss.name : ""}${status}`}
+            aria-label={`${name}, ${spoken}${status}`}
             aria-disabled={!unlocked}
             aria-current={selected}
             className="level-map__stop"
@@ -120,7 +125,7 @@ export const LevelSelectScreen = () => {
             onClick={event => pick(level, event.currentTarget)}
           >
             {boss && (
-              <span className="level-map__boss">
+              <span className="level-map__boss" data-hidden={!revealed}>
                 <img alt="" src={ENEMY_SPRITE_DEFINITIONS[boss.id].previewUrl} draggable={false} />
               </span>
             )}
@@ -131,7 +136,7 @@ export const LevelSelectScreen = () => {
               <span className="stage-map__plate">
                 <span className="stage-map__name">{name}</span>
               </span>
-              <span className="level-map__detail">{detail}{boss && ` · ${boss.name}`}</span>
+              <span className="level-map__detail">{revealed ? detail : HIDDEN_TEXT}</span>
             </span>
           </button>
         );

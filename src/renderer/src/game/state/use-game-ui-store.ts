@@ -13,6 +13,7 @@ import {
   type StageId
 } from "../config/stage-config";
 import { getWaveEnemyCount } from "../config/wave-config";
+import { type ValidatedProfileSave } from "../save/profile-save-service";
 import {
   GAME_SESSION_PHASES,
   INITIAL_GAME_SESSION_STATE,
@@ -78,7 +79,7 @@ export type GameUiState = {
   setGameSession: (gameSession: GameSessionState) => void;
   setGameSessionPhase: (phase: GameSessionPhase) => void;
   setCurrentWave: (currentWave: number) => void;
-  setClearedLevelIds: (clearedLevelIds: readonly LevelId[]) => void;
+  setStageProgress: (profile: ValidatedProfileSave) => void;
   openLevelSelect: (stageId: StageId) => void;
   setPlayerHealth: (playerHealth: PlayerHealthState) => void;
   setPlayerProgression: (playerProgression: PlayerProgressionState) => void;
@@ -187,11 +188,13 @@ export const useGameUiStore = create<GameUiState>((set) => ({
       },
     }));
   },
-  setClearedLevelIds: (clearedLevelIds) => {
+  setStageProgress: ({ clearedStageIds, playedLevelIds, discoveredEnemyIds }) => {
     set({
       stageProgress: {
-        clearedLevelIds,
-      },
+        clearedLevelIds: clearedStageIds,
+        playedLevelIds,
+        discoveredEnemyIds
+      }
     });
   },
   openLevelSelect: (stageId) => {

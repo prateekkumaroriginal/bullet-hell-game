@@ -35,6 +35,16 @@ export const STAGE_ART = {
   }
 } as const satisfies Record<StageId, StageArt>;
 
+/** Stands in for whatever the player has not discovered yet. */
+export const HIDDEN_TEXT = "???";
+/** Replaces a hidden stage's own colour, which would give it away. */
+export const HIDDEN_ACCENT = "#8fa6c4";
+
+/** A hidden planet's outline, measured in planet radii. */
+export const SILHOUETTE = {
+  ring: { width: 2, height: 0.42, thickness: 0.32, angle: -13 }
+} as const;
+
 // Both SVG coordinates and planet positions use hundredths of the fitted map width.
 export const STAGE_MAP = {
   width: 100,

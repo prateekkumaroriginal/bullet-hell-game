@@ -5,8 +5,9 @@ import { type SkillId } from "../config/skill-config";
 import { isLevelId, type LevelId } from "../config/stage-config";
 
 /** The saved field is still called `clearedStageIds`; it holds level ids. */
-export type ValidatedProfileSave = Omit<ProfileSave, "clearedStageIds"> & {
+export type ValidatedProfileSave = Omit<ProfileSave, "clearedStageIds" | "playedLevelIds"> & {
   clearedStageIds: readonly LevelId[];
+  playedLevelIds: readonly LevelId[];
 };
 
 export type LoadValidatedProfileSaveResult =
@@ -43,6 +44,13 @@ export async function loadProfileSave(): Promise<LoadValidatedProfileSaveResult>
     ok: true,
     save: validateProfileSave(result.save)
   };
+}
+
+export function markLevelPlayed(levelId: LevelId): Promise<ValidatedProfileSave> {
+  return updateProfileSave((profile) => ({
+    ...profile,
+    playedLevelIds: appendUnique(profile.playedLevelIds, levelId)
+  }));
 }
 
 export function markLevelCleared(
@@ -104,6 +112,7 @@ function createEmptyProfileSave(): ValidatedProfileSave {
     schemaVersion: PROFILE_SAVE_SCHEMA_VERSION,
     savedAt: new Date().toISOString(),
     clearedStageIds: [],
+    playedLevelIds: [],
     discoveredEnemyIds: [],
     unlockedSkillIds: []
   };
@@ -112,7 +121,8 @@ function createEmptyProfileSave(): ValidatedProfileSave {
 function validateProfileSave(save: ProfileSave): ValidatedProfileSave {
   return {
     ...save,
-    clearedStageIds: save.clearedStageIds.filter(isLevelId)
+    clearedStageIds: save.clearedStageIds.filter(isLevelId),
+    playedLevelIds: (save.playedLevelIds ?? []).filter(isLevelId)
   };
 }
 

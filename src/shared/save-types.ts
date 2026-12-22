@@ -61,6 +61,8 @@ export const profileSaveSchema = z.object({
   savedAt: z.string().min(1),
   /** Level ids. Named before stages had levels; kept so old saves load. */
   clearedStageIds: z.array(z.string().min(1)).readonly(),
+  /** Every level ever started. Missing from saves made before it existed. */
+  playedLevelIds: z.array(z.string().min(1)).readonly().optional(),
   discoveredEnemyIds: z.array(z.enum(ENEMY_TYPE_IDS)).readonly().default([]),
   unlockedSkillIds: z.array(z.enum(SKILL_IDS)).readonly().default([])
 });

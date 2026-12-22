@@ -9,25 +9,34 @@ import {
 } from "../save/active-run-save-service";
 import {
   markEnemyDiscovered,
+  markLevelCleared,
+  markLevelPlayed,
   markSkillUnlocked,
-  markLevelCleared
+  type ValidatedProfileSave
 } from "../save/profile-save-service";
 import { POPUP_IDS } from "../config/popup-config";
 import { GAME_SESSION_PHASES } from "./game-session-state";
 import { showPopupOnce } from "./popup-ui-service";
 import { useGameUiStore } from "./use-game-ui-store";
 
+function showStageProgress(profile: ValidatedProfileSave): void {
+  useGameUiStore.getState().setStageProgress(profile);
+}
+
 export function bindGameUiStoreToGameplayEvents(): () => void {
   const removeGameStartedListener = onGameplayEvent(
     GAMEPLAY_EVENTS.GAME_STARTED,
     (gameSession) => {
-      if (!import.meta.env.DEV || !run) void writeActiveRunSave(
-        gameSession.selectedLevelId,
-        gameSession.currentWave,
-        gameSession.playerHealth,
-        gameSession.playerProgression,
-        gameSession.learnedSkillStacks,
-      );
+      if (!import.meta.env.DEV || !run) {
+        void writeActiveRunSave(
+          gameSession.selectedLevelId,
+          gameSession.currentWave,
+          gameSession.playerHealth,
+          gameSession.playerProgression,
+          gameSession.learnedSkillStacks
+        );
+        void markLevelPlayed(gameSession.selectedLevelId).then(showStageProgress);
+      }
       useGameUiStore.getState().setGameSession({
         phase: GAME_SESSION_PHASES.PLAYING,
         selectedLevelId: gameSession.selectedLevelId,
@@ -95,7 +104,9 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
   const removeEnemyDiscoveredListener = onGameplayEvent(
     GAMEPLAY_EVENTS.ENEMY_DISCOVERED,
     ({ enemyTypeId }) => {
-      if (!import.meta.env.DEV || !run) void markEnemyDiscovered(enemyTypeId);
+      if (!import.meta.env.DEV || !run) {
+        void markEnemyDiscovered(enemyTypeId).then(showStageProgress);
+      }
     }
   );
   const removeLevelCompleteListener = onGameplayEvent(
@@ -104,11 +115,7 @@ export function bindGameUiStoreToGameplayEvents(): () => void {
       if (import.meta.env.DEV && run) return;
       void (async () => {
         await deleteActiveRunSave();
-        const profileSave = await markLevelCleared(gameSession.selectedLevelId);
-
-        useGameUiStore
-          .getState()
-          .setClearedLevelIds(profileSave.clearedStageIds);
+        showStageProgress(await markLevelCleared(gameSession.selectedLevelId));
       })();
       useGameUiStore.getState().setRunStats(gameSession.runStats);
       useGameUiStore.getState().setGameSession({

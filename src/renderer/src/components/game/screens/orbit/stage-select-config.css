@@ -27,6 +27,8 @@
   --idle-light: .78;
   --locked-light: .43;
   --locked-saturation: .62;
+  --hidden-fill: #0b1526;
+  --hidden-rim: .18cqw;
   --label-hit: 0 0 -10cqw;
   --selected-hit: -6cqw -7cqw -12cqw;
   --label-gap: .64cqw;

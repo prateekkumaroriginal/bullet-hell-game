@@ -1,3 +1,4 @@
+import { type EnemyTypeId } from "../config/enemy-config";
 import {
   LEVEL_DEFINITIONS,
   type LevelDefinition,
@@ -7,10 +8,14 @@ import {
 
 export type StageProgressState = {
   clearedLevelIds: readonly LevelId[];
+  playedLevelIds: readonly LevelId[];
+  discoveredEnemyIds: readonly EnemyTypeId[];
 };
 
 export const INITIAL_STAGE_PROGRESS_STATE: StageProgressState = {
-  clearedLevelIds: []
+  clearedLevelIds: [],
+  playedLevelIds: [],
+  discoveredEnemyIds: []
 };
 
 /**
@@ -25,6 +30,23 @@ export function isLevelCleared(
   return (
     clearedLevelIds.includes(level.id) || clearedLevelIds.includes(level.stageId)
   );
+}
+
+/** Until a level has been started once, its details stay a surprise. */
+export function isLevelPlayed(
+  level: LevelDefinition,
+  { clearedLevelIds, playedLevelIds }: StageProgressState
+): boolean {
+  return playedLevelIds.includes(level.id) || isLevelCleared(level, clearedLevelIds);
+}
+
+/** A boss is revealed when it first appears, just like in the archive. */
+export function isBossRevealed(
+  level: LevelDefinition,
+  bossId: EnemyTypeId,
+  { clearedLevelIds, discoveredEnemyIds }: StageProgressState
+): boolean {
+  return discoveredEnemyIds.includes(bossId) || isLevelCleared(level, clearedLevelIds);
 }
 
 /** A level opens once the one before it, in any stage, is cleared. */

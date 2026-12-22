@@ -158,6 +158,21 @@
   filter: brightness(var(--locked-light)) saturate(var(--locked-saturation));
 }
 
+/* One flat shape with light along its rim. */
+.stage-planet[data-hidden] > svg {
+  overflow: visible;
+  fill: var(--hidden-fill);
+}
+
+.stage-planet[data-hidden] ellipse {
+  fill: none;
+  stroke: var(--hidden-fill);
+}
+
+.stage-map__stop[aria-current][aria-disabled] .stage-planet[data-hidden] {
+  filter: drop-shadow(0 0 var(--hidden-rim) var(--accent));
+}
+
 .stage-map__label {
   position: absolute;
   top: 50%;
@@ -252,6 +267,11 @@
   gap: var(--info-gap-active);
   font-size: var(--info-active);
   border-color: var(--accent);
+}
+
+/* Only a lock is left here, so there is nothing to underline. */
+.stage-map__stop[aria-disabled="true"] .stage-map__info {
+  border-color: transparent;
 }
 
 .stage-map__score {
