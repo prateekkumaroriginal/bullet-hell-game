@@ -361,11 +361,12 @@ export const ENEMY_DEFINITIONS = {
       rangeTolerance: 50,
       strafeSpeedRatio: 0.55
     },
+    // One shot every 3 s: the glow runs after the cooldown, not during it.
     attack: {
-      cooldownMs: 3000,
-      firstVolleyDelayMs: 1200,
+      cooldownMs: 2600,
+      firstVolleyDelayMs: 800,
       firstVolleyJitterMs: 800,
-      windupMs: 0,
+      windupMs: 400,
       patterns: [aimedShot({ bulletSpeed: 250 })]
     }
   },
