@@ -29,23 +29,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* As tall as the larger heading, so the button stays put between the maps. */
+  min-height: calc(var(--heading-size) * var(--heading-line));
   z-index: 2;
 }
 
 .stage-map__header .orbit-title {
   font-size: var(--heading-size);
+  line-height: var(--heading-line);
 }
 
 .stage-map__header .screen-button {
   height: var(--menu-height);
   padding-inline: var(--menu-padding);
   font-size: var(--menu-size);
-  transition: none;
-}
-
-[data-screen-root] .stage-map__header .screen-button::before {
-  background: linear-gradient(115deg, #273953db, #142238ef);
-  border: var(--edge) solid #a2bbdc2b;
 }
 
 .stage-map__route {
@@ -72,17 +69,6 @@
 .stage-map__flown {
   stroke: #bcf3ff;
   stroke-width: var(--route-width);
-}
-
-.stage-map__route circle {
-  r: var(--marker-radius);
-  fill: #52677f;
-  stroke: #09182d;
-  stroke-width: var(--marker-stroke);
-}
-
-.stage-map__route circle[data-cleared="true"] {
-  fill: #d5faff;
 }
 
 .stage-map__stop {
@@ -229,15 +215,21 @@
   color: #08111e;
 }
 
-[aria-current="true"] > .stage-map__label .stage-map__plate::before {
+/* Sweeps in from the left like the fill of a menu button. */
+.stage-map__plate::before {
   content: "";
   position: absolute;
   inset: 0;
-  transform: skewX(var(--game-skew));
+  transform: skewX(var(--game-skew)) scaleX(0);
+  transform-origin: left center;
   z-index: -1;
   border-left: var(--plate-edge) solid var(--accent);
   background: var(--plate-silver);
   box-shadow: var(--plate-shadow);
+}
+
+[aria-current="true"] > .stage-map__label .stage-map__plate::before {
+  transform: skewX(var(--game-skew)) scaleX(1);
 }
 
 .stage-map__stop[aria-current="true"] .stage-map__number {
@@ -357,9 +349,20 @@
   }
   .stage-map__stop,
   .stage-map__route rect,
-  .stage-map__planet .stage-planet,
   .stage-map__label {
     transition: transform var(--move-time) var(--flight);
+  }
+  .stage-map__planet .stage-planet {
+    transition: transform var(--move-time) var(--flight), filter var(--light-time);
+  }
+  .stage-map__plate,
+  .stage-map__plate::before,
+  .stage-map__number,
+  .stage-map__name,
+  .stage-map__info,
+  .stage-map__bars {
+    transition: var(--game-sweep-duration) var(--game-sweep-ease);
+    transition-property: transform, color, border-color, font-size, height, width, padding, gap;
   }
   .stage-map__planet:not([data-arriving]) {
     animation: stage-rise var(--planet-time) var(--delay) var(--arrival) backwards;

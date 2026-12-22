@@ -197,14 +197,6 @@ export function Route({
         <path className="stage-map__trail" d={layout.path} />
         <path className="stage-map__flown" d={layout.path} />
       </g>
-      {layout.markers.map(({ x, y, index }) => (
-        <circle
-          key={index}
-          cx={x}
-          cy={y}
-          data-cleared={frontier < 0 || index < frontier}
-        />
-      ))}
     </svg>
   );
 }

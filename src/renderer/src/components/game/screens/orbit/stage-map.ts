@@ -29,16 +29,11 @@ export function stageLayout(count: number, active: number, start: number) {
   const edge = height(left);
   const control = depth + (depth - edge);
   const path = `M${left} ${edge} Q${center} ${control} ${right} ${edge}`;
-  const markers = Array.from({ length: visible - 1 }, (_, slot) => {
-    const index = start + slot;
-    const x = (position(index).x + position(index + 1).x) * map.half;
-    return { x, y: height(x), index };
-  });
   const progressEnd = (frontier: number) => {
     if (frontier < 0 || frontier >= start + visible) return right;
     return frontier < start ? left : position(frontier).x;
   };
-  return { position, path, markers, left, right, progressEnd };
+  return { position, path, left, right, progressEnd };
 }
 
 // Anchored at the boss. A short stage starts further along the orbit instead
@@ -58,10 +53,6 @@ export function levelLayout(count: number) {
   const middle = (left + right) * map.half;
   const control = height(middle) / map.half - (height(left) + height(right)) * map.half;
   const path = `M${left} ${height(left)} Q${middle} ${control} ${right} ${height(right)}`;
-  const markers = Array.from({ length: count - 1 }, (_, index) => {
-    const x = position(index).x + step * map.half;
-    return { x, y: height(x), index };
-  });
   const progressEnd = (frontier: number) => (frontier < 0 ? right : position(frontier).x);
-  return { position, path, markers, left, right, progressEnd };
+  return { position, path, left, right, progressEnd };
 }

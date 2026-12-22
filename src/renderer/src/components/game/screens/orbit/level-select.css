@@ -91,6 +91,18 @@
   border-radius: 50%;
   background: #0b172a;
   color: var(--accent);
+  isolation: isolate;
+}
+
+/* The silver fill grows from the middle of the node. */
+.level-map__node::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--plate-silver);
+  transform: scale(0);
 }
 
 .level-map__node svg {
@@ -112,18 +124,26 @@
 
 .level-map__stop[aria-current="true"] .level-map__node {
   border-color: white;
-  background: var(--plate-silver);
   box-shadow: 0 0 var(--level-node-glow) color-mix(in srgb, var(--accent) 60%, transparent);
   color: #091425;
   transform: scale(var(--level-node-zoom));
 }
 
-.level-map__stop[aria-current="true"] .level-map__node::before {
+.level-map__stop[aria-current="true"] .level-map__node::after {
+  transform: scale(1);
+}
+
+.level-map__node::before {
   content: "";
   position: absolute;
   inset: var(--level-node-halo);
   border: var(--edge) solid var(--accent);
   border-radius: 50%;
+  opacity: 0;
+}
+
+.level-map__stop[aria-current="true"] .level-map__node::before {
+  opacity: 1;
 }
 
 /* The boss floats past the end of the route. Its node stays on the route. */
@@ -167,9 +187,14 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .level-map__node,
   .level-map__boss img {
     transition: transform var(--light-time) var(--flight);
+  }
+  .level-map__node,
+  .level-map__node::before,
+  .level-map__node::after {
+    transition: var(--game-sweep-duration) var(--game-sweep-ease);
+    transition-property: transform, opacity, color, border-color, box-shadow;
   }
   .level-map__planet[data-arriving]::before {
     animation: map-halo var(--label-time) backwards;
