@@ -37,13 +37,16 @@ import {
   ENEMY_HIT_FLASH_COLOR,
   ENEMY_HIT_FLASH_MS,
   ENEMY_FX_PALETTES,
-  ENEMY_LUNGE_FX,
+  ENEMY_HEAT_FX,
   FX_DEPTHS,
   FX_TEXTURE_KEYS,
-  FX_TEXTURE_SIZES
+  FX_TEXTURE_SIZES,
+  LUNGE_BRACE_FX
 } from "../config/fx-config";
 import { type CombatFeedback } from "../fx/combat-feedback";
+import { EnemyHeat } from "../fx/EnemyHeat";
 import { ensureFxTextures } from "../fx/fx-textures";
+import { LungeTelegraph } from "../fx/LungeTelegraph";
 import { ArenaBounds } from "./ArenaBounds";
 import { type PlayerGameObject } from "./PlayerController";
 
@@ -66,6 +69,10 @@ export type Enemy = {
   spriteView: Phaser.GameObjects.Sprite;
   /** Muzzle glow shown while the enemy charges a volley. */
   chargeView: Phaser.GameObjects.Image;
+  /** Arrival warning, and the flash before a lunge. */
+  heat: EnemyHeat;
+  /** Time since the enemy became solid, counted only while it cools down. */
+  arrivalAgeMs: number;
   spriteDefinition: EnemySpriteDefinition;
   isActive: boolean;
   /**
@@ -111,8 +118,10 @@ export type Enemy = {
   lungeDistanceRemaining: number;
   /** Time until the next pair of trail bullets. `EnemyAttackController` runs it. */
   lungeTrailTimerMs: number;
+  /** Time since the lunge left. */
+  lungeAgeMs: number;
   /** The path warning. Made the first time this pool slot lunges. */
-  lungeLaneView: Phaser.GameObjects.Image | null;
+  lungeTelegraph: LungeTelegraph | null;
   /** Where a wandering enemy is currently heading. */
   wanderTargetX: number;
   wanderTargetY: number;
@@ -225,12 +234,6 @@ export class EnemyPool {
     this.setEnemySpritePosition(enemy);
     this.setEnemySpriteActive(enemy, true);
     this.activeEnemies.push(enemy);
-    this.feedback.enemySpawnWarned(
-      enemy.x,
-      enemy.y,
-      enemy.typeId,
-      enemy.radius
-    );
     return {
       poolIndex: enemy.poolIndex,
       spawnId: enemy.spawnId,
@@ -377,7 +380,8 @@ export class EnemyPool {
     for (const enemy of this.enemies) {
       enemy.spriteView.destroy();
       enemy.chargeView.destroy();
-      enemy.lungeLaneView?.destroy();
+      enemy.heat.destroy();
+      enemy.lungeTelegraph?.destroy();
     }
 
     this.activeEnemies.length = 0;
@@ -412,6 +416,8 @@ export class EnemyPool {
     return {
       spriteView,
       chargeView,
+      heat: new EnemyHeat(this.scene),
+      arrivalAgeMs: ENEMY_HEAT_FX.COOL_MS,
       spriteDefinition: enemySpriteDefinition,
       isActive: false,
       isSpawning: false,
@@ -444,7 +450,8 @@ export class EnemyPool {
       lungeDirectionY: 0,
       lungeDistanceRemaining: 0,
       lungeTrailTimerMs: 0,
-      lungeLaneView: null,
+      lungeAgeMs: 0,
+      lungeTelegraph: null,
       wanderTargetX: 0,
       wanderTargetY: 0,
       attack: null,
@@ -506,10 +513,7 @@ export class EnemyPool {
     enemy.spriteView.play(enemySpriteDefinition.animationKey, true);
   }
 
-  /**
-   * Fades the enemy in over the telegraph time, then switches it on. The
-   * closing ring around it is drawn by the FX controller.
-   */
+  /** Fades the enemy in over the telegraph time, then switches it on. */
   private updateSpawnTelegraph(enemy: Enemy, delta: number): void {
     enemy.spawnRemainingMs = Math.max(0, enemy.spawnRemainingMs - delta);
 
@@ -522,8 +526,8 @@ export class EnemyPool {
     }
 
     enemy.isSpawning = false;
+    enemy.arrivalAgeMs = 0;
     enemy.spriteView.setAlpha(1);
-    this.feedback.enemySpawned(enemy.x, enemy.y, enemy.typeId, enemy.radius);
   }
 
   private moveEnemy(
@@ -598,7 +602,17 @@ export class EnemyPool {
           enemy.lungeTimerMs = movement.lungeWindupMs;
           enemy.lungeDirectionX = directionX;
           enemy.lungeDirectionY = directionY;
-          enemy.lungeDistanceRemaining = distance + movement.lungeOvershoot;
+          // A wall ends a lunge, so stop there and never warn about more.
+          enemy.lungeDistanceRemaining = Math.min(
+            distance + movement.lungeOvershoot,
+            this.arenaBounds.distanceToWall(
+              enemy.x,
+              enemy.y,
+              directionX,
+              directionY,
+              enemy.radius
+            )
+          );
           return;
         }
 
@@ -669,6 +683,7 @@ export class EnemyPool {
       if (enemy.lungeTimerMs <= 0) {
         enemy.lungePhase = ENEMY_LUNGE_PHASES.LUNGING;
         enemy.lungeTrailTimerMs = 0;
+        enemy.lungeAgeMs = 0;
         this.feedback.enemyLunged(enemy.x, enemy.y, enemy.typeId, enemy.radius);
       }
 
@@ -685,6 +700,7 @@ export class EnemyPool {
       enemy.y + enemy.lungeDirectionY * travel
     );
 
+    enemy.lungeAgeMs += delta;
     enemy.lungeDistanceRemaining -= travel;
 
     if (wasBlocked || enemy.lungeDistanceRemaining <= 0) {
@@ -796,7 +812,9 @@ export class EnemyPool {
     enemy.volleyShotsRemaining = 0;
     enemy.spriteView.setAlpha(1);
     enemy.lungePhase = ENEMY_LUNGE_PHASES.CRUISING;
-    this.syncLungeLaneView(enemy, 0);
+    enemy.lungeTelegraph?.hide();
+    enemy.heat.hide();
+    enemy.arrivalAgeMs = ENEMY_HEAT_FX.COOL_MS;
     this.setChargeViewVisible(enemy, false);
     this.setEnemyHitFlash(enemy, 0);
     this.setEnemySpritePosition(enemy);
@@ -812,7 +830,7 @@ export class EnemyPool {
     ) {
       const firstEnemy = this.activeEnemies[firstEnemyIndex];
 
-      // An announced enemy must appear exactly where its warning ring is.
+      // An announced enemy must appear exactly where its warning is.
       if (firstEnemy.isSpawning) {
         continue;
       }
@@ -908,65 +926,123 @@ export class EnemyPool {
       }
 
       this.syncChargeView(enemy, facingAngle);
-      this.syncLungeLaneView(enemy, facingAngle);
+      this.syncLungeTelegraph(enemy, facingAngle, delta);
+      // Last, because it copies the ship's final position, angle and size.
+      this.syncHeat(enemy, delta);
     }
   }
 
-  /**
-   * Draws a lunge's path: a strip from the enemy to where the lunge will end.
-   *
-   * Phaser concept: with the origin on the left edge, `setDisplaySize`
-   * stretches the image away from the enemy, so one small texture draws a
-   * line of any length. Only enemies that lunge ever get this image.
-   */
-  private syncLungeLaneView(enemy: Enemy, facingAngle: number): void {
+  /** Draws a lunge's path. Only enemies that lunge ever get this telegraph. */
+  private syncLungeTelegraph(enemy: Enemy, facingAngle: number, delta: number): void {
     const movement = enemy.movement;
 
     if (
       enemy.lungePhase === ENEMY_LUNGE_PHASES.CRUISING ||
       movement.kind !== ENEMY_MOVEMENT_KINDS.LUNGE
     ) {
-      if (enemy.lungeLaneView?.visible) {
-        enemy.lungeLaneView.setActive(false);
-        enemy.lungeLaneView.setVisible(false);
+      enemy.lungeTelegraph?.fadeOut(delta);
+      return;
+    }
+
+    const telegraph = (enemy.lungeTelegraph ??= new LungeTelegraph(this.scene));
+
+    if (enemy.lungePhase === ENEMY_LUNGE_PHASES.LUNGING) {
+      telegraph.launch(
+        enemy.x,
+        enemy.y,
+        facingAngle,
+        enemy.lungeDistanceRemaining,
+        enemy.radius,
+        enemy.lungeAgeMs
+      );
+      return;
+    }
+
+    const elapsedMs = movement.lungeWindupMs - enemy.lungeTimerMs;
+    const progress = this.getLungeAimProgress(enemy);
+
+    telegraph.aim(
+      enemy.x,
+      enemy.y,
+      facingAngle,
+      enemy.lungeDistanceRemaining,
+      enemy.radius,
+      progress,
+      elapsedMs
+    );
+
+    // Only the picture leans back and shakes. The enemy itself holds still.
+    const strain = progress * progress;
+    const lean = LUNGE_BRACE_FX.LEAN_BACK * strain;
+    const shake = LUNGE_BRACE_FX.SHAKE * strain;
+
+    enemy.spriteView.setPosition(
+      enemy.x -
+        enemy.lungeDirectionX * lean +
+        Math.sin(elapsedMs * LUNGE_BRACE_FX.SHAKE_X_RADIANS_PER_MS) * shake,
+      enemy.y -
+        enemy.lungeDirectionY * lean +
+        Math.cos(elapsedMs * LUNGE_BRACE_FX.SHAKE_Y_RADIANS_PER_MS) * shake
+    );
+  }
+
+  /** From 0 when aiming starts to 1 when the lunge leaves. 0 at other times. */
+  private getLungeAimProgress(enemy: Enemy): number {
+    const movement = enemy.movement;
+
+    if (
+      movement.kind !== ENEMY_MOVEMENT_KINDS.LUNGE ||
+      enemy.lungePhase !== ENEMY_LUNGE_PHASES.AIMING
+    ) {
+      return 0;
+    }
+
+    return 1 - Math.max(0, enemy.lungeTimerMs) / movement.lungeWindupMs;
+  }
+
+  private syncHeat(enemy: Enemy, delta: number): void {
+    const color = ENEMY_FX_PALETTES[enemy.typeId].primary;
+
+    if (enemy.isSpawning) {
+      enemy.heat.warmUp(
+        enemy.spriteView,
+        color,
+        1 - enemy.spawnRemainingMs / enemy.spawnDurationMs
+      );
+      return;
+    }
+
+    if (enemy.arrivalAgeMs < ENEMY_HEAT_FX.COOL_MS) {
+      const settle = Math.max(0, 1 - enemy.arrivalAgeMs / ENEMY_HEAT_FX.HOT_COOL_MS);
+      const size =
+        enemy.spriteDefinition.displaySize *
+        (1 + ENEMY_HEAT_FX.ARRIVAL_SWELL * settle * settle);
+
+      enemy.spriteView.setDisplaySize(size, size);
+      enemy.heat.coolDown(enemy.spriteView, color, enemy.arrivalAgeMs);
+      enemy.arrivalAgeMs += delta;
+
+      // One long frame can skip the end of the swell, so always finish at size.
+      if (enemy.arrivalAgeMs >= ENEMY_HEAT_FX.COOL_MS) {
+        enemy.spriteView.setDisplaySize(
+          enemy.spriteDefinition.displaySize,
+          enemy.spriteDefinition.displaySize
+        );
       }
 
       return;
     }
 
-    const laneView = enemy.lungeLaneView ?? this.createLungeLaneView(enemy);
-    const aimProgress =
-      enemy.lungePhase === ENEMY_LUNGE_PHASES.AIMING && movement.lungeWindupMs > 0
-        ? 1 - Math.max(0, enemy.lungeTimerMs) / movement.lungeWindupMs
-        : 1;
+    const flash =
+      (this.getLungeAimProgress(enemy) - LUNGE_BRACE_FX.FLASH_START) /
+      (1 - LUNGE_BRACE_FX.FLASH_START);
 
-    laneView.setTint(ENEMY_FX_PALETTES[enemy.typeId].primary);
-    laneView.setPosition(enemy.x, enemy.y);
-    laneView.setRotation(facingAngle);
-    laneView.setDisplaySize(
-      enemy.lungeDistanceRemaining,
-      enemy.radius * 2 * ENEMY_LUNGE_FX.LANE_WIDTH_RATIO
-    );
-    laneView.setAlpha(
-      Phaser.Math.Linear(
-        ENEMY_LUNGE_FX.ALPHA_START,
-        ENEMY_LUNGE_FX.ALPHA_END,
-        aimProgress
-      )
-    );
-    laneView.setActive(true);
-    laneView.setVisible(true);
-  }
+    if (flash > 0) {
+      enemy.heat.flash(enemy.spriteView, color, LUNGE_BRACE_FX.FLASH_ALPHA * flash);
+      return;
+    }
 
-  private createLungeLaneView(enemy: Enemy): Phaser.GameObjects.Image {
-    const laneView = this.scene.add.image(0, 0, FX_TEXTURE_KEYS.LANE);
-
-    laneView.setOrigin(0, 0.5);
-    laneView.setBlendMode(Phaser.BlendModes.ADD);
-    laneView.setDepth(FX_DEPTHS.ENEMY_LUNGE_LANE);
-    enemy.lungeLaneView = laneView;
-
-    return laneView;
+    enemy.heat.hide();
   }
 
   /**

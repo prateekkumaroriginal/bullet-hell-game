@@ -56,8 +56,6 @@ export const combatAudio: CombatFeedback & {
   playerDestroyed(): void;
   levelCleared(): void;
 } = {
-  enemySpawnWarned: noop,
-  enemySpawned: noop,
   enemyHit: () => {
     audioEngine.playSfx(SFX_IDS.ENEMY_HIT);
   },

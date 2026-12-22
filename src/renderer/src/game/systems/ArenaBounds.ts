@@ -42,10 +42,30 @@ export class ArenaBounds {
     );
   }
 
+  /** How far a circle can travel in a direction before it touches a wall. */
+  distanceToWall(
+    x: number,
+    y: number,
+    directionX: number,
+    directionY: number,
+    radius: number
+  ): number {
+    return Math.min(
+      travelToEdge(x, directionX, radius, this.width - radius),
+      travelToEdge(y, directionY, radius, this.height - radius)
+    );
+  }
+
   clampCircle(x: number, y: number, radius: number): ClampedCirclePosition {
     this.clampedCirclePosition.x = Phaser.Math.Clamp(x, radius, this.width - radius);
     this.clampedCirclePosition.y = Phaser.Math.Clamp(y, radius, this.height - radius);
 
     return this.clampedCirclePosition;
   }
+}
+
+function travelToEdge(position: number, direction: number, min: number, max: number): number {
+  if (direction === 0) return Infinity;
+
+  return Math.max(0, ((direction > 0 ? max : min) - position) / direction);
 }

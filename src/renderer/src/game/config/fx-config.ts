@@ -1,10 +1,5 @@
 import { ENEMY_BULLET_FX_COLOR } from "./enemy-bullet-config";
-import {
-  BOSS_SPAWN_TELEGRAPH_MS,
-  ENEMY_SPAWN_TELEGRAPH_MS,
-  ENEMY_TYPE_IDS,
-  type EnemyTypeId
-} from "./enemy-config";
+import { ENEMY_TYPE_IDS, type EnemyTypeId } from "./enemy-config";
 
 /**
  * Visual-only tuning. Nothing in this file changes gameplay outcomes, so it is
@@ -29,8 +24,7 @@ export const FX_TEXTURE_KEYS = {
   WAKE: "fx-silver-wake",
   SPARK: "fx-spark",
   GLOW: "fx-glow",
-  RING: "fx-ring",
-  LANE: "fx-lane"
+  RING: "fx-ring"
 } as const;
 
 export const FX_TEXTURE_SIZES = {
@@ -38,8 +32,7 @@ export const FX_TEXTURE_SIZES = {
   GLOW: 128,
   RING: 128,
   RING_LINE_WIDTH: 6,
-  RING_GLOW_BLUR: 10,
-  LANE: 32
+  RING_GLOW_BLUR: 10
 } as const;
 
 /** Render order. Higher draws on top. */
@@ -48,7 +41,9 @@ export const FX_DEPTHS = {
   BACKDROP_BORDER: -10,
   ORBS: 5,
   ENEMY_LUNGE_LANE: 8,
+  ENEMY_HEAT_HALO: 9,
   ENEMIES: 10,
+  ENEMY_HEAT: 11,
   RINGS: 15,
   ENEMY_CHARGE: 16,
   THRUSTER: 18,
@@ -121,7 +116,7 @@ export type RingFxPreset = {
   startScale: number;
   endScale: number;
   startAlpha: number;
-  /** Most rings fade out (0). A warning ring instead gets stronger as it closes. */
+  /** Most rings fade out (0). A ring that closes in gets stronger instead. */
   endAlpha: number;
 };
 
@@ -153,22 +148,6 @@ export const RING_FX_PRESETS = {
     startAlpha: 1,
     endAlpha: 0
   },
-  /** Closes in on the spot where an enemy is about to appear. */
-  ENEMY_SPAWN_WARNING: {
-    durationMs: ENEMY_SPAWN_TELEGRAPH_MS,
-    startScale: 0.95,
-    endScale: 0.3,
-    startAlpha: 0.4,
-    endAlpha: 1
-  },
-  /** The same closing ring, stretched over a boss's longer announcement. */
-  BOSS_SPAWN_WARNING: {
-    durationMs: BOSS_SPAWN_TELEGRAPH_MS,
-    startScale: 1.1,
-    endScale: 0.3,
-    startAlpha: 0.45,
-    endAlpha: 1
-  },
   /** Shockwave when a boss changes phase. */
   BOSS_PHASE_CHANGE: {
     durationMs: 620,
@@ -183,14 +162,6 @@ export const RING_FX_PRESETS = {
     startScale: 0.2,
     endScale: 2.1,
     startAlpha: 1,
-    endAlpha: 0
-  },
-  /** A quick outward pop the moment the enemy becomes solid. */
-  ENEMY_SPAWN: {
-    durationMs: 240,
-    startScale: 0.3,
-    endScale: 0.7,
-    startAlpha: 0.8,
     endAlpha: 0
   },
   HEALTH_COLLECTED: {
@@ -342,14 +313,71 @@ export const ENEMY_CHARGE_FX = {
 } as const;
 
 /**
- * The strip drawn along a lunge's path while the enemy aims. It brightens
- * until the lunge starts, then shortens as the enemy flies down it.
+ * The arrival warning: the hull heats up in the enemy's own colour, then cools
+ * once the enemy is solid. Bosses do the same over their longer announcement.
  */
-export const ENEMY_LUNGE_FX = {
-  /** Lane width as a multiple of the enemy's diameter. */
-  LANE_WIDTH_RATIO: 1.1,
-  ALPHA_START: 0.12,
-  ALPHA_END: 0.6
+export const ENEMY_HEAT_FX = {
+  WARM_ALPHA_START: 0.15,
+  WARM_ALPHA_END: 0.9,
+  /** Above 1 keeps the hottest colour back until just before the end. */
+  HOT_EXPONENT: 3,
+  /** How far the enemy's colour goes towards white at its hottest. */
+  HOT_WHITENESS: 0.28,
+  /** Width of the glow behind the hull, in hull widths. */
+  HALO_SCALE_START: 2.2,
+  HALO_SCALE_END: 1.3,
+  HALO_ALPHA: 0.5,
+  COOL_MS: 620,
+  HOT_COOL_MS: 260,
+  /** The hull jumps this much bigger when it turns solid, then settles. */
+  ARRIVAL_SWELL: 0.18
+} as const;
+
+const LUNGE_FLOOR_COLOR = 0xff2a16;
+const LUNGE_LINE_COLOR = 0xff5530;
+const LUNGE_CORE_COLOR = 0xffd2ad;
+
+/** The red spearhead that shows where a lunge will go. Sizes are in arena px. */
+export const LUNGE_TELEGRAPH_FX = {
+  FLOOR_COLOR: LUNGE_FLOOR_COLOR,
+  LINE_COLOR: LUNGE_LINE_COLOR,
+  CORE_COLOR: LUNGE_CORE_COLOR,
+  TIP_LENGTH: 74,
+  /** The point reaches a little past the enemy's nose at the end of the lunge. */
+  TIP_OVERSHOOT: 30,
+  FRONT_START: 30,
+  FRONT_LINE_SCALE: 1.3,
+  LANE_ALPHA: 0.18,
+  FILL_ALPHA: 0.32,
+  EDGE_BRIGHTNESS: 1.25,
+  MIDDLE_BRIGHTNESS: 0.8,
+  /** The evenly lit middle, as a share of the full width. */
+  MIDDLE_WIDTH_RATIO: 0.4,
+  LINE_LAYERS: [
+    { width: 20, color: LUNGE_FLOOR_COLOR, alpha: 0.07 },
+    { width: 12, color: LUNGE_FLOOR_COLOR, alpha: 0.13 },
+    { width: 6, color: LUNGE_LINE_COLOR, alpha: 0.3 },
+    { width: 2.6, color: LUNGE_LINE_COLOR, alpha: 1 },
+    { width: 1.1, color: LUNGE_CORE_COLOR, alpha: 0.75 }
+  ],
+  TIP_FLARE: { radius: 26, alpha: 0.8 },
+  FRONT_FLARE: { radius: 34, alpha: 1 },
+  FLARE_CORE_RATIO: 0.4,
+  FADE_IN_MS: 130,
+  FADE_OUT_MS: 260,
+  LAUNCH_ALPHA: 0.25,
+  LAUNCH_MS: 240
+} as const;
+
+/** How an enemy holds itself while it aims a lunge. Only its picture moves. */
+export const LUNGE_BRACE_FX = {
+  LEAN_BACK: 12,
+  SHAKE: 1.6,
+  SHAKE_X_RADIANS_PER_MS: 0.9,
+  SHAKE_Y_RADIANS_PER_MS: 1.1,
+  /** Share of the aiming time after which the hull starts to flash. */
+  FLASH_START: 0.82,
+  FLASH_ALPHA: 0.75
 } as const;
 
 /** A puff of sparks at an enemy's muzzle when it fires. */

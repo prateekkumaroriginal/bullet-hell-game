@@ -198,12 +198,6 @@ export class GameScene extends Phaser.Scene {
    * makes late calls (after a session ends) harmless no-ops.
    */
   private readonly combatFeedback: CombatFeedback = {
-    enemySpawnWarned: (x, y, typeId, radius) => {
-      this.combatFx?.enemySpawnWarned(x, y, typeId, radius);
-    },
-    enemySpawned: (x, y, typeId, radius) => {
-      this.combatFx?.enemySpawned(x, y, typeId, radius);
-    },
     enemyHit: (x, y, typeId) => {
       this.combatFx?.enemyHit(x, y, typeId);
       combatAudio.enemyHit(x, y, typeId);

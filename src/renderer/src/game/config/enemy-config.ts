@@ -38,13 +38,13 @@ export const ENEMY_INTRO_DELAY_MS = 1000;
 
 /**
  * How long an enemy is announced before it can act. During this time it is
- * a harmless, half-faded shape inside a closing ring: it cannot move, shoot,
+ * a harmless shape that heats up in its own colour: it cannot move, shoot,
  * hurt the player or be shot. This is what stops an enemy from appearing on
  * top of the ship with no warning.
  */
 export const ENEMY_SPAWN_TELEGRAPH_MS = 700;
-/** Opacity the fading-in enemy reaches just before it becomes solid. */
-export const ENEMY_SPAWN_TELEGRAPH_MAX_ALPHA = 0.55;
+/** Opacity of the ship under the heat just before it becomes solid. */
+export const ENEMY_SPAWN_TELEGRAPH_MAX_ALPHA = 0.28;
 
 /** A boss is announced for longer than a normal enemy: it is the main event. */
 export const BOSS_SPAWN_TELEGRAPH_MS = 1800;

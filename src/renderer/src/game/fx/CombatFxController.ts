@@ -3,7 +3,6 @@ import { HEALTH_PICKUP_VISUAL } from "../config/health-pickup-config";
 import { ENEMY_BULLET_FX_COLOR } from "../config/enemy-bullet-config";
 import {
   ENEMY_TYPE_IDS,
-  isBossEnemyType,
   type EnemyTypeId
 } from "../config/enemy-config";
 import {
@@ -322,33 +321,6 @@ export class CombatFxController implements CombatFeedback {
 
     this.rings.length = 0;
     this.thrusterTarget = null;
-  }
-
-  enemySpawnWarned(
-    x: number,
-    y: number,
-    typeId: EnemyTypeId,
-    radius: number
-  ): void {
-    this.playRing(
-      x,
-      y,
-      ENEMY_FX_PALETTES[typeId].primary,
-      isBossEnemyType(typeId)
-        ? RING_FX_PRESETS.BOSS_SPAWN_WARNING
-        : RING_FX_PRESETS.ENEMY_SPAWN_WARNING,
-      radius / FX_REFERENCE_ENEMY_RADIUS
-    );
-  }
-
-  enemySpawned(x: number, y: number, typeId: EnemyTypeId, radius: number): void {
-    this.playRing(
-      x,
-      y,
-      ENEMY_FX_PALETTES[typeId].primary,
-      RING_FX_PRESETS.ENEMY_SPAWN,
-      radius / FX_REFERENCE_ENEMY_RADIUS
-    );
   }
 
   enemyHit(x: number, y: number, _typeId: EnemyTypeId): void {
