@@ -23,6 +23,9 @@ export const GAME_SESSION_PHASES = {
 export type GameSessionPhase =
   (typeof GAME_SESSION_PHASES)[keyof typeof GAME_SESSION_PHASES];
 
+export const isSelectionMap = (phase: GameSessionPhase) =>
+  phase === GAME_SESSION_PHASES.STAGE_SELECT || phase === GAME_SESSION_PHASES.LEVEL_SELECT;
+
 export type GameSessionState = {
   phase: GameSessionPhase;
   selectedLevelId: LevelId | null;

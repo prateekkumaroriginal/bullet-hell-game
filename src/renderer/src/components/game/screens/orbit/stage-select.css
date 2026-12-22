@@ -134,10 +134,24 @@
   opacity: .25;
 }
 
-.stage-map__planet img {
+.stage-planet {
+  position: relative;
   flex: none;
+}
+
+.stage-planet > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stage-planet[data-live] > img {
+  visibility: hidden;
+}
+
+.stage-map__planet .stage-planet {
   height: var(--diameter);
-  max-width: none;
   transform: rotate(var(--tilt)) scale(var(--zoom));
 }
 
@@ -146,7 +160,7 @@
   transform: scale(var(--halo-zoom));
 }
 
-.stage-map__stop[aria-current="false"] img {
+.stage-map__stop[aria-current="false"] .stage-planet {
   filter: brightness(var(--idle-light));
 }
 
@@ -154,7 +168,7 @@
   color: #98a9bf;
 }
 
-.stage-map__stop[aria-current="false"][aria-disabled="true"] img {
+.stage-map__stop[aria-current="false"][aria-disabled="true"] .stage-planet {
   filter: brightness(var(--locked-light)) saturate(var(--locked-saturation));
 }
 
@@ -208,14 +222,14 @@
   transform: skewX(var(--game-skew));
 }
 
-.stage-map__stop[aria-current="true"] .stage-map__plate {
+[aria-current="true"] > .stage-map__label .stage-map__plate {
   height: var(--plate-height-active);
   padding-inline: var(--plate-padding);
   font-size: var(--number-active);
   color: #08111e;
 }
 
-.stage-map__stop[aria-current="true"] .stage-map__plate::before {
+[aria-current="true"] > .stage-map__label .stage-map__plate::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -230,7 +244,7 @@
   color: #455775;
 }
 
-.stage-map__stop[aria-current="true"] .stage-map__name {
+[aria-current="true"] > .stage-map__label .stage-map__name {
   font-size: var(--name-active);
 }
 
@@ -343,15 +357,18 @@
   }
   .stage-map__stop,
   .stage-map__route rect,
-  .stage-map__planet img,
+  .stage-map__planet .stage-planet,
   .stage-map__label {
     transition: transform var(--move-time) var(--flight);
   }
-  .stage-map__planet {
+  .stage-map__planet:not([data-arriving]) {
     animation: stage-rise var(--planet-time) var(--delay) var(--arrival) backwards;
   }
   .stage-map__planet::before {
     transition: opacity var(--light-time), transform var(--move-time) var(--flight);
+  }
+  .stage-map__planet[data-arriving]::before {
+    animation: stage-fade var(--label-time) backwards;
   }
   .stage-map__plate,
   .stage-map__info {

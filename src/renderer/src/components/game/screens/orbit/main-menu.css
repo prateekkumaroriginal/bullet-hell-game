@@ -185,20 +185,6 @@
   font-size: calc(var(--row-type) * 0.85);
   justify-content: flex-start;
 }
-.stage-select .screen-button:disabled {
-  opacity: 0.77;
-}
-.stage-select__status {
-  display: flex;
-  align-items: center;
-  gap: 0.85em;
-  font-size: 0.69em;
-  letter-spacing: 0.13em;
-}
-.stage-select__status svg {
-  width: 1.1em;
-  height: 1.1em;
-}
 [data-screen-root]:not(:has(> canvas)) .options-menu {
   background: var(--screen-shade);
 }

@@ -1,6 +1,8 @@
 import { preload } from "react-dom";
 import { STAGE_ART, STAGE_SKY } from "@/game/config/stage-select-config";
+import { MapFlight } from "./screens/orbit/MapFrame";
 import { SilverOrbit } from "./screens/orbit/SilverOrbit";
+import { preparePlanets } from "./screens/orbit/StagePlanet";
 import "./screens/orbit/main-menu.css";
 import { type CSSProperties, useEffect } from "react";
 import {
@@ -14,6 +16,7 @@ import { SCREEN_BACKDROP, SCREEN_SCRIM } from "@/game/config/screen-ui-config";
 import {
   GAME_SESSION_PHASES,
   type GameSessionPhase,
+  isSelectionMap
 } from "@/game/state/game-session-state";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
 import {
@@ -145,6 +148,8 @@ export const GameScreens = () => {
     }
   }, [isOptionsOpen, phaseScreen]);
 
+  useEffect(preparePlanets, []);
+
   if (
     gamePhase === GAME_SESSION_PHASES.PLAYING ||
     gamePhase === GAME_SESSION_PHASES.POPUP
@@ -154,10 +159,10 @@ export const GameScreens = () => {
 
   // Keep the same WebGL context while navigating the title menus.
   // Options opened from Pause should keep the frozen game behind it.
+  const mapOpen = isSelectionMap(gamePhase);
   const showOrbit =
     gamePhase === GAME_SESSION_PHASES.IDLE ||
-    gamePhase === GAME_SESSION_PHASES.STAGE_SELECT ||
-    gamePhase === GAME_SESSION_PHASES.LEVEL_SELECT ||
+    mapOpen ||
     gamePhase === GAME_SESSION_PHASES.ARCHIVE;
   const ActiveScreen = SCREEN_COMPONENTS[activeScreen];
 
@@ -180,8 +185,8 @@ export const GameScreens = () => {
         isBlurred={BLURRED_BACKDROP_SCREENS.has(phaseScreen)}
         key={phaseScreen}
       />
-      {showOrbit && <SilverOrbit paused={gamePhase === GAME_SESSION_PHASES.STAGE_SELECT} />}
-      <ActiveScreen />
+      {showOrbit && <SilverOrbit paused={mapOpen} />}
+      {mapOpen ? <MapFlight><ActiveScreen /></MapFlight> : <ActiveScreen />}
     </div>
   );
 };

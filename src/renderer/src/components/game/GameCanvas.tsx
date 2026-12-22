@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type Phaser from "phaser";
 import { createGame } from "@/game/create-game";
-import { GAME_SESSION_PHASES } from "@/game/state/game-session-state";
+import { GAME_SESSION_PHASES, isSelectionMap } from "@/game/state/game-session-state";
 import { useGameUiStore } from "@/game/state/use-game-ui-store";
 import { cn } from "@/lib/utils";
 
@@ -13,8 +13,8 @@ export const GameCanvas = () => {
     (state) => state.gameSession.phase === GAME_SESSION_PHASES.PLAYING
   );
 
-  const isStageMapOpen = useGameUiStore(
-    (state) => state.gameSession.phase === GAME_SESSION_PHASES.STAGE_SELECT
+  const isMapOpen = useGameUiStore(
+    (state) => isSelectionMap(state.gameSession.phase)
   );
 
   useEffect(() => {
@@ -36,14 +36,14 @@ export const GameCanvas = () => {
   // The map covers the whole arena. Only resume a loop we put to sleep.
   useEffect(() => {
     const game = gameRef.current;
-    if (!isStageMapOpen || !game?.loop.running) return;
+    if (!isMapOpen || !game?.loop.running) return;
     game.loop.sleep();
     return () => {
       if (gameRef.current !== game || game.loop.running) return;
       game.loop.resetDelta();
       game.loop.wake();
     };
-  }, [isStageMapOpen]);
+  }, [isMapOpen]);
 
   return (
     <div

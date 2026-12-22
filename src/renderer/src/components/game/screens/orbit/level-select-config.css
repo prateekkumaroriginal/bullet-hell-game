@@ -1,0 +1,35 @@
+/* Measurements in the fitted map's coordinate system. */
+.stage-select-map {
+  --level-stage-gap: 1cqw;
+  --level-stage-number: 2.2cqw;
+  --level-stage-name: 3.5cqw;
+  --level-halo: 2.6;
+  --level-halo-light: .3;
+  --level-stop: 13.4cqw;
+  --level-target: -4.4cqw 0 2.4cqw;
+  --level-name: 2.65cqw;
+  --level-name-active: 3.18cqw;
+  --level-plate: 3.4cqw;
+  --level-plate-active: 4.6cqw;
+  --level-plate-padding: 1.4cqw;
+  --level-label-lift: -3.7cqw;
+  --level-detail: 1.42cqw;
+  --level-tracking: .07em;
+  --level-node: 4cqw;
+  --level-node-edge: .19cqw;
+  --level-node-zoom: 1.24;
+  --level-node-halo: -.53cqw;
+  --level-node-glow: 1.6cqw;
+  --level-icon: 52%;
+  --level-core: 34%;
+  --boss-x: 7.4cqw;
+  --boss-y: 4.4cqw;
+  --boss-orbit: 17cqw;
+  --boss-size: 15.6cqw;
+  --boss-ring-gap: .48cqw;
+  --boss-target: -5.2cqw -9.4cqw -11cqw -1cqw;
+  --boss-label-drop: 14cqw;
+  --boss-zoom: 1.08;
+  --boss-glow: 1.5cqw;
+  --boss-locked-light: .58;
+}

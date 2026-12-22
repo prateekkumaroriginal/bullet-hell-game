@@ -1,0 +1,186 @@
+@import "./level-select-config.css";
+
+.level-map__planet {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* The accent haze of the selected planet on the stage map, seen from closer. */
+.level-map__planet::before {
+  content: "";
+  position: absolute;
+  width: calc(var(--diameter) * var(--level-halo));
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 37%, transparent), transparent 95%);
+  opacity: var(--level-halo-light);
+}
+
+.level-map__stage {
+  display: flex;
+  align-items: center;
+  gap: var(--level-stage-gap);
+  font-size: var(--level-stage-number);
+  text-transform: uppercase;
+  --name-size: var(--level-stage-name);
+}
+
+.level-map__stop {
+  position: absolute;
+  translate: -50% -50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: var(--level-stop);
+  height: var(--level-stop);
+  color: #edf6ff;
+  text-transform: uppercase;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  white-space: nowrap;
+  --name-size: var(--level-name);
+  --name-active: var(--level-name-active);
+  --plate-height: var(--level-plate);
+  --plate-height-active: var(--level-plate-active);
+  --plate-padding: var(--level-plate-padding);
+}
+
+.level-map__stop::after {
+  content: "";
+  position: absolute;
+  inset: var(--level-target);
+}
+
+.level-map__stop[aria-disabled="true"] {
+  color: #a2b5cf;
+}
+
+.level-map__stop[aria-current="true"] {
+  color: white;
+  z-index: 1;
+}
+
+.level-map__stop .stage-map__label {
+  top: auto;
+  bottom: 50%;
+  transform: translateY(var(--level-label-lift));
+}
+
+.level-map__stop .stage-map__label::before {
+  display: none;
+}
+
+.level-map__detail {
+  font-size: var(--level-detail);
+  letter-spacing: var(--level-tracking);
+  text-shadow: var(--score-shadow);
+}
+
+.level-map__node {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: var(--level-node);
+  height: var(--level-node);
+  border: var(--level-node-edge) solid currentColor;
+  border-radius: 50%;
+  background: #0b172a;
+  color: var(--accent);
+}
+
+.level-map__node svg {
+  width: var(--level-icon);
+  height: var(--level-icon);
+  stroke-width: var(--icon-weight);
+}
+
+.level-map__node i {
+  width: var(--level-core);
+  height: var(--level-core);
+  rotate: 45deg;
+  background: currentColor;
+}
+
+.level-map__stop[aria-disabled="true"] .level-map__node {
+  color: #8b9db6;
+}
+
+.level-map__stop[aria-current="true"] .level-map__node {
+  border-color: white;
+  background: var(--plate-silver);
+  box-shadow: 0 0 var(--level-node-glow) color-mix(in srgb, var(--accent) 60%, transparent);
+  color: #091425;
+  transform: scale(var(--level-node-zoom));
+}
+
+.level-map__stop[aria-current="true"] .level-map__node::before {
+  content: "";
+  position: absolute;
+  inset: var(--level-node-halo);
+  border: var(--edge) solid var(--accent);
+  border-radius: 50%;
+}
+
+/* The boss floats past the end of the route. Its node stays on the route. */
+.level-map__boss {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: var(--boss-orbit);
+  height: var(--boss-orbit);
+  translate: var(--boss-x) var(--boss-y);
+  border: var(--edge) solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 50%;
+  outline: var(--edge) dashed color-mix(in srgb, var(--accent) 40%, transparent);
+  outline-offset: var(--boss-ring-gap);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 34%, #070c1a), #070c1ae6);
+}
+
+.level-map__boss img {
+  width: var(--boss-size);
+  max-width: none;
+  filter: drop-shadow(0 0 var(--boss-glow) color-mix(in srgb, var(--accent) 75%, transparent));
+}
+
+.level-map__stop[aria-current="true"] .level-map__boss img {
+  transform: scale(var(--boss-zoom));
+}
+
+.level-map__stop[aria-current="false"][aria-disabled="true"] .level-map__boss img {
+  filter: brightness(var(--boss-locked-light)) saturate(var(--locked-saturation));
+}
+
+.level-map__stop[data-boss="true"]::after {
+  inset: var(--boss-target);
+}
+
+.level-map__stop[data-boss="true"] .stage-map__label {
+  top: 50%;
+  bottom: auto;
+  transform: translate(var(--boss-x), var(--boss-label-drop));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .level-map__node,
+  .level-map__boss img {
+    transition: transform var(--light-time) var(--flight);
+  }
+  .level-map__planet[data-arriving]::before {
+    animation: map-halo var(--label-time) backwards;
+  }
+  .level-map__node,
+  .level-map__detail,
+  .level-map__boss {
+    animation: stage-fade var(--label-time) var(--delay, 0ms) backwards;
+  }
+}
+
+@keyframes map-halo {
+  from { opacity: 1; }
+}
